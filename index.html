@@ -6226,7 +6226,7 @@ function initBoardPointerControls() {
 
   vp.addEventListener('pointerdown', e => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    if (e.target.closest('.cmd-popover, .quick-action-pill, .preview-banner, .threat-pill, .overlay')) return;
+    if (e.target.closest('.cmd-popover, .quick-action-pill, .preview-banner, .threat-pill, .overlay, .yinyang-div-overlay')) return;
     camPointerId = e.pointerId;
     camDragActive = true;
     camDragMoved = false;
@@ -6383,6 +6383,7 @@ function playYinYangDivination() {
       if (phase === 'ready') triggerThrow(e);
       else if (phase === 'done') finish();
     };
+    div.addEventListener('pointerdown', e => e.stopPropagation());
     div.onclick = () => {
       if (phase === 'done') finish();
     };
