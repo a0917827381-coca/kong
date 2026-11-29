@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v1.28 — 暗黑水墨・敵軍全面進化與首領死域版</title>
+<title>《論語戰棋》v1.29 — 暗黑水墨・敵軍煞氣大絕與開局卜陰陽版</title>
 <style>
   :root {
     --bg: #0c0d0e;
@@ -885,6 +885,46 @@
     border-radius: 2px; overflow: hidden;
   }
   .qi-bar-fill { height: 100%; background: linear-gradient(90deg, #9e7332, #ecd29b); transition: width 0.2s; }
+  .qi-bar-fill.enemy { background: linear-gradient(90deg, #7a1c42, #e0527a); }
+  .qi-bar-fill.enemy.full { background: linear-gradient(90deg, #c83e37, #ff7597, #ecd29b); box-shadow: 0 0 6px #ff4d6d; }
+  .hud-status.sha-full { background: rgba(145, 22, 48, 0.96); border-color: #ff9bb3; color: #ffe4eb; animation: targetPulse 0.8s infinite ease-in-out; }
+  .yinyang-div-overlay {
+    position: absolute; inset: 0; z-index: 99; pointer-events: auto;
+    background: rgba(5, 6, 8, 0.84);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    padding: 16px; cursor: pointer;
+  }
+  .yinyang-coin {
+    width: 96px; height: 96px; border-radius: 50%;
+    border: 3px solid var(--gold-bright);
+    background: conic-gradient(#f2eadb 0deg 180deg, #111214 180deg 360deg);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 28px rgba(212, 175, 106, 0.55), inset 0 0 14px rgba(0,0,0,0.55);
+    animation: yySpin 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    position: relative;
+  }
+  .yinyang-coin-glyph {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-serif); font-size: 1.85rem; font-weight: 900;
+    border: 2px solid var(--gold);
+  }
+  .yinyang-coin.yang .yinyang-coin-glyph { background: #fdf6e8; color: #7a1c18; box-shadow: 0 0 18px rgba(236,210,155,0.8); }
+  .yinyang-coin.yin  .yinyang-coin-glyph { background: #141218; color: #f5a6b8; border-color: #e0527a; box-shadow: 0 0 18px rgba(224,82,122,0.75); }
+  .yinyang-div-title {
+    font-family: var(--font-serif); font-size: 1.38rem; font-weight: 900; letter-spacing: 3px;
+    color: var(--gold-bright); text-shadow: 0 3px 10px #000; text-align: center;
+  }
+  .yinyang-div-overlay.yin .yinyang-div-title { color: #ffb3c4; }
+  .yinyang-div-sub {
+    font-size: 0.8rem; color: #dfd7c8; text-align: center; line-height: 1.5;
+    background: rgba(18, 17, 15, 0.92); border: 1px solid #6e5938; border-radius: 6px; padding: 6px 12px;
+  }
+  @keyframes yySpin {
+    0%   { transform: rotate(0deg) scale(0.55); opacity: 0; }
+    65%  { transform: rotate(540deg) scale(1.12); opacity: 1; }
+    100% { transform: rotate(720deg) scale(1); opacity: 1; }
+  }
 
   /* 水墨刀光與陽刻硃砂篆印 */
   .vfx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 55; overflow: hidden; }
@@ -3064,7 +3104,7 @@
       <div class="guide-block">
         <div class="g-head">硬核戰棋・敵軍兵種與威脅</div>
         敵軍隨關卡進度大幅成長，且享有<strong>暴擊、集火殘血與專屬戰技</strong>，切忌無腦衝陣：<br>
-        • <strong>【兵】近戰盾兵（ZOC 阻滯＋鐵壁援護）</strong>：周圍 1 格帶有<strong>【阻】控制區</strong>，並自動替相鄰友軍<strong>分攤 35% 傷害</strong>（控場或擊退拆陣可解除）。<br>
+        • <strong>開局【卜陰陽】與敵軍【煞氣】</strong>：每場戰鬥開局卜卦決定先後攻——卜得【陽】我方先攻；卜得【陰】敵軍先攻，我方獲<strong>第 1 回合減傷 30%</strong>，且回合限制條件自動 <strong>+1 回合</strong>。全 6 兵種皆具【煞氣（上限100）】與<strong>普攻／招式／大絕</strong>，滿氣時頭頂顯示<strong>【煞滿】</strong>；點擊敵軍點【敵情】可速查招式與特質。善用<strong>太極合擊、孔子、宰我、南子、阿谷、顏徵在、泰山婦人</strong>削去敵軍煞氣！<br>• <strong>【兵】近戰盾兵（ZOC 阻滯＋鐵壁援護）</strong>：周圍 1 格帶有<strong>【阻】控制區</strong>，並自動替相鄰友軍<strong>分攤 35% 傷害</strong>（控場或擊退拆陣可解除）。<br>
         • <strong>【弓】遠程弓手（張弓警戒＋毒矢阻療）</strong>：命中附加 2 回合<strong>【重傷】（受治療 -50%）</strong>；未攻擊時進入<strong>【戒】張弓警戒</strong>攔截移動我軍！<br>
         • <strong>【策】敵軍策士（軍醫＋奪氣驅散）</strong>：除治癒友軍外，見我方高氣（≥80）或厚盾會施放<strong>【奪氣驅散】</strong>（抽 35 氣＋消增益）！<br>
         • <strong>【騎】敵軍輕騎（破盾突襲）</strong>：移動 ≥3 格攻擊時<strong>傷害 +30% 且對護盾造成 2 倍破盾傷</strong>。<br>
@@ -3368,7 +3408,7 @@ const DATA_HEXAGRAMS = [
 
 const DATA_SKILLS = {
   // 1. 孔子
-  kong_basic: { name: '六藝兼通', range: 1, rangeText: '近戰 1 格(克制)', qiCost: 0, type: 'kong_adaptive', mult: 1.25, desc: '近戰劍擊（1.25×攻，+25 氣），自動克制弱點：對重甲盾兵附加破防，對遠程／法師附加沉默 1 回合。' },
+  kong_basic: { name: '六藝兼通', range: 1, rangeText: '近戰 1 格(克制)', qiCost: 0, type: 'kong_adaptive', mult: 1.25, desc: '近戰劍擊（1.25×攻，+25 氣），自動克制弱點（盾兵破防／其餘沉默 1 回合），命中並削去敵軍 15 煞氣。' },
   kong_skill: { name: '有教無類', range: 3, rangeText: '周圍 3 格友軍', qiCost: 50, type: 'aoe_buff', desc: '消耗 50 氣：清除周圍 3 格內友軍負面狀態，賦予「受教」全屬性 +15%（2回合）並回復 20 HP。' },
   kong_ult:   { name: '朝聞道，夕死可矣', range: 5, rangeText: '直線 5 格貫穿', qiCost: 100, type: 'line_true', desc: '消耗 100 氣：燃燒當前 80% HP，對直線 5 格造成（攻擊×2.2＋燒血×1.1）毀滅真實傷害；若擊殺敵軍則保留 1 HP 並無敵 1 回合。' },
 
@@ -3408,8 +3448,8 @@ const DATA_SKILLS = {
   ranyou_ult:  { name: '季氏伐顓臾', range: 3, rangeText: '指定 3×3 區域轟炸', qiCost: 100, type: 'siege_3x3', desc: '消耗 100 氣：對指定 3×3 區域發動攻城齊射，造成巨量物理傷害並徹底摧毀區域內的障礙與石碑！' },
 
   // 9. 宰我
-  wo_basic:   { name: '利口辯辭', range: 2, rangeText: '遠程 2 格(40%混亂)', qiCost: 0, type: 'wo_confuse', mult: 1.15, desc: '遠程音波攻擊（1.15×攻，+25 氣），40% 機率使敵人陷入【混亂 1 回合】（隨機攻擊最近單位）。' },
-  wo_skill:   { name: '朽木不可雕也', range: 3, rangeText: '敵軍 3 格(睡眠)', qiCost: 50, type: 'sleep', desc: '消耗 50 氣：使目標陷入【睡眠 2 回合】無法行動，受擊驚醒時承受 1.5 倍暴擊。' },
+  wo_basic:   { name: '利口辯辭', range: 2, rangeText: '遠程 2 格(40%混亂)', qiCost: 0, type: 'wo_confuse', mult: 1.15, desc: '遠程音波攻擊（1.15×攻，+25 氣），40% 機率使敵人陷入【混亂 1 回合】並額外削去 20 煞氣。' },
+  wo_skill:   { name: '朽木不可雕也', range: 3, rangeText: '敵軍 3 格(睡眠)', qiCost: 50, type: 'sleep', desc: '消耗 50 氣：使目標陷入【睡眠 2 回合】並削去 35 煞氣，受擊驚醒時承受 1.5 倍暴擊。' },
   wo_ult:     { name: '三寸不爛之舌', range: 3, rangeText: '扇形 3 格內訌', qiCost: 100, type: 'infight', desc: '消耗 100 氣：令目標及周圍 1 格敵軍陷入【內訌】，強制於我方回合內互相普攻！' },
 
   // 10. 子游
@@ -3423,22 +3463,22 @@ const DATA_SKILLS = {
   zixia_ult:  { name: '博學而篤志', range: 7, rangeText: '貫穿全圖(單體貫心)', qiCost: 100, type: 'full_line_arrow', desc: '消耗 100 氣：全圖直線神箭（2.35×攻、穿防 60% 必暴＋清強化）；若僅命中 1 敵觸發【貫心一箭】傷害再 ×1.35！' },
 
   // 12. 南子（歷史女角）
-  nanzi_basic:{ name: '環佩玎璫', range: 2, rangeText: '遠程 2 格(破防降抗)', qiCost: 0, type: 'nanzi_chime', mult: 1.15, desc: '玉佩聲波攻擊（1.15×攻，+25 氣），降低目標防禦與暴擊抵抗 2 回合。' },
-  nanzi_skill:{ name: '帷幕之眼', range: 3, rangeText: '暗刃1.25×+隱身魅惑', qiCost: 50, type: 'stealth_charm', mult: 1.25, desc: '消耗 50 氣：投出環佩暗刃（1.25×攻），使自身進入【隱身】並魅惑目標陷入混亂 1 回合！' },
+  nanzi_basic:{ name: '環佩玎璫', range: 2, rangeText: '遠程 2 格(破防降抗)', qiCost: 0, type: 'nanzi_chime', mult: 1.15, desc: '玉佩聲波攻擊（1.15×攻，+25 氣），降低目標防禦 2 回合并削去 20 煞氣。' },
+  nanzi_skill:{ name: '帷幕之眼', range: 3, rangeText: '暗刃1.25×+隱身魅惑', qiCost: 50, type: 'stealth_charm', mult: 1.25, desc: '消耗 50 氣：投出環佩暗刃（1.25×攻），奪取目標 35 煞氣轉為自身 +20 浩然氣，並使自身隱身、目標混亂 1 回合！' },
   nanzi_ult:  { name: '子見南子', range: 0, rangeText: '全場動搖+暗殺連擊', qiCost: 100, type: 'nanzi_assassinate', desc: '消耗 100 氣：令全場敵軍陷入【心神動搖】（防禦 -40%），隨即對所有動搖敵軍發動暗殺連擊！' },
 
   // 13. 泰山婦人（歷史女角）
   taishan_basic:{ name: '哀歌泣血', range: 2, rangeText: '遠程 2 格(驅散增傷)', qiCost: 0, type: 'taishan_wail', mult: 1.15, desc: '怨念打擊（1.15×攻，+25 氣），目標身上每有 1 個增益或狀態，傷害提升 25%。' },
-  taishan_skill:{ name: '苛政猛於虎', range: 0, rangeText: '敵方全體詛咒', qiCost: 50, type: 'harsh_tax_curse', desc: '消耗 50 氣：為敵方全體施加 2 回合【苛政】詛咒，敵軍行動時即遭幽冥猛虎撕咬承受 28 真實傷害。' },
-  taishan_ult:  { name: '三世之怨', range: 3, rangeText: '3格三虎吞噬回血', qiCost: 100, type: 'three_tigers', desc: '消耗 100 氣：召喚三頭幽冥猛虎撲擊目標及周圍 1 格，吞噬敵軍護盾與強化並轉化為自身生命！' },
+  taishan_skill:{ name: '苛政猛於虎', range: 0, rangeText: '敵方全體詛咒', qiCost: 50, type: 'harsh_tax_curse', desc: '消耗 50 氣：為敵方全體施加 2 回合【苛政】詛咒，敵軍行動時遭猛虎撕咬承受 28 真傷並削去 20 煞氣。' },
+  taishan_ult:  { name: '三世之怨', range: 3, rangeText: '3格三虎吞噬回血', qiCost: 100, type: 'three_tigers', desc: '消耗 100 氣：召喚三頭幽冥猛虎撲擊目標及周圍 1 格，吞噬護盾與強化轉化為生命，並削去主目標 50 煞氣！' },
 
   // 14. 阿谷處女（歷史女角）
   agu_basic:  { name: '浣紗拂水', range: 1, rangeText: '近戰 1 格(+30%閃避)', qiCost: 0, type: 'agu_dodge', mult: 1.30, desc: '靈巧近戰打擊（1.3×攻，+25 氣），攻擊後自身獲得 +30% 閃避率，持續 1 回合。' },
-  agu_skill:  { name: '贈佩試心', range: 0, rangeText: '自身(80%閃避反擊)', qiCost: 45, type: 'counter_stance', desc: '消耗 45 氣：進入 1 回合【機鋒反擊】架勢，80% 機率完全閃避敵方攻擊並立刻反擊！' },
+  agu_skill:  { name: '贈佩試心', range: 0, rangeText: '自身(80%閃避反擊)', qiCost: 45, type: 'counter_stance', desc: '消耗 45 氣：進入 1 回合【機鋒反擊】架勢，80% 閃避敵軍攻擊並立刻反擊，反擊命中削去敵軍 30 煞氣！' },
   agu_ult:    { name: '阿谷清流', range: 3, rangeText: '敵陣5段清流穿梭', qiCost: 100, type: 'agu_five_hits', desc: '消耗 100 氣：化作清流在敵陣中連續穿梭 5 段（每段 0.72×攻、穿防 35% 且獨立判定暴擊），洗去敵軍所有強化！' },
 
   // 15. 顏徵在（歷史女角）
-  yan_basic:  { name: '俎豆禮容', range: 2, rangeText: '遠程 2 格(克心魔)', qiCost: 0, type: 'yan_purify', mult: 1.15, desc: '溫和禮法光波（1.15×攻，+25 氣），對首領／心魔系敵人造成雙倍淨化傷害！' },
+  yan_basic:  { name: '俎豆禮容', range: 2, rangeText: '遠程 2 格(克心魔)', qiCost: 0, type: 'yan_purify', mult: 1.15, desc: '溫和禮法光波（1.15×攻，+25 氣），命中削去 25 煞氣；對首領／心魔造成雙倍傷害並淨化 40 煞氣！' },
   yan_skill:  { name: '慈母教誨', range: 3, rangeText: '友軍 3 格(護盾免控)', qiCost: 45, type: 'mother_shield', desc: '消耗 45 氣：為友軍賦予 65 點【禮容護盾】並清除負面狀態，護盾期間免疫控制。' },
   yan_ult:    { name: '聖母庇佑', range: 0, rangeText: '復活陣亡友軍+全軍光環', qiCost: 100, type: 'revive_aura', desc: '消耗 100 氣：復活一名本場陣亡的我方武將（50% HP），若無人陣亡則全軍回血 45% 並附加正氣光環！' }
 };
@@ -3603,6 +3643,112 @@ const DATA_ENEMY_TRAITS = {
   vengeful:       { id: 'vengeful',       badge: '仇', name: '同仇敵愾', desc: '2格內友軍陣亡時攻+15%並得20%護盾' }
 };
 let bossTelegraphs = []; // [{ bossId, tiles: [{r, c}] }]
+const DATA_ENEMY_SKILLS = {
+  soldier: {
+    passive: '【ZOC 阻滯】周圍 1 格阻擋我軍穿行；【鐵壁援護】自動替相鄰友軍分攤 35% 傷害。',
+    basic: { name: '重盾撞擊', qiGain: 25, desc: '近戰 1 格（1.0×攻，+25 煞氣）。' },
+    skill: { name: '盾牆震退', qiCost: 50, desc: '消耗 50 煞氣：近戰 1.15×攻並擊退目標 1 格，自身獲得 25% 最大生命護盾。' },
+    ult:   { name: '不動鐵壁陣', qiCost: 100, desc: '消耗 100 煞氣：周圍 2 格敵軍獲 30% 護盾與防禦姿態 1 回合，自身獲 1 回合 30% 反傷。' }
+  },
+  archer: {
+    passive: '【張弓警戒】回合未攻擊時進入警戒（戒），攔截射程內移動的我軍並破防。',
+    basic: { name: '毒矢射擊', qiGain: 25, desc: '遠程 3 格（1.0×攻，+25 煞氣），附 2 回合【重傷】（受治療 -50%）。' },
+    skill: { name: '穿雲釘足箭', qiCost: 50, desc: '消耗 50 煞氣：遠程 1.25×攻、穿防 30%，附 2 回合【釘足】（移動 -1）與重傷。' },
+    ult:   { name: '百步封鎖雨', qiCost: 100, desc: '消耗 100 煞氣：對目標及周圍 1 格十字造成 1.35×攻箭雨，附 2 回合重傷與破防。' }
+  },
+  strategist: {
+    passive: '【軍師策應】優先治癒殘血友軍或針對我方高氣／厚盾單位施法。',
+    basic: { name: '詭辯咒言', qiGain: 25, desc: '遠程 3 格（0.95×攻，+25 煞氣），50% 機率附加 1 回合破防。' },
+    skill: { name: '回春／奪氣', qiCost: 45, desc: '消耗 45 煞氣：有友軍 <65% 血時回 35% 血並淨化；否則鎖定高氣/厚盾我軍抽 35 氣並驅散增益。' },
+    ult:   { name: '禮崩樂壞咒', qiCost: 100, desc: '消耗 100 煞氣：3 格內敵軍回血 20% 並 +25 煞氣；3 格內我軍沉默 1 回合並扣 20 氣。' }
+  },
+  cavalry: {
+    passive: '【破盾突襲】移動 ≥3 格攻擊時傷害 +30%，且對護盾造成 2 倍破盾傷。',
+    basic: { name: '馬刀斜斬', qiGain: 25, desc: '近戰 1 格（1.0×攻，+25 煞氣），搭配高速突襲專切後排。' },
+    skill: { name: '鑿穿奔襲', qiCost: 50, desc: '消耗 50 煞氣：近戰 1.30×攻並附 2 回合【內傷】，敵後為空時直接貫穿位移 1 格。' },
+    ult:   { name: '鐵騎踏陣', qiCost: 100, desc: '消耗 100 煞氣：無視 ZOC 直線 4 格衝鋒貫穿路徑全體（1.45×攻），碎盾並暈眩主目標 1 回合。' }
+  },
+  elite: {
+    passive: '【敵將特質】具備 1～2 項進階反制特質（金蟬護體／以逸待勞／同仇敵愾）。',
+    basic: { name: '校尉重斬', qiGain: 25, desc: '近戰 1 格（1.05×攻，+25 煞氣）。' },
+    skill: { name: '裂甲重擊／三軍號令', qiCost: 50, desc: '消耗 50 煞氣：猛將型【裂甲重擊】1.45×攻穿防35%+破防；督戰型【三軍號令】3格友軍攻防+20%、20%盾與+20煞氣。' },
+    ult:   { name: '破陣無雙斬', qiCost: 100, desc: '消耗 100 煞氣：橫掃周圍 1 格全體我軍（1.6×攻＋擊退）；若僅命中 1 人傷害再 ×1.25 並暈眩 1 回合。' }
+  },
+  boss: {
+    passive: '【半血震懾】首次跌至 50% 血鎖血震退並 +50 煞氣；天道塔 15F+ 二階段每回合雙動。',
+    basic: { name: '噬魂爪擊', qiGain: 25, desc: '中程 2 格（1.10×攻，+25 煞氣），附帶 20% 傷害吸血。' },
+    skill: { name: '逆天改命', qiCost: 50, desc: '消耗 50 煞氣：強行搶卦改寫天時，並對 2 格內我軍造成 1.15×攻傷害與抽 20 氣。' },
+    ult:   { name: '赤紅死域・天崩', qiCost: 100, desc: '消耗 100 煞氣：自獲 30% 護盾並標記 3×3 死域蓄力，下回合引爆 1.85×攻＋暈眩＋摧毀建築（控場可打斷並反噬破防）。' }
+  }
+};
+
+function gainEnemyShaQi(u, amt) {
+  if (!u || u.team !== 'enemy' || u.hp <= 0 || amt <= 0) return 0;
+  const before = u.qi || 0;
+  u.qi = Math.min(100, before + amt);
+  return u.qi - before;
+}
+function drainEnemyShaQi(u, amt, label = '') {
+  if (!u || u.team !== 'enemy' || u.hp <= 0 || amt <= 0) return 0;
+  const before = u.qi || 0;
+  if (before <= 0) return 0;
+  const real = amt >= 999 ? before : Math.min(before, amt);
+  u.qi = Math.max(0, before - real);
+  if (real > 0) {
+    spawnFloatText(u.r, u.c, label ? `${label}-${real}煞` : (amt >= 999 ? '煞氣歸零！' : `煞氣-${real}`), 'info');
+  }
+  return real;
+}
+function openEnemyDetail(unitId) {
+  const u = getUnitById(unitId);
+  if (!u || u.team !== 'enemy') return;
+  const s = getEffectiveStats(u);
+  const spec = DATA_ENEMY_SKILLS[u.enemyType] || DATA_ENEMY_SKILLS.soldier;
+  const traitsHtml = (Array.isArray(u.enemyTraits) && u.enemyTraits.length)
+    ? u.enemyTraits.map(tid => {
+        const t = DATA_ENEMY_TRAITS[tid];
+        return t ? `<div style="background:#261412; border:1px solid #8f352e; border-radius:5px; padding:5px 8px; font-size:0.73rem; margin-bottom:4px;"><strong style="color:#f0a45d;">【${t.badge}・${t.name}】</strong>${t.desc}</div>` : '';
+      }).join('')
+    : '<div style="font-size:0.72rem; color:#9a9284;">無特殊敵將特質</div>';
+  let skillName = spec.skill.name, skillDesc = spec.skill.desc;
+  if (u.enemyType === 'elite') {
+    if (u.eliteSkill === 'rally') {
+      skillName = '三軍號令';
+      skillDesc = '消耗 50 煞氣：周圍 3 格敵軍攻防 +20%（2回合）、獲 20% 護盾並 +20 煞氣。';
+    } else {
+      skillName = '裂甲重擊';
+      skillDesc = '消耗 50 煞氣：近戰 1.45×攻、穿防 35% 並附加 2 回合破防。';
+    }
+  }
+  showInkDialog({
+    seal: '敵',
+    sealTone: 'warn',
+    title: `${u.name}（煞氣 ${u.qi}/100）`,
+    bodyHtml: `
+      <div class="detail-hero-row">
+        ${buildAvatarHtml(u.tplKey || u.id, 'md', false)}
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:900; color:#ffb3c4;">HP ${u.hp}/${u.maxHp}${u.shield > 0 ? ` ＋ 盾${u.shield}` : ''}</div>
+          <div style="font-size:0.73rem; color:#cfc7b8; margin-top:2px;">攻 ${s.atk}｜防 ${s.def}｜移 ${s.move}｜射程 ${s.range}</div>
+          <div style="font-size:0.72rem; color:#f0a45d; margin-top:2px;">${u.qi >= 100 ? '⚠ 煞氣已滿！下回合將施放大絕（沉默/暈眩可封鎖）' : `煞氣累積中：${u.qi} / 100`}</div>
+        </div>
+      </div>
+      <div style="font-size:0.74rem; color:#d6cebf; margin-bottom:6px;"><strong>兵種常駐：</strong>${spec.passive}</div>
+      ${traitsHtml}
+      <div style="display:flex; flex-direction:column; gap:5px; margin-top:6px; font-size:0.74rem;">
+        <div style="background:#141517; border:1px solid #3f3a31; border-radius:5px; padding:6px 8px;">
+          <strong style="color:#8ec9c2;">【普攻】${spec.basic.name}（+25煞氣）</strong><br>${spec.basic.desc}
+        </div>
+        <div style="background:#1c1711; border:1px solid #8c6d3b; border-radius:5px; padding:6px 8px;">
+          <strong style="color:#ecd29b;">【招式】${skillName}（${spec.skill.qiCost}煞氣）</strong><br>${skillDesc}
+        </div>
+        <div style="background:#261015; border:1px solid #c83e5b; border-radius:5px; padding:6px 8px;">
+          <strong style="color:#ff9bb3;">【大絕】${spec.ult.name}（100煞氣）</strong><br>${spec.ult.desc}
+        </div>
+      </div>`,
+    actions: [{ label: '明白了', cls: 'primary' }]
+  });
+}
 
 function hasEnemyTrait(u, tid) {
   return Boolean(u && u.team === 'enemy' && Array.isArray(u.enemyTraits) && u.enemyTraits.includes(tid));
@@ -3619,7 +3765,7 @@ function applyHealAmount(u, rawAmt) {
 const BOND_PAIRS = [
   { id: 'kong_hui',     name: '孔子 × 顏回',        comboName: '吾與點也', unlockLv: 2, desc: '相鄰滿氣：全軍滿血淨化、其餘友軍滿氣＋全場聖光審判真傷' },
   { id: 'kong_lu',      name: '孔子 × 子路',        comboName: '死生有命', unlockLv: 2, desc: '相鄰滿氣：雙人合攻 2.2× 穿防 50% 必暴斬首＋暈眩＋孔子瞬移！' },
-  { id: 'gong_wo',      name: '子貢 × 宰我',        comboName: '端木賜問', unlockLv: 2, desc: '夾擊或相鄰滿氣：強制扣目標50%現血＋懷疑人生3回合' },
+  { id: 'gong_wo',      name: '子貢 × 宰我',        comboName: '端木賜問', unlockLv: 2, desc: '夾擊或相鄰滿氣：強制扣目標50%現血、清空煞氣歸零＋懷疑人生3回合' },
   { id: 'ziyou_zixia',  name: '子游 × 子夏',        comboName: '文學雙璧', unlockLv: 2, desc: '距離≤3滿氣：天籟聚攏全敵＋萬箭齊發毀滅清場' },
   { id: 'trio',         name: '孔門三傑(孔/路/回)',  comboName: '君子固窮', unlockLv: 2, desc: '全軍均血<25%：全軍血量百分比反轉＋無敵3回合＋雙倍攻' },
   { id: 'kong_nanzi',   name: '孔子 × 南子',        comboName: '天厭之！', unlockLv: 2, desc: '相鄰滿氣：全場敵軍混亂自相殘殺＋九天神雷雙倍暴擊' },
@@ -6131,6 +6277,45 @@ let battleGoalState = {
   kongHpViolated: false, comboUses: 0, failedReason: null,
   clearedWaitTileNotified: false
 };
+let battleEnemyFirst = false;
+let battleTurnLimitBonus = 0;
+
+function getEffectiveTurnLimit(st = activeStage) {
+  if (!st || !st.primaryGoal || st.primaryGoal.type !== 'turn_limit') return null;
+  return st.primaryGoal.maxTurns + battleTurnLimitBonus;
+}
+
+function playYinYangDivination() {
+  return new Promise(resolve => {
+    const result = Math.random() < 0.5 ? 'yang' : 'yin';
+    const hasTurnLim = Boolean(activeStage && activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit');
+    const sLayer = document.getElementById('screenVfxLayer');
+    if (!sLayer) { resolve(result); return; }
+    sLayer.querySelectorAll('.yinyang-div-overlay').forEach(el => el.remove());
+    AudioManager.play(result === 'yang' ? 'taiji' : 'bell');
+    const div = document.createElement('div');
+    div.className = 'yinyang-div-overlay ' + result;
+    const isYang = (result === 'yang');
+    div.innerHTML = `
+      <div style="font-family:var(--font-serif); font-size:0.82rem; color:#d4af6a; letter-spacing:3px;">開局卜陰陽・定先手</div>
+      <div class="yinyang-coin ${result}"><div class="yinyang-coin-glyph">${isYang ? '陽' : '陰'}</div></div>
+      <div class="yinyang-div-title">${isYang ? '卜得【陽象】・我方先攻！' : '卜得【陰象】・敵軍先攻！'}</div>
+      <div class="yinyang-div-sub">${isYang
+        ? '乾陽啟泰，孔門弟子搶佔先機！'
+        : `後發制人補償：<strong>第 1 回合全軍減傷 30%</strong>${hasTurnLim ? ' ＋ <strong>回合上限 +1</strong>' : ''}`
+      }</div>`;
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      div.remove();
+      resolve(result);
+    };
+    div.onclick = finish;
+    sLayer.appendChild(div);
+    setTimeout(finish, 1350);
+  });
+}
 
 function resetBattleGoalState() {
   battleGoalState = {
@@ -6202,8 +6387,9 @@ function getPrimaryGoalStatusView() {
       : { cls: 'done', text: `☑ ${goal.title}：無人陣亡` };
   }
   if (goal.type === 'turn_limit') {
-    const left = Math.max(0, goal.maxTurns - turnNumber + 1);
-    return { cls: left <= 1 ? 'warn' : '', text: `☐ ${goal.title}：T${turnNumber}/${goal.maxTurns}` };
+    const effMax = getEffectiveTurnLimit();
+    const left = Math.max(0, effMax - turnNumber + 1);
+    return { cls: left <= 1 ? 'warn' : '', text: `☐ ${goal.title}：T${turnNumber}/${effMax}${battleTurnLimitBonus ? '(後攻+1)' : ''}` };
   }
   if (goal.type === 'taiji_count') {
     const ok = battleGoalState.taijiCount >= goal.targetCount;
@@ -6245,7 +6431,7 @@ function showBattleGoalDialog() {
       <div style="margin-bottom:6px; color:#bdb5a6;">以下兩項條件<strong>缺一不可</strong>，任一違規將立即判敗：</div>
       <div style="background:#141311; border:1px solid #6e5938; border-radius:6px; padding:8px 10px; margin-bottom:6px;">
         <div style="color:#ecd29b; font-weight:900;">① 【${goal.title}】</div>
-        <div>${goal.desc}</div>
+        <div>${goal.desc}${goal.type === 'turn_limit' && battleTurnLimitBonus ? ` <strong style="color:#79c997;">（後攻補償：有效上限 ${getEffectiveTurnLimit()} 回合）</strong>` : ''}</div>
         <div style="margin-top:4px; font-size:0.74rem; color:#8ec9c2;">目前狀態：${stView ? stView.text : ''}</div>
       </div>
       <div style="background:#141311; border:1px solid #4b5563; border-radius:6px; padding:8px 10px;">
@@ -7303,14 +7489,33 @@ function launchStage(stageObj) {
   const lead = units.find(u => u.team === 'player' && u.hp > 0);
   if (lead) focusCameraOn(lead.r, lead.c, true);
   renderAll(); startAnimLoop();
+  battleEnemyFirst = false;
+  battleTurnLimitBonus = 0;
   const stStory = DATA_STORIES[activeStage.id];
   (async () => {
     if (stStory && stStory.preBattle) {
       await StoryEngine.play(stStory.preBattle, `${activeStage.id}_pre`, false);
     }
-    setState(STATE.PLAYER_TURN);
-    renderAll();
-    showTurnBanner('player', turnNumber);
+    const divRes = await playYinYangDivination();
+    if (divRes === 'yin') {
+      battleEnemyFirst = true;
+      battleTurnLimitBonus = 1;
+      units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower).forEach(u => { u.firstTurnGuard = true; });
+      const hasLim = Boolean(activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit');
+      addLog(`☯ 開局卜陰陽：卜得【陰象】敵軍先攻！我方獲【後發制人】第 1 回合額外減傷 30%${hasLim ? `，且回合上限 +1（共 ${getEffectiveTurnLimit()} 回合）` : ''}！`, 'hex');
+      renderAll();
+      await runEnemyTurnPhase(1, true);
+      if (gameState !== STATE.GAME_OVER && !checkVictoryOrDefeat()) {
+        setState(STATE.PLAYER_TURN);
+        renderAll();
+        showTurnBanner('player', turnNumber);
+      }
+    } else {
+      addLog(`☯ 開局卜陰陽：卜得【陽象】我方先攻！`, 'hex');
+      setState(STATE.PLAYER_TURN);
+      renderAll();
+      showTurnBanner('player', turnNumber);
+    }
   })();
 }
 
@@ -7360,7 +7565,14 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
   const maxHp = isEnemy ? Math.round(tpl.maxHp * sc * lateHpBoost) : Math.round((tpl.maxHp + lvB * 10 + (inner.li || 0) * 18 + jb.hpBonus) * dutyMult);
   const scaledAtk = isEnemy ? Math.round(tpl.baseAtk * (1 + (sc - 1) * 0.72)) : Math.round((tpl.baseAtk + lvB * 3 + (inner.she || 0) * 5 + eqB.atk) * dutyMult);
   const scaledDef = isEnemy ? Math.round(tpl.baseDef * (1 + (sc - 1) * 0.58) * lateDefBoost) : Math.round((tpl.baseDef + lvB * 2 + (inner.shu || 0) * 3) * dutyMult);
-  const initQi = tpl.team === 'player' ? (isDutyBlessed ? 100 : Math.min(100, 50 + (inner.yue || 0) * 15 + eqB.qi)) : 0;
+  let initQi = 0;
+  if (tpl.team === 'player') {
+    initQi = isDutyBlessed ? 100 : Math.min(100, 50 + (inner.yue || 0) * 15 + eqB.qi);
+  } else {
+    if (tpl.enemyType === 'boss') initQi = 40;
+    else if (tpl.enemyType === 'elite') initQi = 30;
+    else if (activeStage && activeStage.isTowerFloor && activeStage.floor >= 11) initQi = 25;
+  }
   const mirrorTpl = mirrorTplKey ? DATA_UNITS[mirrorTplKey] : null;
   return {
     id: customId || tpl.id, tplKey: mirrorTplKey || tpl.id || tpl.enemyType || 'chariot',
@@ -7379,7 +7591,7 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
     isTower: Boolean(tpl.isTower),
     stunned: false, sleepTurns: 0, defBreakTurns: 0, burnTurns: 0,
     internalBleedTurns: 0, vulnerableTurns: 0, confusedTurns: 0, frozenTurns: 0,
-    silenceTurns: 0, harshTaxTurns: 0, shakenTurns: 0, doubtTurns: 0, grievousTurns: 0,
+    silenceTurns: 0, harshTaxTurns: 0, shakenTurns: 0, doubtTurns: 0, grievousTurns: 0, slowMoveTurns: 0, reflectTurns: 0, firstTurnGuard: false,
     enemyTraits, cicadaReady: enemyTraits.includes('cicada'), vengefulStacks: 0,
     buffTurns: 0, hasteBuffTurns: 0, yaAtkBonus: 0,
     defStanceTurns: 0, fortressTurns: 0, armorBrokenTurns: 0,
@@ -7450,7 +7662,7 @@ function getEffectiveStats(u) {
   const vengefulM = 1 + ((u.vengefulStacks || 0) * 0.15);
   const atk = Math.round(u.baseAtk * hex.atkMult * slotStatM * shashenAtkM * vengefulM * buffM * jadeM * bossM * lockM * yaM * frozenAtkM * doubtM * vigorAtkM * hastePenM);
   const def = Math.round(u.baseDef * hex.defMult * slotStatM * fuqiuDefM * buffM * jadeM * defB * shakenM * fortM * armorZeroM * doubtM * vigorDefM);
-  let move = Math.max(1, u.baseMove + mMod + vigorMoveB + minxingBonus + (u.buffTurns > 0 ? 1 : 0) + (u.hasteBuffTurns > 0 ? 2 : 0));
+  let move = Math.max(1, u.baseMove + mMod + vigorMoveB + minxingBonus + (u.buffTurns > 0 ? 1 : 0) + (u.hasteBuffTurns > 0 ? 2 : 0) - (u.slowMoveTurns > 0 ? 1 : 0));
   if (u.isTower || u.frozenTurns > 0 || u.fortressTurns > 0) move = 0;
   return {
     atk, def, move, range: u.range + hex.rangeMod + (u.equip && u.equip.weapon === 'ex_zixia' ? 1 : 0) + minxingBonus,
@@ -8139,6 +8351,7 @@ async function executePlayerCounter(defender, attacker, choice) {
       if (sk.type === 'kong_adaptive' && attacker.hp > 0) {
         if (attacker.enemyType === 'soldier') { attacker.defBreakTurns = 2; spawnFloatText(attacker.r, attacker.c, '數・破防', 'info'); }
         else { attacker.silenceTurns = 1; spawnFloatText(attacker.r, attacker.c, '禮・沉默', 'info'); }
+        drainEnemyShaQi(attacker, 15);
       }
       if (sk.type === 'hui_echo' && attacker.hp > 0 && countUnitDebuffs(attacker) > 0) {
         spawnFloatText(attacker.r, attacker.c, '聞一知十！', 'taiji');
@@ -8147,12 +8360,13 @@ async function executePlayerCounter(defender, attacker, choice) {
       if (sk.type === 'damage_gold' && Math.random() < 0.5) { saveData.gold += 120; persistSave(); spawnFloatText(defender.r, defender.c, '+120兩', 'taiji'); }
       if (sk.type === 'min_guard') { defender.defStanceTurns = 1; }
       if (sk.type === 'boniu_bleed' && attacker.hp > 0) { attacker.internalBleedTurns = 3; spawnFloatText(attacker.r, attacker.c, '內傷！', 'info'); }
-      if (sk.type === 'wo_confuse' && attacker.hp > 0 && Math.random() < 0.4) { attacker.confusedTurns = 1; spawnFloatText(attacker.r, attacker.c, '混亂！', 'info'); }
+      if (sk.type === 'wo_confuse' && attacker.hp > 0 && Math.random() < 0.4) { attacker.confusedTurns = 1; spawnFloatText(attacker.r, attacker.c, '混亂！', 'info'); drainEnemyShaQi(attacker, 20); }
       if (sk.type === 'ziyou_song') {
         const needy = units.filter(a => a.team === 'player' && a.hp > 0 && !a.isTower && manhattan(a.r, a.c, attacker.r, attacker.c) <= 2).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
         if (needy) { const h = Math.min(needy.maxHp - needy.hp, Math.round(18 * hex.healMult)); needy.hp += h; spawnFloatText(needy.r, needy.c, `弦歌+${h}`, 'heal'); }
       }
-      if (sk.type === 'nanzi_chime' && attacker.hp > 0) { attacker.defBreakTurns = 2; spawnFloatText(attacker.r, attacker.c, '心神失守', 'info'); }
+      if (sk.type === 'nanzi_chime' && attacker.hp > 0) { attacker.defBreakTurns = 2; spawnFloatText(attacker.r, attacker.c, '心神失守', 'info'); drainEnemyShaQi(attacker, 20); }
+      if (sk.type === 'yan_purify' && attacker.hp > 0) { drainEnemyShaQi(attacker, attacker.enemyType === 'boss' ? 40 : 25); }
       if (sk.type === 'agu_dodge') { defender.dodgeTurns = 1; }
 
       if (defender.equip && defender.equip.weapon === 'bamboo_slip') {
@@ -8176,11 +8390,12 @@ async function executePlayerCounter(defender, attacker, choice) {
         attacker.team = 'player'; attacker.color = '#0d9488'; attacker.ap = 1; attacker.maxAp = 1; attacker.moved = false; attacker.acted = false; attacker.postMoveOnly = false; attacker.overwatch = false; attacker.qi = 0; attacker.basicId = 'kong_basic'; attacker.name = '倒戈·' + attacker.name;
         spawnFloatText(attacker.r, attacker.c, '反手倒戈！', 'taiji'); renderUnits();
       } else if (sk.type === 'sleep') {
-        AudioManager.play('bell'); attacker.sleepTurns = 2; spawnFloatText(attacker.r, attacker.c, '晝寢2回合', 'info');
+        AudioManager.play('bell'); attacker.sleepTurns = 2; spawnFloatText(attacker.r, attacker.c, '晝寢2回合', 'info'); drainEnemyShaQi(attacker, 35);
       } else if (sk.type === 'mark_vuln') {
         AudioManager.play('bell'); attacker.vulnerableTurns = 2; spawnFloatText(attacker.r, attacker.c, '易傷+35%！', 'info');
       } else if (sk.type === 'stealth_charm') {
         AudioManager.play('guqin'); defender.stealthTurns = 1; attacker.confusedTurns = 1;
+        if (drainEnemyShaQi(attacker, 35) > 0) { defender.qi = Math.min(100, defender.qi + 20); spawnFloatText(defender.r, defender.c, '吸煞+20氣', 'taiji'); }
         spawnFloatText(defender.r, defender.c, '隱身！', 'info'); spawnFloatText(attacker.r, attacker.c, '魅惑混亂！', 'taiji');
       } else if (sk.type === 'harsh_tax_curse') {
         AudioManager.play('bell');
@@ -8235,6 +8450,7 @@ async function executeEnemyCounter(enemy, playerUnit) {
       if (Math.random() < 0.5) { playerUnit.internalBleedTurns = Math.max(playerUnit.internalBleedTurns, 2); spawnFloatText(playerUnit.r, playerUnit.c, '蕭牆・內傷', 'info'); }
       else { playerUnit.defBreakTurns = Math.max(playerUnit.defBreakTurns, 2); spawnFloatText(playerUnit.r, playerUnit.c, '蕭牆・破防', 'info'); }
     }
+    gainEnemyShaQi(enemy, 10);
     addLog(`⚠ ${enemy.name} 反擊 ${playerUnit.name}，造成 ${dmg} 傷${isCrit ? '（暴擊！）' : ''}！`, 'enemy');
   });
 }
@@ -8304,6 +8520,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           spawnFloatText(enemy.r, enemy.c, '承影・破防+沉默', 'taiji');
         } else if (enemy.enemyType === 'soldier') { enemy.defBreakTurns = 2; spawnFloatText(enemy.r, enemy.c, '數・破防', 'info'); }
         else { enemy.silenceTurns = 1; spawnFloatText(enemy.r, enemy.c, '禮・沉默', 'info'); }
+        drainEnemyShaQi(enemy, 15);
       }
       if (sk.type === 'hui_echo' && enemy.hp > 0 && countUnitDebuffs(enemy) > 0) {
         spawnFloatText(enemy.r, enemy.c, '聞一知十！', 'taiji');
@@ -8325,13 +8542,14 @@ async function executePlayerAction(unit, mode, tr, tc) {
         }
       }
       if (sk.type === 'hit_and_run') { grantPostMove = true; if (unit.equip && unit.equip.weapon === 'ex_ranyou') { unit.shield = (unit.shield || 0) + 25; spawnFloatText(unit.r, unit.c, '連弩盾+25', 'heal'); } }
-      if (sk.type === 'wo_confuse' && enemy.hp > 0 && Math.random() < (unit.equip && unit.equip.weapon === 'ex_wo' ? 0.7 : 0.4)) { enemy.confusedTurns = 1; spawnFloatText(enemy.r, enemy.c, '混亂！', 'info'); }
+      if (sk.type === 'wo_confuse' && enemy.hp > 0 && Math.random() < (unit.equip && unit.equip.weapon === 'ex_wo' ? 0.7 : 0.4)) { enemy.confusedTurns = 1; spawnFloatText(enemy.r, enemy.c, '混亂！', 'info'); drainEnemyShaQi(enemy, 20); }
       if (sk.type === 'ziyou_song') {
         const nearAllies = units.filter(a => a.team === 'player' && a.hp > 0 && !a.isTower && manhattan(a.r, a.c, enemy.r, enemy.c) <= 2).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
         const targetsToHeal = (unit.equip && unit.equip.weapon === 'ex_ziyou') ? nearAllies : nearAllies.slice(0, 1);
         targetsToHeal.forEach(a => { const h = applyHealAmount(a, Math.round(18 * hex.healMult)); spawnFloatText(a.r, a.c, `弦歌+${h}`, 'heal'); });
       }
-      if (sk.type === 'nanzi_chime' && enemy.hp > 0) { enemy.defBreakTurns = 2; spawnFloatText(enemy.r, enemy.c, '心神失守', 'info'); }
+      if (sk.type === 'nanzi_chime' && enemy.hp > 0) { enemy.defBreakTurns = 2; spawnFloatText(enemy.r, enemy.c, '心神失守', 'info'); drainEnemyShaQi(enemy, 20); }
+      if (sk.type === 'yan_purify' && enemy.hp > 0) { drainEnemyShaQi(enemy, enemy.enemyType === 'boss' ? 40 : 25); }
       if (sk.type === 'agu_dodge') { unit.dodgeTurns = 1; spawnFloatText(unit.r, unit.c, '閃避+30%', 'info'); }
 
       addLog(`${unit.name}【${sk.name}】攻擊 ${enemy.name} 造成 ${dmg} 傷。`, 'player');
@@ -8399,6 +8617,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           : [e];
         sleepTargets.forEach(t => {
           if (unit.equip && unit.equip.weapon === 'ex_wo') t.defBreakTurns = Math.max(t.defBreakTurns, 2);
+          drainEnemyShaQi(t, 35);
           if (hasActiveAffix('stoic_wood')) spawnFloatText(t.r, t.c, '剛毅免疫！', 'info');
           else { t.sleepTurns = 2; spawnFloatText(t.r, t.c, '晝寢2回合', 'info'); }
         });
@@ -8472,7 +8691,11 @@ async function executePlayerAction(unit, mode, tr, tc) {
         const scDmg = calcDamage(stats.atk * 1.25, getEffectiveStats(e).def * 0.85, false, e);
         await applyDamage(e, scDmg, false, false, unit);
         spawnFloatText(unit.r, unit.c, `隱身${unit.stealthTurns}回合！`, 'info');
-        if (e.hp > 0) { e.confusedTurns = 1; spawnFloatText(e.r, e.c, '魅惑混亂！', 'taiji'); }
+        if (e.hp > 0) {
+          e.confusedTurns = 1;
+          if (drainEnemyShaQi(e, 35) > 0) { unit.qi = Math.min(100, unit.qi + 20); spawnFloatText(unit.r, unit.c, '吸煞+20氣', 'taiji'); }
+          spawnFloatText(e.r, e.c, '魅惑混亂！', 'taiji');
+        }
       } else if (sk.type === 'harsh_tax_curse') {
         AudioManager.play('bell');
         const curseTargets = units.filter(e => e.team === 'enemy' && e.hp > 0);
@@ -8708,6 +8931,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           VfxEngine.spawnClaw(e.r, e.c, '#c83e37');
           if (e.shield > 0) { totalSteal += e.shield; e.shield = 0; }
           if (e.buffTurns > 0) { totalSteal += 20; e.buffTurns = 0; }
+          if (e.r === tr && e.c === tc) drainEnemyShaQi(e, 50);
           await applyDamage(e, calcDamage(stats.atk * 1.55, getEffectiveStats(e).def * 0.7, false, e), false, false, unit);
         }
         focusCameraOn(unit.r, unit.c);
@@ -8851,6 +9075,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         VfxEngine.spawnCrossSlash(enemy.r, enemy.c, '#ecd29b', false);
         const cut = Math.max(30, Math.round(enemy.hp * 0.5));
         enemy.doubtTurns = 3;
+        drainEnemyShaQi(enemy, 999);
         await applyDamage(enemy, cut, false, true, unit);
         if (enemy.hp > 0) spawnFloatText(enemy.r, enemy.c, '懷疑人生3回合！', 'taiji');
       } else if (cdef.id === 'combo_ziyou_zixia') {
@@ -9031,6 +9256,7 @@ async function checkTaijiCombo(currUnit, targetEnemy) {
     if (victim) {
       spawnVfx(victim.r, victim.c, true, '太極合擊！', 'taiji', '#ecd29b'); triggerCameraShake(4, 180); spawnFloatText(victim.r, victim.c, `太極 +${dmg}`, 'taiji');
       await applyDamage(victim, dmg, false, true, currUnit);
+      if (victim.hp > 0) drainEnemyShaQi(victim, 20, '太極化煞');
       if (hasHeer) {
         const splashTargets = units.filter(e => e.team === 'enemy' && e.hp > 0 && e.id !== victim.id && manhattan(victim.r, victim.c, e.r, e.c) <= 1);
         for (const se of splashTargets) {
@@ -9135,6 +9361,7 @@ function spawnReinforcementsCore(fromEnemyTurn = false) {
     if (!spot) return;
     const u = instantiateUnit(DATA_UNITS[sp.tpl], spot.r, spot.c, `e_reinf_w${curWaveNum}_${sp.tpl}_${idx}_${Date.now()}`, null, stageScale, sp.eliteSkill || null, sp.mirrorTpl || null);
     if (sp.name) u.name = sp.name;
+    u.qi = Math.max(u.qi || 0, 25);
     const bonusSh = Math.max(45, Math.round(u.maxHp * shieldPct));
     u.shield = (u.shield || 0) + bonusSh;
     if (hasActiveAffix('hollow_fierce')) u.shield += 30;
@@ -9233,6 +9460,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
         spawnFloatText(target.r, target.c, '機鋒反擊！', 'taiji');
         await playLunge(target, attacker.r, attacker.c);
         await applyDamage(attacker, cd, bdCrit, false, target);
+        if (attacker.hp > 0) drainEnemyShaQi(attacker, 30, '機鋒化煞');
         if (hasJade(target, 'jade_budong')) target.defStanceTurns = Math.max(target.defStanceTurns, 1);
       }
       return;
@@ -9261,6 +9489,9 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   }
   if (target.team === 'player' && hasJade(target, 'jade_zhishan') && !target.moved) {
     finalDmg = Math.max(1, Math.round(finalDmg * 0.8));
+  }
+  if (target.team === 'player' && target.firstTurnGuard && !isTrue) {
+    finalDmg = Math.max(1, Math.round(finalDmg * 0.7));
   }
   // 【太初・獲麟神劍】所有攻擊額外追加 35% 無視防禦真實傷害
   if (!isTrue && attacker && attacker.equip && attacker.equip.weapon === 'tai_chu_sword') {
@@ -9354,6 +9585,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
 
   AudioManager.play('slash'); target.animState = 'hurt'; target.animFrame = 0;
   if (target.team === 'player') target.qi = Math.min(100, target.qi + 15);
+  else if (target.team === 'enemy' && finalDmg > 0) gainEnemyShaQi(target, target.enemyType === 'boss' ? 12 : 10);
   // 《逝者如斯》20% 吸血（本命坎覺醒：溢出轉護盾上限 35% HP）
   if (attacker && attacker.team === 'player' && attacker.hp > 0 && finalDmg > 0 && hasJade(attacker, 'jade_shizhe')) {
     const drain = Math.max(4, Math.round(finalDmg * 0.20 * (attacker.grievousTurns > 0 ? 0.5 : 1)));
@@ -9391,6 +9623,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     target.phase = 2;
     target.color = '#7e22ce';
     target.ultAlert = true;
+    gainEnemyShaQi(target, 50);
     AudioManager.play('ult');
     triggerImpactFrame();
     triggerCameraShake(7, 260);
@@ -9515,6 +9748,16 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     await sleep(260); // 完整呈現 2 格倒地動作再進入後續結算
     return;
   }
+  if (target.team === 'enemy' && target.reflectTurns > 0 && !isTrue && attacker && attacker.team === 'player' && attacker.hp > 0 && finalDmg > 0) {
+    const refDmg = Math.max(6, Math.round(finalDmg * 0.3));
+    spawnFloatText(attacker.r, attacker.c, `鐵壁反傷-${refDmg}`, 'dmg');
+    attacker.hp = Math.max(0, attacker.hp - refDmg);
+    if (attacker.hp <= 0) {
+      attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0;
+      onUnitKilledForGoals(attacker);
+      if (!attacker.isTower && saveData.roster[attacker.id] && !fallenAllies.includes(attacker)) fallenAllies.push(attacker);
+    }
+  }
   if (target.lockHpTurns > 0 && attacker && attacker.hp > 0 && attacker.team !== target.team) {
     const cd = calcDamage(getEffectiveStats(target).atk * 1.5, getEffectiveStats(attacker).def, false, attacker);
     spawnFloatText(target.r, target.c, '150%反擊！', 'taiji'); await playLunge(target, attacker.r, attacker.c); await applyDamage(attacker, cd, false, false, null);
@@ -9567,6 +9810,521 @@ function buildBossTelegraphTiles(players) {
     }
   }
   return tiles;
+}
+
+async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = false) {
+  // v1.26 敵軍回合開頭奇襲判定：非首回合開局先攻時，若殘敵 ≤3 或天道之塔達增援回合節點，於敵回合直接殺出並立即行動！
+  if (!isOpeningEnemyTurn && hasPendingReinforcements()) {
+    const curE = units.filter(u => u.team === 'enemy' && u.hp > 0).length;
+    const towerTurnTrigger = Boolean(activeStage && activeStage.isTowerFloor && turnNumber >= 2 + reinforcementWaveIdx * 2);
+    if (curE <= 3 || towerTurnTrigger) {
+      setState(STATE.ENEMY_TURN);
+      await checkAndSpawnReinforcements(true, true);
+    }
+  }
+
+  const aliveEnemiesForTurn = units.filter(u => u.team === 'enemy' && u.hp > 0);
+  const skipEmptyEnemyTurn = (aliveEnemiesForTurn.length === 0);
+  if (!skipEmptyEnemyTurn) {
+    setState(STATE.ENEMY_TURN); AudioManager.play('bell');
+    addLog(`--- 第 ${bannerTurn} 回合：${isOpeningEnemyTurn ? '敵軍搶先發難' : '敵軍行動'} ---`, 'enemy');
+    await showTurnBanner('enemy', bannerTurn);
+  }
+
+  const enemyMoveToward = async (enemy, destR, destC, players, kiteMode = false) => {
+    const eStats = getEffectiveStats(enemy);
+    const eRange = eStats.range;
+    const curDist = manhattan(enemy.r, enemy.c, destR, destC);
+    const needMove = (curDist > eRange) || (kiteMode && curDist === 1);
+    if (!needMove || eStats.move <= 0) return;
+    const reach = computeReachable(enemy);
+    let bestMove = null;
+    let bestSc = kiteMode ? (curDist >= 2 && curDist <= eRange ? -8 : curDist * 2) : curDist * 2;
+    for (const [k, info] of reach.entries()) {
+      const [rr, cc] = k.split(',').map(Number);
+      const d = manhattan(rr, cc, destR, destC);
+      let sc = d * 2;
+      if (kiteMode) {
+        const minAnyP = Math.min(...players.map(p => manhattan(rr, cc, p.r, p.c)));
+        sc = (d >= 2 && d <= eRange) ? (-10 - minAnyP) : (d * 2 - minAnyP * 0.3);
+      }
+      if (sc < bestSc) { bestSc = sc; bestMove = info.path; }
+    }
+    if (bestMove && bestMove.length) {
+      enemy._movedStepsThisTurn = (enemy._movedStepsThisTurn || 0) + bestMove.length;
+      await moveUnitSmooth(enemy, bestMove, false);
+      setState(STATE.ENEMY_TURN);
+    }
+  };
+
+  for (const enemy of aliveEnemiesForTurn) {
+    if (checkVictoryOrDefeat() || enemy.hp <= 0) return skipEmptyEnemyTurn;
+    enemy.overwatch = false;
+    enemy.ambushGuard = false;
+    const isPhase2DoubleBoss = Boolean(enemy.enemyType === 'boss' && enemy.phase === 2 && activeStage && activeStage.isTowerFloor && activeStage.floor >= 15);
+    const maxEnemyActs = isPhase2DoubleBoss ? 2 : 1;
+
+    for (let actIdx = 0; actIdx < maxEnemyActs; actIdx++) {
+      if (checkVictoryOrDefeat() || enemy.hp <= 0) break;
+      if (actIdx === 1) {
+        spawnFloatText(enemy.r, enemy.c, '⚡ 首領二動！', 'dmg');
+        addLog(`⚠ ${enemy.name} 觸發二階段【雙重行動】！`, 'enemy');
+        await sleep(200);
+      }
+      let enemyActedThisRound = false;
+      enemy._movedStepsThisTurn = 0;
+      enemy._shieldBreak2x = false;
+      focusCameraOn(enemy.r, enemy.c);
+      await sleep(170);
+
+      // 泰山婦人【苛政猛於虎】敵軍行動時觸發猛虎撕咬（每回合首動觸發＋削 20 煞氣）
+      if (actIdx === 0 && enemy.harshTaxTurns > 0) {
+        const tsUnit = getUnitById('p_taishan');
+        const tsEx = Boolean(tsUnit && tsUnit.equip && tsUnit.equip.weapon === 'ex_taishan');
+        spawnFloatText(enemy.r, enemy.c, '猛虎撕咬！', 'dmg');
+        drainEnemyShaQi(enemy, 20);
+        await applyDamage(enemy, tsEx ? 45 : 28, false, true, null);
+        if (enemy.hp <= 0 && tsEx && tsUnit && tsUnit.hp > 0) {
+          tsUnit.qi = Math.min(100, tsUnit.qi + 25);
+          spawnFloatText(tsUnit.r, tsUnit.c, '泣血+25氣', 'taiji');
+        }
+        if (checkVictoryOrDefeat() || enemy.hp <= 0) break;
+      }
+
+      // 檢查首領是否有待引爆的【赤紅死域】
+      const pendTeleIdx = bossTelegraphs.findIndex(bt => bt.bossId === enemy.id);
+      if (enemy.stunned || enemy.sleepTurns > 0) {
+        if (pendTeleIdx >= 0) {
+          bossTelegraphs.splice(pendTeleIdx, 1);
+          enemy.defBreakTurns = Math.max(enemy.defBreakTurns, 2);
+          renderGrid();
+          spawnFloatText(enemy.r, enemy.c, '死域中斷・反噬破防！', 'taiji');
+          addLog(`✓ ${enemy.name} 因受控，【赤紅死域】蓄力被打斷並陷入破防！`, 'player');
+        }
+        if (enemy.stunned) { enemy.stunned = false; spawnFloatText(enemy.r, enemy.c, '暈眩', 'info'); }
+        else { enemy.sleepTurns--; spawnFloatText(enemy.r, enemy.c, 'Zzz', 'info'); }
+        break;
+      }
+      if (pendTeleIdx >= 0) {
+        const tele = bossTelegraphs.splice(pendTeleIdx, 1)[0];
+        renderGrid();
+        if (enemy.silenceTurns > 0 || enemy.doubtTurns > 0) {
+          enemy.defBreakTurns = Math.max(enemy.defBreakTurns, 2);
+          spawnFloatText(enemy.r, enemy.c, '沉默斷招・反噬破防！', 'taiji');
+          addLog(`✓ ${enemy.name} 處於沉默／懷疑狀態，【赤紅死域】蓄力中斷並反噬破防！`, 'player');
+        } else {
+          await playAnimWithHitSync(enemy, 'cast', async () => {
+            AudioManager.play('thunder'); triggerImpactFrame(); triggerCameraShake(9, 280);
+            spawnVfx(enemy.r, enemy.c, true, '赤紅死域・天崩引爆！', 'domain', '#c83e37');
+            const tMult = enemy.phase === 2 ? 1.85 : 1.65;
+            for (const cell of tele.tiles) {
+              VfxEngine.spawnSkyPillar(cell.r, cell.c, '#c83e37', true);
+              VfxEngine.spawnGroundScar(cell.r, cell.c, 'crack', '#c83e37', 1.3);
+              if (grid[cell.r][cell.c] === 3) grid[cell.r][cell.c] = 0;
+              const occ = getUnitAt(cell.r, cell.c);
+              if (occ && occ.team === 'player' && occ.hp > 0) {
+                const dmg = calcDamage(getEffectiveStats(enemy).atk * tMult, getEffectiveStats(occ).def * 0.55, false, occ);
+                await applyDamage(occ, dmg, false, false, enemy);
+                if (occ.hp > 0 && !occ.isTower && !(occ.shield > 0 && isJadeAwakened(occ, 'jade_houde'))) {
+                  occ.stunned = true;
+                  spawnFloatText(occ.r, occ.c, '死域暈眩！', 'dmg');
+                }
+              }
+            }
+            renderGrid();
+            addLog(`🔥 ${enemy.name} 引爆【赤紅死域・天崩】！紅區我軍遭毀滅打擊並暈眩！`, 'enemy');
+          });
+          if (checkVictoryOrDefeat()) return skipEmptyEnemyTurn;
+          await sleep(160);
+          continue;
+        }
+      }
+
+      // 混亂狀態（宰我／南子）：隨機攻擊最近的單位（含敵友）
+      if (enemy.confusedTurns > 0) {
+        enemy.confusedTurns--;
+        const others = units.filter(u => u.hp > 0 && u.id !== enemy.id && u.stealthTurns <= 0).sort((a, b) => manhattan(enemy.r, enemy.c, a.r, a.c) - manhattan(enemy.r, enemy.c, b.r, b.c));
+        const eRange = getEffectiveStats(enemy).range;
+        const inR = others.find(o => manhattan(enemy.r, enemy.c, o.r, o.c) <= eRange);
+        if (inR) {
+          spawnFloatText(enemy.r, enemy.c, '混亂互打！', 'taiji');
+          await playLunge(enemy, inR.r, inR.c);
+          await applyDamage(inR, calcDamage(getEffectiveStats(enemy).atk, getEffectiveStats(inR).def, false, inR), false, false, enemy);
+        } else {
+          spawnFloatText(enemy.r, enemy.c, '混亂迷失', 'info');
+        }
+        continue;
+      }
+
+      const players = units.filter(u => u.team === 'player' && u.hp > 0 && u.stealthTurns <= 0);
+      if (!players.length) break;
+      const taunter = players.find(p => p.tauntTurns > 0 && manhattan(enemy.r, enemy.c, p.r, p.c) <= 4);
+      const eStats = getEffectiveStats(enemy);
+      const eRange = eStats.range;
+      const hex = getHex();
+      const canCast = (enemy.silenceTurns <= 0 && enemy.doubtTurns <= 0);
+      const wantUlt = canCast && (enemy.qi >= 100);
+      const skillCost = (enemy.enemyType === 'strategist' ? 45 : 50);
+      const wantSkill = canCast && !wantUlt && (enemy.qi >= skillCost);
+
+      // 目標評分
+      const scoreTarget = p => {
+        const d = manhattan(enemy.r, enemy.c, p.r, p.c);
+        const hpPct = p.hp / p.maxHp;
+        if (enemy.enemyType === 'cavalry') return d * 1.1 + getEffectiveStats(p).def * 0.32 + hpPct * 2.5 - (p.id === 'p_hui' || p.id === 'p_zixia' ? 2.5 : 0);
+        if (enemy.enemyType === 'archer')  return d * 0.9 + hpPct * 3.0 + (p.id === 'p_hui' ? -3.0 : 0);
+        return d * 1.4 + hpPct * 2.2;
+      };
+      const primaryTarget = taunter || [...players].sort((a, b) => scoreTarget(a) - scoreTarget(b))[0];
+
+      // ==================== 階段一：100 煞氣大絕（全 6 兵種） ====================
+      if (wantUlt) {
+        if (enemy.enemyType === 'boss' && !bossTelegraphs.some(bt => bt.bossId === enemy.id)) {
+          const teleTiles = buildBossTelegraphTiles(players);
+          if (teleTiles.length > 0) {
+            enemy.qi = 0; enemyActedThisRound = true;
+            const bSh = Math.round(enemy.maxHp * 0.30);
+            enemy.shield = (enemy.shield || 0) + bSh;
+            bossTelegraphs.push({ bossId: enemy.id, tiles: teleTiles });
+            await playAnimWithHitSync(enemy, 'cast', async () => {
+              AudioManager.play('ult'); triggerCameraShake(6, 200);
+              spawnVfx(enemy.r, enemy.c, true, '大絕・赤紅死域！', 'domain', '#c83e37');
+              spawnFloatText(enemy.r, enemy.c, `蓄力＋${bSh}盾`, 'dmg');
+              renderGrid(); renderUnits();
+              addLog(`🔥 ${enemy.name} 耗盡 100 煞氣發動大絕【赤紅死域・天崩】！自獲 ${bSh} 護盾並標記 3×3 紅區，下回合引爆！`, 'enemy');
+            });
+          }
+        } else if (enemy.enemyType === 'soldier') {
+          enemy.qi = 0; enemyActedThisRound = true;
+          const alliesNear = units.filter(a => a.team === 'enemy' && a.hp > 0 && manhattan(enemy.r, enemy.c, a.r, a.c) <= 2);
+          await playAnimWithHitSync(enemy, 'cast', async () => {
+            AudioManager.play('bell');
+            spawnVfx(enemy.r, enemy.c, false, '', 'domain', '#d4af6a');
+            spawnFloatText(enemy.r, enemy.c, '大絕・不動鐵壁陣！', 'dmg');
+            enemy.reflectTurns = 1;
+            alliesNear.forEach(a => {
+              const sh = Math.round(a.maxHp * 0.30);
+              a.shield = (a.shield || 0) + sh;
+              a.defStanceTurns = Math.max(a.defStanceTurns, 1);
+              spawnFloatText(a.r, a.c, `+${sh}盾/防姿`, 'info');
+            });
+            renderUnits();
+            addLog(`⚠ ${enemy.name} 發動大絕【不動鐵壁陣】！周圍敵軍獲 30% 護盾與防禦姿態，自身獲 1 回合 30% 反傷！`, 'enemy');
+          });
+        } else if (enemy.enemyType === 'strategist') {
+          enemy.qi = 0; enemyActedThisRound = true;
+          await playAnimWithHitSync(enemy, 'cast', async () => {
+            AudioManager.play('ult'); triggerCameraShake(4, 160);
+            spawnVfx(enemy.r, enemy.c, false, '', 'domain', '#9370a8');
+            spawnFloatText(enemy.r, enemy.c, '大絕・禮崩樂壞咒！', 'dmg');
+            units.filter(a => a.team === 'enemy' && a.hp > 0 && manhattan(enemy.r, enemy.c, a.r, a.c) <= 3).forEach(a => {
+              const hh = Math.min(a.maxHp - a.hp, Math.round(a.maxHp * 0.20 * hex.healMult));
+              a.hp += hh;
+              if (a.id !== enemy.id) gainEnemyShaQi(a, 25);
+              spawnFloatText(a.r, a.c, `咒癒+${hh}/+25煞`, 'heal');
+            });
+            players.filter(p => !p.isTower && manhattan(enemy.r, enemy.c, p.r, p.c) <= 3).forEach(p => {
+              p.qi = Math.max(0, p.qi - 20);
+              if (!hasZhouJadeBonus(p) && !(p.shield > 0 && isJadeAwakened(p, 'jade_houde'))) p.silenceTurns = Math.max(p.silenceTurns, 1);
+              spawnFloatText(p.r, p.c, '沉默・扣20氣！', 'dmg');
+            });
+            renderUnits();
+            addLog(`⚠ ${enemy.name} 發動大絕【禮崩樂壞咒】！周圍敵軍回血+25煞氣，我軍沉默 1 回合並失 20 氣！`, 'enemy');
+          });
+        } else if (enemy.enemyType === 'archer') {
+          await enemyMoveToward(enemy, primaryTarget.r, primaryTarget.c, players, true);
+          const inR = players.filter(p => manhattan(enemy.r, enemy.c, p.r, p.c) <= eRange);
+          if (inR.length) {
+            const center = inR.sort((a, b) => {
+              const ca = players.filter(o => manhattan(a.r, a.c, o.r, o.c) <= 1).length;
+              const cb = players.filter(o => manhattan(b.r, b.c, o.r, o.c) <= 1).length;
+              return cb - ca;
+            })[0];
+            enemy.qi = 0; enemyActedThisRound = true;
+            await playAnimWithHitSync(enemy, 'cast', async () => {
+              AudioManager.play('slash');
+              VfxEngine.spawnArrowRain(center.r, center.c, 18, '#e0527a');
+              spawnFloatText(enemy.r, enemy.c, '大絕・百步封鎖雨！', 'dmg');
+              const hitList = players.filter(p => manhattan(center.r, center.c, p.r, p.c) <= 1);
+              for (const p of hitList) {
+                const dmg = calcDamage(getEffectiveStats(enemy).atk * 1.35, getEffectiveStats(p).def, false, p);
+                await applyDamage(p, dmg, false, false, enemy);
+                if (p.hp > 0) {
+                  p.grievousTurns = Math.max(p.grievousTurns, 2);
+                  if (!(p.shield > 0 && isJadeAwakened(p, 'jade_houde'))) p.defBreakTurns = Math.max(p.defBreakTurns, 2);
+                }
+              }
+              addLog(`⚠ ${enemy.name} 發動大絕【百步封鎖雨】轟擊 ${hitList.map(x => x.name).join('、')}，附加重傷與破防！`, 'enemy');
+            });
+          }
+        } else if (enemy.enemyType === 'cavalry') {
+          // 尋找直線 4 格內可衝鋒貫穿的方向
+          let bestDir = null, bestLineHits = [], bestEnd = null;
+          for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+            const lineHits = [];
+            let lastEmpty = null;
+            for (let step = 1; step <= 4; step++) {
+              const nr = enemy.r + dr * step, nc = enemy.c + dc * step;
+              if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE || grid[nr][nc] === 1 || grid[nr][nc] === 3) break;
+              const occ = getUnitAt(nr, nc);
+              if (occ && occ.team === 'player' && occ.stealthTurns <= 0) lineHits.push(occ);
+              else if (!occ) lastEmpty = { r: nr, c: nc };
+            }
+            if (lineHits.length > bestLineHits.length) { bestLineHits = lineHits; bestDir = [dr, dc]; bestEnd = lastEmpty; }
+          }
+          if (bestLineHits.length > 0) {
+            enemy.qi = 0; enemyActedThisRound = true;
+            await playAnimWithHitSync(enemy, 'cast', async () => {
+              AudioManager.play('ult'); triggerCameraShake(5, 180);
+              spawnFloatText(enemy.r, enemy.c, '大絕・鐵騎踏陣！', 'dmg');
+              const origR = enemy.r, origC = enemy.c;
+              if (bestEnd) { enemy.r = bestEnd.r; enemy.c = bestEnd.c; VfxEngine.spawnDashTrail(origR, origC, enemy.r, enemy.c, '#e0527a'); }
+              for (let idx = 0; idx < bestLineHits.length; idx++) {
+                const p = bestLineHits[idx];
+                if (p.shield > 0) { p.shield = 0; spawnFloatText(p.r, p.c, '碎盾！', 'dmg'); }
+                const dmg = calcDamage(getEffectiveStats(enemy).atk * 1.45, getEffectiveStats(p).def, false, p);
+                await applyDamage(p, dmg, false, false, enemy);
+                if (idx === 0 && p.hp > 0 && !p.isTower && !(p.shield > 0 && isJadeAwakened(p, 'jade_houde'))) {
+                  p.stunned = true; spawnFloatText(p.r, p.c, '踏陣暈眩！', 'dmg');
+                }
+              }
+              renderUnits();
+              addLog(`⚠ ${enemy.name} 發動大絕【鐵騎踏陣】直線貫穿 ${bestLineHits.map(x => x.name).join('、')}，碎盾並暈眩首當其衝者！`, 'enemy');
+            });
+          }
+        } else if (enemy.enemyType === 'elite') {
+          await enemyMoveToward(enemy, primaryTarget.r, primaryTarget.c, players, false);
+          const adjP = players.filter(p => manhattan(enemy.r, enemy.c, p.r, p.c) <= 1);
+          if (adjP.length > 0) {
+            enemy.qi = 0; enemyActedThisRound = true;
+            await playAnimWithHitSync(enemy, 'cast', async () => {
+              AudioManager.play('ult'); triggerImpactFrame(); triggerCameraShake(7, 220);
+              spawnVfx(enemy.r, enemy.c, true, '破陣無雙斬！', 'slash', '#c83e37');
+              const soloMult = adjP.length === 1 ? 1.25 : 1.0;
+              for (const p of adjP) {
+                const dmg = calcDamage(getEffectiveStats(enemy).atk * 1.60 * soloMult, getEffectiveStats(p).def * 0.75, false, p);
+                await applyDamage(p, dmg, false, false, enemy);
+                if (p.hp > 0 && !p.isTower && !(p.shield > 0 && isJadeAwakened(p, 'jade_houde'))) {
+                  const kr = p.r + Math.sign(p.r - enemy.r), kc = p.c + Math.sign(p.c - enemy.c);
+                  if (kr >= 0 && kr < GRID_SIZE && kc >= 0 && kc < GRID_SIZE && grid[kr][kc] === 0 && !getUnitAt(kr, kc)) {
+                    p.r = kr; p.c = kc;
+                  }
+                  if (adjP.length === 1) { p.stunned = true; spawnFloatText(p.r, p.c, '無雙暈眩！', 'dmg'); }
+                }
+              }
+              renderUnits();
+              addLog(`🔥 ${enemy.name} 耗盡 100 煞氣發動大絕【破陣無雙斬】橫掃 ${adjP.map(x => x.name).join('、')}！`, 'enemy');
+            });
+          }
+        }
+      }
+
+      if (checkVictoryOrDefeat() || enemy.hp <= 0) { if (gameState === STATE.GAME_OVER) return skipEmptyEnemyTurn; break; }
+
+      // ==================== 階段二：45～50 煞氣招式 ====================
+      if (!enemyActedThisRound && wantSkill) {
+        if (enemy.enemyType === 'boss') {
+          await enemyMoveToward(enemy, primaryTarget.r, primaryTarget.c, players, false);
+          enemy.qi = Math.max(0, enemy.qi - 50); enemyActedThisRound = true;
+          await bossFlipHexagram(enemy);
+          const nearP = players.filter(p => manhattan(enemy.r, enemy.c, p.r, p.c) <= 2);
+          for (const p of nearP) {
+            const dmg = calcDamage(getEffectiveStats(enemy).atk * 1.15, getEffectiveStats(p).def, false, p);
+            await applyDamage(p, dmg, false, false, enemy);
+            if (p.hp > 0 && !p.isTower) { p.qi = Math.max(0, p.qi - 20); spawnFloatText(p.r, p.c, '失氣-20', 'info'); }
+          }
+          addLog(`⚠ ${enemy.name} 耗 50 煞氣發動【逆天改命】搶卦並震傷周圍我軍！`, 'enemy');
+        } else if (enemy.enemyType === 'elite' && enemy.eliteSkill === 'rally') {
+          const alliesNear = units.filter(a => a.team === 'enemy' && a.hp > 0 && manhattan(enemy.r, enemy.c, a.r, a.c) <= 3);
+          if (alliesNear.length >= 2) {
+            enemy.qi = Math.max(0, enemy.qi - 50); enemyActedThisRound = true;
+            await playAnimWithHitSync(enemy, 'cast', async () => {
+              AudioManager.play('ult'); spawnVfx(enemy.r, enemy.c, true, '三軍號令！', 'domain', '#d4af6a');
+              alliesNear.forEach(a => {
+                a.buffTurns = Math.max(a.buffTurns, 2);
+                const sh = Math.round(a.maxHp * 0.20);
+                a.shield = (a.shield || 0) + sh;
+                if (a.id !== enemy.id) gainEnemyShaQi(a, 20);
+                spawnFloatText(a.r, a.c, `攻防↑/+${sh}盾`, 'taiji');
+              });
+              renderUnits();
+              addLog(`⚠ ${enemy.name} 發動【三軍號令】！周圍敵軍攻防+20%、獲 20% 護盾與 +20 煞氣！`, 'enemy');
+            });
+          }
+        } else if (enemy.enemyType === 'strategist' && !taunter) {
+          const hurtAlly = units.filter(a => a.team === 'enemy' && a.hp > 0 && a.hp < a.maxHp * 0.65).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+          const drainCand = players.filter(p => !p.isTower && (p.qi >= 80 || p.shield >= 35)).sort((a, b) => (b.qi + b.shield) - (a.qi + a.shield))[0];
+          if (hurtAlly) {
+            await enemyMoveToward(enemy, hurtAlly.r, hurtAlly.c, players, true);
+            if (manhattan(enemy.r, enemy.c, hurtAlly.r, hurtAlly.c) <= eRange) {
+              enemy.qi = Math.max(0, enemy.qi - 45); enemyActedThisRound = true;
+              await playAnimWithHitSync(enemy, 'cast', async () => {
+                AudioManager.play('bell');
+                const healAmt = Math.min(hurtAlly.maxHp - hurtAlly.hp, Math.round(hurtAlly.maxHp * 0.35 * hex.healMult));
+                hurtAlly.hp += healAmt; clearUnitDebuffs(hurtAlly);
+                hurtAlly.buffTurns = Math.max(hurtAlly.buffTurns, 1);
+                spawnFloatText(hurtAlly.r, hurtAlly.c, `回春淨化+${healAmt}`, 'heal');
+                addLog(`${enemy.name} 施展【回春淨化】為 ${hurtAlly.name} 回復 ${healAmt} HP 並清除負面狀態！`, 'enemy');
+              });
+            }
+          } else if (drainCand) {
+            await enemyMoveToward(enemy, drainCand.r, drainCand.c, players, true);
+            if (manhattan(enemy.r, enemy.c, drainCand.r, drainCand.c) <= eRange) {
+              enemy.qi = Math.max(0, enemy.qi - 45); enemyActedThisRound = true;
+              await playAnimWithHitSync(enemy, 'cast', async () => {
+                AudioManager.play('bell');
+                await VfxEngine.fireProjectile(enemy.r, enemy.c, drainCand.r, drainCand.c, 'orb', '#9370a8');
+                const drained = Math.min(drainCand.qi, 35);
+                drainCand.qi = Math.max(0, drainCand.qi - 35);
+                let dispelled = '';
+                if (drainCand.buffTurns > 0) { drainCand.buffTurns = 0; dispelled = '・消受教'; }
+                else if (drainCand.hasteBuffTurns > 0) { drainCand.hasteBuffTurns = 0; dispelled = '・消弦歌'; }
+                else if (drainCand.defStanceTurns > 0) { drainCand.defStanceTurns = 0; dispelled = '・消防姿'; }
+                else if (drainCand.dodgeTurns > 0) { drainCand.dodgeTurns = 0; dispelled = '・消閃避'; }
+                const dDmg = calcDamage(eStats.atk * 0.75, getEffectiveStats(drainCand).def, false, drainCand);
+                await applyDamage(drainCand, dDmg, false, false, enemy);
+                if (drainCand.hp > 0) spawnFloatText(drainCand.r, drainCand.c, `奪氣-${drained}${dispelled}`, 'dmg');
+                addLog(`⚠ ${enemy.name} 對 ${drainCand.name} 施展【奪氣驅散】，抽走 ${drained} 氣${dispelled}並造成 ${dDmg} 傷！`, 'enemy');
+              });
+            }
+          }
+        }
+      }
+
+      if (checkVictoryOrDefeat() || enemy.hp <= 0) { if (gameState === STATE.GAME_OVER) return skipEmptyEnemyTurn; break; }
+
+      // ==================== 階段三：走位 ＋ 單體招式或普攻 ====================
+      if (!enemyActedThisRound) {
+        const isKiter = (enemy.enemyType === 'archer' || enemy.enemyType === 'strategist');
+        await enemyMoveToward(enemy, primaryTarget.r, primaryTarget.c, players, isKiter);
+        const inRange = players.filter(u => manhattan(enemy.r, enemy.c, u.r, u.c) <= eRange);
+        if (inRange.length) {
+          enemyActedThisRound = true;
+          const atkT = (taunter && inRange.includes(taunter)) ? taunter : [...inRange].sort((a, b) => {
+            const estA = calcDamage(getEffectiveStats(enemy).atk, getEffectiveStats(a).def, false, a);
+            const estB = calcDamage(getEffectiveStats(enemy).atk, getEffectiveStats(b).def, false, b);
+            const killA = a.hp <= estA * 1.15 ? -100 : 0;
+            const killB = b.hp <= estB * 1.15 ? -100 : 0;
+            const huiA = (enemy.enemyType === 'archer' || enemy.enemyType === 'cavalry') && a.id === 'p_hui' ? -30 : 0;
+            const huiB = (enemy.enemyType === 'archer' || enemy.enemyType === 'cavalry') && b.id === 'p_hui' ? -30 : 0;
+            return (killA + huiA + a.hp) - (killB + huiB + b.hp);
+          })[0];
+
+          const useSingleSkill = wantSkill && ['soldier', 'archer', 'cavalry', 'elite'].includes(enemy.enemyType);
+          const isCrush = useSingleSkill && enemy.enemyType === 'elite';
+
+          let counterChoice = 'none';
+          if (atkT.team === 'player' && !atkT.isTower && !atkT.stunned && atkT.sleepTurns <= 0) {
+            focusCameraOn(atkT.r, atkT.c);
+            counterChoice = await promptPlayerCounter(enemy, atkT, useSingleSkill);
+            if (counterChoice === 'defend') {
+              atkT.qi = Math.min(100, atkT.qi + 10);
+              spawnFloatText(atkT.r, atkT.c, '🛡 防禦架勢', 'info');
+            }
+          }
+
+          if (useSingleSkill) enemy.qi = Math.max(0, enemy.qi - 50);
+          else gainEnemyShaQi(enemy, 25 + (hex.bonusQi || 0));
+
+          const enemyCritChance = Math.min(0.22, hex.critRate * 0.55 + (enemy.enemyType === 'cavalry' || enemy.enemyType === 'elite' ? 0.06 : 0));
+          const isCrit = Math.random() < enemyCritChance;
+          await playAnimWithHitSync(enemy, useSingleSkill ? 'cast' : 'attack', async () => {
+            await playLunge(enemy, atkT.r, atkT.c);
+            const isCavBreak = Boolean(enemy.enemyType === 'cavalry' && (enemy._movedStepsThisTurn || 0) >= 3);
+            enemy._shieldBreak2x = isCavBreak;
+            let mult = 1.0, defPen = 0, moveLabel = (DATA_ENEMY_SKILLS[enemy.enemyType]?.basic?.name || '攻擊');
+            if (useSingleSkill) {
+              if (enemy.enemyType === 'elite') { mult = 1.45; defPen = 0.35; moveLabel = '裂甲重擊'; }
+              else if (enemy.enemyType === 'soldier') { mult = 1.15; moveLabel = '盾牆震退'; }
+              else if (enemy.enemyType === 'archer') { mult = 1.25; defPen = 0.30; moveLabel = '穿雲釘足箭'; }
+              else if (enemy.enemyType === 'cavalry') { mult = 1.30; moveLabel = '鑿穿奔襲'; }
+            } else {
+              if (enemy.enemyType === 'boss') mult = 1.10;
+              else if (enemy.enemyType === 'elite') mult = 1.05;
+              else if (enemy.enemyType === 'strategist') mult = 0.95;
+            }
+            if (isCavBreak) mult *= 1.30;
+
+            let dmg = calcDamage(getEffectiveStats(enemy).atk * mult, getEffectiveStats(atkT).def * (1 - defPen), isCrit, atkT);
+            if (counterChoice === 'defend') dmg = Math.max(1, Math.round(dmg * 0.7));
+            if (useSingleSkill) {
+              triggerCameraShake(5, 180);
+              spawnVfx(atkT.r, atkT.c, isCrush, isCrush ? '裂甲重擊！' : '', 'slash', '#e0527a');
+              if (!isCrush) spawnFloatText(enemy.r, enemy.c, `【${moveLabel}】`, 'dmg');
+            } else {
+              if (isCavBreak) spawnFloatText(enemy.r, enemy.c, '破盾突襲！', 'dmg');
+              await playAttackVfx(enemy, atkT);
+            }
+            await applyDamage(atkT, dmg, isCrit, false, enemy);
+            enemy._shieldBreak2x = false;
+
+            // 招式與普攻附加效果
+            if (enemy.enemyType === 'boss' && !useSingleSkill && enemy.hp > 0 && dmg > 0) {
+              const ls = Math.min(enemy.maxHp - enemy.hp, Math.max(6, Math.round(dmg * 0.20)));
+              if (ls > 0) { enemy.hp += ls; spawnFloatText(enemy.r, enemy.c, `噬魂+${ls}`, 'heal'); }
+            }
+            if (useSingleSkill && enemy.enemyType === 'soldier' && enemy.hp > 0) {
+              const sSh = Math.round(enemy.maxHp * 0.25);
+              enemy.shield = (enemy.shield || 0) + sSh;
+              spawnFloatText(enemy.r, enemy.c, `+${sSh}盾`, 'info');
+              if (atkT.hp > 0 && !atkT.isTower && !(atkT.shield > 0 && isJadeAwakened(atkT, 'jade_houde'))) {
+                const kr = atkT.r + Math.sign(atkT.r - enemy.r), kc = atkT.c + Math.sign(atkT.c - enemy.c);
+                if (kr >= 0 && kr < GRID_SIZE && kc >= 0 && kc < GRID_SIZE && grid[kr][kc] === 0 && !getUnitAt(kr, kc)) {
+                  atkT.r = kr; atkT.c = kc; renderUnits(); spawnFloatText(atkT.r, atkT.c, '震退！', 'info');
+                }
+              }
+            }
+            if (useSingleSkill && enemy.enemyType === 'archer' && atkT.hp > 0) {
+              atkT.slowMoveTurns = Math.max(atkT.slowMoveTurns, 2);
+              spawnFloatText(atkT.r, atkT.c, '釘足移-1！', 'dmg');
+            }
+            if (useSingleSkill && enemy.enemyType === 'cavalry') {
+              if (atkT.hp > 0) { atkT.internalBleedTurns = Math.max(atkT.internalBleedTurns, 2); spawnFloatText(atkT.r, atkT.c, '鑿穿內傷！', 'info'); }
+              const br = atkT.r + Math.sign(atkT.r - enemy.r), bc = atkT.c + Math.sign(atkT.c - enemy.c);
+              if (enemy.hp > 0 && br >= 0 && br < GRID_SIZE && bc >= 0 && bc < GRID_SIZE && grid[br][bc] === 0 && !getUnitAt(br, bc)) {
+                enemy.r = br; enemy.c = bc; renderUnits(); spawnFloatText(enemy.r, enemy.c, '鑿穿！', 'dmg');
+              }
+            }
+            if (atkT.hp > 0 && (isCrush || (enemy.enemyType === 'strategist' && Math.random() < 0.5))) {
+              if (!(atkT.shield > 0 && isJadeAwakened(atkT, 'jade_houde'))) {
+                atkT.defBreakTurns = Math.max(atkT.defBreakTurns, isCrush ? 2 : 1);
+                spawnFloatText(atkT.r, atkT.c, '破防！', 'info');
+              }
+            }
+            if (atkT.hp > 0 && enemy.enemyType === 'archer') {
+              atkT.grievousTurns = Math.max(atkT.grievousTurns, 2);
+              spawnFloatText(atkT.r, atkT.c, '毒矢重傷！', 'info');
+            }
+            if (atkT.hp > 0 && hasActiveAffix('inner_trouble') && Math.random() < 0.5) {
+              if (Math.random() < 0.5) { atkT.internalBleedTurns = Math.max(atkT.internalBleedTurns, 2); spawnFloatText(atkT.r, atkT.c, '蕭牆・內傷', 'info'); }
+              else { atkT.defBreakTurns = Math.max(atkT.defBreakTurns, 2); spawnFloatText(atkT.r, atkT.c, '蕭牆・破防', 'info'); }
+            }
+            addLog(`${enemy.name}【${moveLabel}】攻擊 ${atkT.name} 造成 ${dmg} 傷${counterChoice === 'defend' ? '（防禦減傷）' : ''}${isCrit ? '（暴擊！）' : ''}。`, 'enemy');
+          });
+
+          if ((counterChoice === 'basic' || counterChoice === 'skill') && atkT.hp > 0 && enemy.hp > 0 && enemy.team === 'enemy') {
+            await sleep(140);
+            await executePlayerCounter(atkT, enemy, counterChoice);
+            if (checkVictoryOrDefeat()) return skipEmptyEnemyTurn;
+          }
+        } else if (enemy.hp > 0) {
+          // 未攻擊未放招 -> 待機蓄煞氣 (+15 / 原地 +25)
+          const idleQi = ((enemy._movedStepsThisTurn || 0) > 0 ? 15 : 25) + (hex.bonusQi || 0);
+          gainEnemyShaQi(enemy, idleQi);
+          if (enemy.enemyType === 'archer' && !enemy.stunned && enemy.sleepTurns <= 0 && enemy.frozenTurns <= 0) {
+            enemy.overwatch = true;
+            AudioManager.play('bell');
+            spawnFloatText(enemy.r, enemy.c, `🏹 張弓警戒 +${idleQi}煞`, 'dmg');
+            addLog(`⚠ ${enemy.name} 進入【張弓警戒】並蓄煞氣 +${idleQi}！`, 'enemy');
+            renderGrid(); renderUnits();
+          }
+        }
+      }
+      renderUnits();
+      await sleep(125);
+    }
+  }
+  return skipEmptyEnemyTurn;
 }
 
 async function endPlayerTurn() {
@@ -9624,340 +10382,10 @@ async function endPlayerTurn() {
     }
   }
 
-  // v1.26 敵軍回合開頭奇襲判定：若殘敵 ≤3 或天道之塔達增援回合節點，於敵回合直接殺出並立即行動！
-  if (hasPendingReinforcements()) {
-    const curE = units.filter(u => u.team === 'enemy' && u.hp > 0).length;
-    const towerTurnTrigger = Boolean(activeStage && activeStage.isTowerFloor && turnNumber >= 2 + reinforcementWaveIdx * 2);
-    if (curE <= 3 || towerTurnTrigger) {
-      setState(STATE.ENEMY_TURN);
-      await checkAndSpawnReinforcements(true, true);
-    }
-  }
-
-  const aliveEnemiesForTurn = units.filter(u => u.team === 'enemy' && u.hp > 0);
-  const skipEmptyEnemyTurn = (aliveEnemiesForTurn.length === 0);
-  if (!skipEmptyEnemyTurn) {
-    setState(STATE.ENEMY_TURN); AudioManager.play('bell'); addLog(`--- 第 ${turnNumber} 回合：敵軍行動 ---`, 'enemy'); await showTurnBanner('enemy', turnNumber);
-  }
-
-  for (const enemy of aliveEnemiesForTurn) {
-    if (checkVictoryOrDefeat() || enemy.hp <= 0) return;
-    enemy.overwatch = false;
-    enemy.ambushGuard = false;
-    const isPhase2DoubleBoss = Boolean(enemy.enemyType === 'boss' && enemy.phase === 2 && activeStage && activeStage.isTowerFloor && activeStage.floor >= 15);
-    const maxEnemyActs = isPhase2DoubleBoss ? 2 : 1;
-
-    for (let actIdx = 0; actIdx < maxEnemyActs; actIdx++) {
-    if (checkVictoryOrDefeat() || enemy.hp <= 0) break;
-    if (actIdx === 1) {
-      spawnFloatText(enemy.r, enemy.c, '⚡ 首領二動！', 'dmg');
-      addLog(`⚠ ${enemy.name} 觸發二階段【雙重行動】！`, 'enemy');
-      await sleep(200);
-    }
-    let enemyAttackedThisTurn = false;
-    enemy._movedStepsThisTurn = 0;
-    enemy._shieldBreak2x = false;
-    focusCameraOn(enemy.r, enemy.c);
-    await sleep(190);
-
-    // 泰山婦人【苛政猛於虎】敵軍行動時觸發猛虎撕咬（每回合首動觸發）
-    if (actIdx === 0 && enemy.harshTaxTurns > 0) {
-      const tsUnit = getUnitById('p_taishan');
-      const tsEx = Boolean(tsUnit && tsUnit.equip && tsUnit.equip.weapon === 'ex_taishan');
-      spawnFloatText(enemy.r, enemy.c, '猛虎撕咬！', 'dmg');
-      await applyDamage(enemy, tsEx ? 45 : 28, false, true, null);
-      if (enemy.hp <= 0 && tsEx && tsUnit && tsUnit.hp > 0) {
-        tsUnit.qi = Math.min(100, tsUnit.qi + 25);
-        spawnFloatText(tsUnit.r, tsUnit.c, '泣血+25氣', 'taiji');
-      }
-      if (checkVictoryOrDefeat() || enemy.hp <= 0) break;
-    }
-
-    // 檢查首領是否有待引爆的【赤紅死域】
-    const pendTeleIdx = bossTelegraphs.findIndex(bt => bt.bossId === enemy.id);
-    if (enemy.stunned || enemy.sleepTurns > 0) {
-      if (pendTeleIdx >= 0) {
-        bossTelegraphs.splice(pendTeleIdx, 1);
-        renderGrid();
-        spawnFloatText(enemy.r, enemy.c, '死域蓄力中斷！', 'taiji');
-        addLog(`✓ ${enemy.name} 因受控，【赤紅死域】蓄力被打斷！`, 'player');
-      }
-      if (enemy.stunned) { enemy.stunned = false; spawnFloatText(enemy.r, enemy.c, '暈眩', 'info'); }
-      else { enemy.sleepTurns--; spawnFloatText(enemy.r, enemy.c, 'Zzz', 'info'); }
-      break;
-    }
-    if (pendTeleIdx >= 0) {
-      const tele = bossTelegraphs.splice(pendTeleIdx, 1)[0];
-      renderGrid();
-      if (enemy.silenceTurns > 0 || enemy.doubtTurns > 0) {
-        spawnFloatText(enemy.r, enemy.c, '沉默打斷死域！', 'taiji');
-        addLog(`✓ ${enemy.name} 處於沉默／懷疑狀態，【赤紅死域】蓄力中斷！`, 'player');
-      } else {
-        await playAnimWithHitSync(enemy, 'cast', async () => {
-          AudioManager.play('thunder'); triggerImpactFrame(); triggerCameraShake(9, 280);
-          spawnVfx(enemy.r, enemy.c, true, '赤紅死域・引爆！', 'domain', '#c83e37');
-          const tMult = enemy.phase === 2 ? 1.65 : 1.40;
-          for (const cell of tele.tiles) {
-            VfxEngine.spawnSkyPillar(cell.r, cell.c, '#c83e37', true);
-            VfxEngine.spawnGroundScar(cell.r, cell.c, 'crack', '#c83e37', 1.3);
-            const occ = getUnitAt(cell.r, cell.c);
-            if (occ && occ.team === 'player' && occ.hp > 0) {
-              const dmg = calcDamage(getEffectiveStats(enemy).atk * tMult, getEffectiveStats(occ).def * 0.6, false, occ);
-              await applyDamage(occ, dmg, false, false, enemy);
-              if (occ.hp > 0 && !(occ.shield > 0 && isJadeAwakened(occ, 'jade_houde'))) {
-                occ.stunned = true;
-                spawnFloatText(occ.r, occ.c, '死域暈眩！', 'dmg');
-              }
-            }
-          }
-          addLog(`🔥 ${enemy.name} 引爆【赤紅死域】！未撤離的紅區我軍遭受毀滅打擊並暈眩！`, 'enemy');
-        });
-        if (checkVictoryOrDefeat()) return;
-        await sleep(160);
-        continue;
-      }
-    }
-
-    // 首領每 3 回合自動發動【逆天改命】搶卦
-    if (actIdx === 0 && enemy.enemyType === 'boss' && turnNumber % 3 === 0 && enemy.silenceTurns <= 0 && enemy.doubtTurns <= 0 && shouldBossHexSteal()) {
-      await bossFlipHexagram(enemy);
-    }
-
-    // 混亂狀態（宰我／南子）：隨機攻擊最近的單位（含敵友）
-    if (enemy.confusedTurns > 0) {
-      enemy.confusedTurns--;
-      const others = units.filter(u => u.hp > 0 && u.id !== enemy.id && u.stealthTurns <= 0).sort((a, b) => manhattan(enemy.r, enemy.c, a.r, a.c) - manhattan(enemy.r, enemy.c, b.r, b.c));
-      const eRange = getEffectiveStats(enemy).range;
-      const inR = others.find(o => manhattan(enemy.r, enemy.c, o.r, o.c) <= eRange);
-      if (inR) {
-        spawnFloatText(enemy.r, enemy.c, '混亂互打！', 'taiji');
-        await playLunge(enemy, inR.r, inR.c);
-        await applyDamage(inR, calcDamage(getEffectiveStats(enemy).atk, getEffectiveStats(inR).def, false, inR), false, false, enemy);
-      } else {
-        spawnFloatText(enemy.r, enemy.c, '混亂迷失', 'info');
-      }
-      continue;
-    }
-
-    // 篩選可見的我方目標（排除隱身中的南子，若仲弓嘲諷則強制鎖定仲弓）
-    const players = units.filter(u => u.team === 'player' && u.hp > 0 && u.stealthTurns <= 0);
-    if (!players.length) break;
-    const taunter = players.find(p => p.tauntTurns > 0 && manhattan(enemy.r, enemy.c, p.r, p.c) <= 4);
-    const eStats = getEffectiveStats(enemy);
-    const eRange = eStats.range;
-    const hex = getHex();
-
-    // A. 【敵軍策士】專屬 AI：優先治癒並強化殘血友軍，否則遠程破防打擊
-    if (enemy.enemyType === 'strategist' && !taunter) {
-      const hurtAllies = units.filter(a => a.team === 'enemy' && a.hp > 0 && a.hp < a.maxHp * 0.78)
-        .sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
-      const healTarget = hurtAllies[0];
-      if (healTarget) {
-        if (manhattan(enemy.r, enemy.c, healTarget.r, healTarget.c) > eRange && eStats.move > 0) {
-          const reach = computeReachable(enemy); let bestMove = null, bestSc = 999;
-          for (const [k, info] of reach.entries()) {
-            const [rr, cc] = k.split(',').map(Number);
-            const dAlly = manhattan(rr, cc, healTarget.r, healTarget.c);
-            const minP = Math.min(...players.map(p => manhattan(rr, cc, p.r, p.c)));
-            const sc = (dAlly <= eRange ? 0 : dAlly * 2) - Math.min(3, minP) * 0.4;
-            if (sc < bestSc) { bestSc = sc; bestMove = info.path; }
-          }
-          if (bestMove && bestMove.length) { await moveUnitSmooth(enemy, bestMove, false); setState(STATE.ENEMY_TURN); }
-        }
-        if (manhattan(enemy.r, enemy.c, healTarget.r, healTarget.c) <= eRange) {
-          await playAnimWithHitSync(enemy, 'cast', async () => {
-            AudioManager.play('bell');
-            const healAmt = Math.min(healTarget.maxHp - healTarget.hp, Math.round(healTarget.maxHp * 0.28 * hex.healMult));
-            healTarget.hp += healAmt;
-            healTarget.buffTurns = Math.max(healTarget.buffTurns, 1);
-            spawnFloatText(healTarget.r, healTarget.c, `策士治癒+${healAmt}`, 'heal');
-            addLog(`${enemy.name} 施展【軍醫調息】為 ${healTarget.name} 回復 ${healAmt} HP 並提升攻防！`, 'enemy');
-          });
-          await sleep(130);
-          continue;
-        }
-      }
-      // 策士【奪氣驅散】：若我方有高氣(≥80)或厚盾(≥35)單位，優先抽氣並驅散 1 個增益
-      const drainCand = players.filter(p => !p.isTower && (p.qi >= 80 || p.shield >= 35))
-        .sort((a, b) => (b.qi + b.shield) - (a.qi + a.shield))[0];
-      if (drainCand && enemy.silenceTurns <= 0 && enemy.doubtTurns <= 0) {
-        if (manhattan(enemy.r, enemy.c, drainCand.r, drainCand.c) > eRange && eStats.move > 0) {
-          const reach = computeReachable(enemy); let bestMove = null, bestSc = 999;
-          for (const [k, info] of reach.entries()) {
-            const [rr, cc] = k.split(',').map(Number);
-            const dT = manhattan(rr, cc, drainCand.r, drainCand.c);
-            const sc = dT <= eRange ? -10 : dT * 2;
-            if (sc < bestSc) { bestSc = sc; bestMove = info.path; }
-          }
-          if (bestMove && bestMove.length) { await moveUnitSmooth(enemy, bestMove, false); setState(STATE.ENEMY_TURN); }
-        }
-        if (manhattan(enemy.r, enemy.c, drainCand.r, drainCand.c) <= eRange) {
-          await playAnimWithHitSync(enemy, 'cast', async () => {
-            AudioManager.play('bell');
-            await VfxEngine.fireProjectile(enemy.r, enemy.c, drainCand.r, drainCand.c, 'orb', '#9370a8');
-            const drained = Math.min(drainCand.qi, 35);
-            drainCand.qi = Math.max(0, drainCand.qi - 35);
-            let dispelled = '';
-            if (drainCand.buffTurns > 0) { drainCand.buffTurns = 0; dispelled = '・消受教'; }
-            else if (drainCand.hasteBuffTurns > 0) { drainCand.hasteBuffTurns = 0; dispelled = '・消弦歌'; }
-            else if (drainCand.defStanceTurns > 0) { drainCand.defStanceTurns = 0; dispelled = '・消防姿'; }
-            else if (drainCand.dodgeTurns > 0) { drainCand.dodgeTurns = 0; dispelled = '・消閃避'; }
-            const dDmg = calcDamage(eStats.atk * 0.75, getEffectiveStats(drainCand).def, false, drainCand);
-            await applyDamage(drainCand, dDmg, false, false, enemy);
-            if (drainCand.hp > 0) spawnFloatText(drainCand.r, drainCand.c, `奪氣-${drained}${dispelled}`, 'dmg');
-            addLog(`⚠ ${enemy.name} 對 ${drainCand.name} 施展【奪氣驅散】，抽走 ${drained} 氣${dispelled}並造成 ${dDmg} 傷！`, 'enemy');
-          });
-          await sleep(130);
-          continue;
-        }
-      }
-    }
-
-    // B. 目標鎖定策略：輕騎專切後排軟甲、弓手狙擊顏回/低防、其餘兼顧距離與殘血集火
-    const scoreTarget = p => {
-      const d = manhattan(enemy.r, enemy.c, p.r, p.c);
-      const hpPct = p.hp / p.maxHp;
-      if (enemy.enemyType === 'cavalry') return d * 1.1 + getEffectiveStats(p).def * 0.32 + hpPct * 2.5 - (p.id === 'p_hui' || p.id === 'p_zixia' ? 2.5 : 0);
-      if (enemy.enemyType === 'archer')  return d * 0.9 + hpPct * 3.0 + (p.id === 'p_hui' ? -3.0 : 0);
-      return d * 1.4 + hpPct * 2.2;
-    };
-    const target = taunter || [...players].sort((a, b) => scoreTarget(a) - scoreTarget(b))[0];
-
-    // C. 走位邏輯：弓手／策士保持風箏距離 (2~3格)，近戰／輕騎積極貼身
-    const curDist = manhattan(enemy.r, enemy.c, target.r, target.c);
-    const shouldReposition = (curDist > eRange) || ((enemy.enemyType === 'archer' || enemy.enemyType === 'strategist') && curDist === 1);
-    if (shouldReposition && eStats.move > 0) {
-      const reach = computeReachable(enemy);
-      let bestMove = null;
-      let bestSc = (enemy.enemyType === 'archer' || enemy.enemyType === 'strategist')
-        ? (curDist >= 2 && curDist <= eRange ? -8 : curDist * 2)
-        : curDist * 2;
-      for (const [k, info] of reach.entries()) {
-        const [rr, cc] = k.split(',').map(Number);
-        const d = manhattan(rr, cc, target.r, target.c);
-        let sc = d * 2;
-        if (enemy.enemyType === 'archer' || enemy.enemyType === 'strategist') {
-          const minAnyP = Math.min(...players.map(p => manhattan(rr, cc, p.r, p.c)));
-          sc = (d >= 2 && d <= eRange) ? (-10 - minAnyP) : (d * 2 - minAnyP * 0.3);
-        }
-        if (sc < bestSc) { bestSc = sc; bestMove = info.path; }
-      }
-      if (bestMove && bestMove.length) { enemy._movedStepsThisTurn = bestMove.length; await moveUnitSmooth(enemy, bestMove, false); setState(STATE.ENEMY_TURN); }
-    }
-
-    // D. 菁英將領與首領專屬冷卻戰技（每 2 回合發動，被沉默/懷疑人生時無法施放）
-    let usedSpecialSkill = false;
-    if ((enemy.enemyType === 'elite' || enemy.enemyType === 'boss') && enemy.silenceTurns <= 0 && enemy.doubtTurns <= 0) {
-      if (enemy.skillCd <= 0) {
-        if (enemy.enemyType === 'elite' && enemy.eliteSkill === 'rally') {
-          const alliesNear = units.filter(a => a.team === 'enemy' && a.hp > 0 && manhattan(enemy.r, enemy.c, a.r, a.c) <= 3);
-          if (alliesNear.length >= 2) {
-            usedSpecialSkill = true; enemy.skillCd = 2;
-            await playAnimWithHitSync(enemy, 'cast', async () => {
-              AudioManager.play('ult'); spawnVfx(enemy.r, enemy.c, true, '督戰號令！', 'domain', '#d4af6a');
-              alliesNear.forEach(a => { a.buffTurns = Math.max(a.buffTurns, 2); spawnFloatText(a.r, a.c, '攻防+20%', 'taiji'); });
-              addLog(`⚠ ${enemy.name} 發動【督戰號令】！周圍敵軍全屬性提升 2 回合！`, 'enemy');
-            });
-          }
-        } else if (enemy.enemyType === 'boss') {
-          const teleTiles = buildBossTelegraphTiles(players);
-          if (teleTiles.length > 0) {
-            usedSpecialSkill = true; enemy.skillCd = 2;
-            bossTelegraphs.push({ bossId: enemy.id, tiles: teleTiles });
-            await playAnimWithHitSync(enemy, 'cast', async () => {
-              AudioManager.play('bell'); triggerCameraShake(4, 160);
-              spawnVfx(enemy.r, enemy.c, true, '蓄力・赤紅死域！', 'domain', '#c83e37');
-              renderGrid();
-              addLog(`⚠ ${enemy.name} 標記【赤紅死域】蓄力中！下回合將引爆紅區（可撤離或用沉默／暈眩打斷）！`, 'enemy');
-            });
-          }
-        }
-      } else {
-        enemy.skillCd--;
-      }
-    }
-
-    // E. 常規攻擊 / 菁英破陣重擊 / 策士破防（開放敵軍暴擊與集火優先級）
-    const inRange = players.filter(u => manhattan(enemy.r, enemy.c, u.r, u.c) <= eRange);
-    if (!usedSpecialSkill && inRange.length) {
-      enemyAttackedThisTurn = true;
-      const pickAtkTarget = list => {
-        if (taunter && list.includes(taunter)) return taunter;
-        return [...list].sort((a, b) => {
-          const estA = calcDamage(getEffectiveStats(enemy).atk, getEffectiveStats(a).def, false, a);
-          const estB = calcDamage(getEffectiveStats(enemy).atk, getEffectiveStats(b).def, false, b);
-          const killA = a.hp <= estA * 1.15 ? -100 : 0;
-          const killB = b.hp <= estB * 1.15 ? -100 : 0;
-          const huiA = (enemy.enemyType === 'archer' || enemy.enemyType === 'cavalry') && a.id === 'p_hui' ? -30 : 0;
-          const huiB = (enemy.enemyType === 'archer' || enemy.enemyType === 'cavalry') && b.id === 'p_hui' ? -30 : 0;
-          return (killA + huiA + a.hp) - (killB + huiB + b.hp);
-        })[0];
-      };
-      const atkT = pickAtkTarget(inRange);
-      const isCrush = (enemy.enemyType === 'elite' && enemy.eliteSkill === 'crush' && enemy.skillCd <= 0 && enemy.silenceTurns <= 0 && enemy.doubtTurns <= 0);
-      if (isCrush) enemy.skillCd = 2;
-
-      // 每次我方被打（未受控、非箭塔），皆彈出【反擊應對】選單選擇招式
-      let counterChoice = 'none';
-      if (atkT.team === 'player' && !atkT.isTower && !atkT.stunned && atkT.sleepTurns <= 0) {
-        focusCameraOn(atkT.r, atkT.c);
-        counterChoice = await promptPlayerCounter(enemy, atkT, isCrush);
-        if (counterChoice === 'defend') {
-          atkT.qi = Math.min(100, atkT.qi + 10);
-          spawnFloatText(atkT.r, atkT.c, '🛡 防禦架勢', 'info');
-        }
-      }
-
-      const enemyCritChance = Math.min(0.22, hex.critRate * 0.55 + (enemy.enemyType === 'cavalry' || enemy.enemyType === 'elite' ? 0.06 : 0));
-      const isCrit = Math.random() < enemyCritChance;
-      await playAnimWithHitSync(enemy, isCrush ? 'cast' : 'attack', async () => {
-        await playLunge(enemy, atkT.r, atkT.c);
-        const isCavBreak = Boolean(enemy.enemyType === 'cavalry' && (enemy._movedStepsThisTurn || 0) >= 3);
-        enemy._shieldBreak2x = isCavBreak;
-        const mult = (isCrush ? 1.35 : 1.0) * (isCavBreak ? 1.30 : 1.0);
-        let dmg = calcDamage(getEffectiveStats(enemy).atk * mult, getEffectiveStats(atkT).def, isCrit, atkT);
-        if (counterChoice === 'defend') dmg = Math.max(1, Math.round(dmg * 0.7));
-        if (isCrush) { triggerCameraShake(5, 180); spawnVfx(atkT.r, atkT.c, true, '破陣重擊！', 'slash', '#c83e37'); }
-        else {
-          if (isCavBreak) spawnFloatText(enemy.r, enemy.c, '破盾突襲！', 'dmg');
-          await playAttackVfx(enemy, atkT);
-        }
-        await applyDamage(atkT, dmg, isCrit, false, enemy);
-        enemy._shieldBreak2x = false;
-        if (atkT.hp > 0 && (isCrush || enemy.enemyType === 'strategist')) {
-          if (!(atkT.shield > 0 && isJadeAwakened(atkT, 'jade_houde'))) {
-            atkT.defBreakTurns = Math.max(atkT.defBreakTurns, 2);
-            spawnFloatText(atkT.r, atkT.c, '破防！', 'info');
-          }
-        }
-        if (atkT.hp > 0 && enemy.enemyType === 'archer') {
-          atkT.grievousTurns = Math.max(atkT.grievousTurns, 2);
-          spawnFloatText(atkT.r, atkT.c, '毒矢重傷！', 'info');
-        }
-        if (atkT.hp > 0 && hasActiveAffix('inner_trouble') && Math.random() < 0.5) {
-          if (Math.random() < 0.5) { atkT.internalBleedTurns = Math.max(atkT.internalBleedTurns, 2); spawnFloatText(atkT.r, atkT.c, '蕭牆・內傷', 'info'); }
-          else { atkT.defBreakTurns = Math.max(atkT.defBreakTurns, 2); spawnFloatText(atkT.r, atkT.c, '蕭牆・破防', 'info'); }
-        }
-        addLog(`${enemy.name}${isCrush ? '【破陣重擊】' : ''} 攻擊 ${atkT.name} 造成 ${dmg} 傷${counterChoice === 'defend' ? '（防禦減傷）' : ''}${isCrit ? '（暴擊！）' : ''}。`, 'enemy');
-      });
-
-      // 受擊存活後執行所選的 100% 完整傷害反擊（原本的鎖血/閃避被動已於上方額外觸發＝多打一次）
-      if ((counterChoice === 'basic' || counterChoice === 'skill') && atkT.hp > 0 && enemy.hp > 0 && enemy.team === 'enemy') {
-        await sleep(140);
-        await executePlayerCounter(atkT, enemy, counterChoice);
-        if (checkVictoryOrDefeat()) return;
-      }
-    } else if (!usedSpecialSkill && enemy.hp > 0 && enemy.enemyType === 'archer' && !enemyAttackedThisTurn && !enemy.stunned && enemy.sleepTurns <= 0 && enemy.frozenTurns <= 0) {
-      // v1.22 弓手【張弓警戒】：回合結束未攻擊時進入警戒，我軍在其射程內移動即觸發攔截射擊
-      enemy.overwatch = true;
-      AudioManager.play('bell');
-      spawnFloatText(enemy.r, enemy.c, '🏹 張弓警戒！', 'dmg');
-      addLog(`⚠ ${enemy.name} 進入【張弓警戒】！踏入其射程移動將遭攔截射擊並破防！`, 'enemy');
-      renderGrid(); renderUnits();
-    }
-    await sleep(130);
-    } // end actIdx (Boss Phase 2 double action)
-  }
+  // 我方第 1 回合結束後，卸除後攻首回合減傷護體，讓敵軍下一回合恢復正常傷害
+  units.filter(u => u.team === 'player' && u.firstTurnGuard).forEach(u => { u.firstTurnGuard = false; });
+  const skipEmptyEnemyTurn = await runEnemyTurnPhase(battleEnemyFirst ? turnNumber + 1 : turnNumber, false);
+  if (gameState === STATE.GAME_OVER) return;
 
   setState(STATE.TURN_END_CHECK);
   for (const u of units.filter(x => x.hp > 0 && (x.burnTurns > 0 || x.internalBleedTurns > 0))) {
@@ -9968,8 +10396,8 @@ async function endPlayerTurn() {
   if (checkVictoryOrDefeat()) return;
 
   turnNumber++; hexFlipUsedThisTurn = false; if (xinzhaiDomainTurns > 0) xinzhaiDomainTurns--;
-  if (activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit' && turnNumber > activeStage.primaryGoal.maxTurns) {
-    battleGoalState.failedReason = `【${activeStage.primaryGoal.title}】失敗：已超過 ${activeStage.primaryGoal.maxTurns} 回合仍未全滅敵軍！`;
+  if (activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit' && turnNumber > getEffectiveTurnLimit()) {
+    battleGoalState.failedReason = `【${activeStage.primaryGoal.title}】失敗：已超過 ${getEffectiveTurnLimit()} 回合仍未全滅敵軍！`;
     checkVictoryOrDefeat();
     return;
   }
@@ -9989,7 +10417,7 @@ async function endPlayerTurn() {
     if (u.hp <= 0) return;
     u.ap = u.isTower ? 0 : u.maxAp; u.moved = false; u.acted = false; u.hasActedThisTurn = false; u.chunqiuPendingExtra = false; u.postMoveOnly = false; u.moveDistThisTurn = 0; u.chunqiuExtraUsed = false; u.ultAlert = false;
     if (u.team === 'enemy' && hasEnemyTrait(u, 'cicada')) u.cicadaReady = true;
-    ['buffTurns','hasteBuffTurns','defBreakTurns','invincibleTurns','lockHpTurns','vulnerableTurns','frozenTurns','silenceTurns','harshTaxTurns','shakenTurns','doubtTurns','grievousTurns','defStanceTurns','fortressTurns','armorBrokenTurns','tauntTurns','dodgeTurns','dodgeCounterTurns','stealthTurns','linkTurns'].forEach(k => {
+    ['buffTurns','hasteBuffTurns','defBreakTurns','invincibleTurns','lockHpTurns','vulnerableTurns','frozenTurns','silenceTurns','harshTaxTurns','shakenTurns','doubtTurns','grievousTurns','slowMoveTurns','reflectTurns','defStanceTurns','fortressTurns','armorBrokenTurns','tauntTurns','dodgeTurns','dodgeCounterTurns','stealthTurns','linkTurns'].forEach(k => {
       if (u[k] > 0) u[k]--;
     });
     if (u.linkTurns <= 0) u.linkGuardianId = null;
@@ -10151,8 +10579,8 @@ function checkVictoryOrDefeat() {
         triggerBattleDefeat('條件未達成', `<strong style="color:#ff8a84;">【${goal.title}】失敗：未能優先斬首【${goal.targetName}】！</strong>`);
         return true;
       }
-      if (goal.type === 'turn_limit' && turnNumber > goal.maxTurns) {
-        triggerBattleDefeat('條件未達成', `<strong style="color:#ff8a84;">【${goal.title}】失敗：已超過 ${goal.maxTurns} 回合限制！</strong>`);
+      if (goal.type === 'turn_limit' && turnNumber > getEffectiveTurnLimit()) {
+        triggerBattleDefeat('條件未達成', `<strong style="color:#ff8a84;">【${goal.title}】失敗：已超過 ${getEffectiveTurnLimit()} 回合限制！</strong>`);
         return true;
       }
     }
@@ -10497,7 +10925,7 @@ function renderBattleTop() {
 
   document.getElementById('hexTitle').textContent = `【${hex.name}・${hexLockedByStage ? '鎖卦' : `剩${hexCountdown}回合`}】`;
   document.getElementById('hexDesc').textContent = hex.desc;
-  const maxT = (activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit') ? activeStage.primaryGoal.maxTurns : (activeStage.victoryType === 'survive' ? activeStage.surviveTurns : null);
+  const maxT = (activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit') ? getEffectiveTurnLimit() : (activeStage.victoryType === 'survive' ? activeStage.surviveTurns : null);
   document.getElementById('turnBadge').textContent = maxT ? `T${turnNumber}/${maxT}` : `T${turnNumber}`;
   const gStrip = document.getElementById('battleGoalStrip');
   if (gStrip) {
@@ -10738,7 +11166,12 @@ function renderUnits() {
     const hpPct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
     const qiPct = Math.max(0, Math.round((u.qi / u.maxQi) * 100));
     const flags = [];
+    const isShaFull = Boolean(u.team === 'enemy' && u.qi >= 100 && u.silenceTurns <= 0 && u.doubtTurns <= 0);
+    if (isShaFull) flags.push('煞滿');
     if (u.team === 'enemy' && bossTelegraphs.some(bt => bt.bossId === u.id)) flags.push('蓄');
+    if (u.team === 'player' && u.firstTurnGuard) flags.push('護');
+    if (u.reflectTurns > 0) flags.push('壁');
+    if (u.slowMoveTurns > 0) flags.push('釘');
     if (u.cicadaReady) flags.push('蟬');
     if (hasEnemyTrait(u, 'counter_master')) flags.push('反');
     if (hasEnemyTrait(u, 'vengeful')) flags.push('仇');
@@ -10777,6 +11210,7 @@ function renderUnits() {
     if (flagTxt) {
       eH.status.style.display = '';
       if (eH.status.textContent !== flagTxt) eH.status.textContent = flagTxt;
+      eH.status.className = 'hud-status' + (isShaFull ? ' sha-full' : '');
     } else {
       eH.status.style.display = 'none';
     }
@@ -10797,8 +11231,10 @@ function renderUnits() {
     const hpCls = u.team === 'enemy' ? 'hp-bar-fill enemy' : 'hp-bar-fill';
     if (eH.hpFill.className !== hpCls) eH.hpFill.className = hpCls;
     eH.hpFill.style.width = `${hpPct}%`;
-    if (u.team === 'player' && !u.isTower) {
+    if (!u.isTower) {
       eH.qiBg.style.display = '';
+      const qiCls = u.team === 'enemy' ? ('qi-bar-fill enemy' + (u.qi >= 100 ? ' full' : '')) : 'qi-bar-fill';
+      if (eH.qiFill.className !== qiCls) eH.qiFill.className = qiCls;
       eH.qiFill.style.width = `${qiPct}%`;
     } else {
       eH.qiBg.style.display = 'none';
@@ -10845,7 +11281,9 @@ function renderBottomCapsule() {
   const s = getEffectiveStats(u);
   const detailBtn = saveData.roster[u.id]
     ? `<button class="btn sm" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openCharDetail('${u.id}')">詳情</button>`
-    : '';
+    : (u.team === 'enemy'
+        ? `<button class="btn sm danger" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openEnemyDetail('${u.id}')">敵情</button>`
+        : '');
   const traitTagHtml = (u.team === 'enemy' && Array.isArray(u.enemyTraits) && u.enemyTraits.length)
     ? `<span style="font-size:0.65rem; color:#f0a45d; font-weight:800;">${u.enemyTraits.map(tid => `【${DATA_ENEMY_TRAITS[tid]?.name || tid}】`).join('')}</span>`
     : '';
@@ -10859,7 +11297,7 @@ function renderBottomCapsule() {
       </div>
       <div class="capsule-meter-row">
         <span style="color:#79c997; font-weight:800;">HP ${u.hp}/${u.maxHp}</span>
-        ${u.team === 'player' ? `<span style="color:#ecd29b; font-weight:800;">氣 ${u.qi}</span>` : ''}
+        ${u.team === 'player' ? `<span style="color:#ecd29b; font-weight:800;">氣 ${u.qi}</span>` : `<span style="color:${u.qi >= 100 ? '#ff85a1' : '#e07a96'}; font-weight:800;">煞 ${u.qi}</span>`}
         <span>攻${s.atk} 防${s.def}</span>
         ${traitTagHtml}
       </div>
