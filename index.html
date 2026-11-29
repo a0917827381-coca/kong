@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v1.29 — 暗黑水墨・敵軍煞氣大絕與開局卜陰陽版</title>
+<title>《論語戰棋》v1.30 — 暗黑水墨・後攻兩回合減傷與煞氣平衡版</title>
 <style>
   :root {
     --bg: #0c0d0e;
@@ -3104,7 +3104,7 @@
       <div class="guide-block">
         <div class="g-head">硬核戰棋・敵軍兵種與威脅</div>
         敵軍隨關卡進度大幅成長，且享有<strong>暴擊、集火殘血與專屬戰技</strong>，切忌無腦衝陣：<br>
-        • <strong>開局【卜陰陽】與敵軍【煞氣】</strong>：每場戰鬥開局卜卦決定先後攻——卜得【陽】我方先攻；卜得【陰】敵軍先攻，我方獲<strong>第 1 回合減傷 30%</strong>，且回合限制條件自動 <strong>+1 回合</strong>。全 6 兵種皆具【煞氣（上限100）】與<strong>普攻／招式／大絕</strong>，滿氣時頭頂顯示<strong>【煞滿】</strong>；點擊敵軍點【敵情】可速查招式與特質。善用<strong>太極合擊、孔子、宰我、南子、阿谷、顏徵在、泰山婦人</strong>削去敵軍煞氣！<br>• <strong>【兵】近戰盾兵（ZOC 阻滯＋鐵壁援護）</strong>：周圍 1 格帶有<strong>【阻】控制區</strong>，並自動替相鄰友軍<strong>分攤 35% 傷害</strong>（控場或擊退拆陣可解除）。<br>
+        • <strong>開局【卜陰陽】與敵軍【煞氣】</strong>：每場戰鬥開局卜卦決定先後攻——卜得【陽】我方先攻；卜得【陰】敵軍先攻，我方獲<strong>前 2 回合減傷 30%</strong>，且回合限制條件自動 <strong>+1 回合</strong>。全 6 兵種皆具【煞氣（上限100）】與<strong>普攻／招式／大絕</strong>，滿氣時頭頂顯示<strong>【煞滿】</strong>；點擊敵軍點【敵情】可速查招式與特質。善用<strong>太極合擊、孔子、宰我、南子、阿谷、顏徵在、泰山婦人</strong>削去敵軍煞氣！<br>• <strong>【兵】近戰盾兵（ZOC 阻滯＋鐵壁援護）</strong>：周圍 1 格帶有<strong>【阻】控制區</strong>，並自動替相鄰友軍<strong>分攤 35% 傷害</strong>（控場或擊退拆陣可解除）。<br>
         • <strong>【弓】遠程弓手（張弓警戒＋毒矢阻療）</strong>：命中附加 2 回合<strong>【重傷】（受治療 -50%）</strong>；未攻擊時進入<strong>【戒】張弓警戒</strong>攔截移動我軍！<br>
         • <strong>【策】敵軍策士（軍醫＋奪氣驅散）</strong>：除治癒友軍外，見我方高氣（≥80）或厚盾會施放<strong>【奪氣驅散】</strong>（抽 35 氣＋消增益）！<br>
         • <strong>【騎】敵軍輕騎（破盾突襲）</strong>：移動 ≥3 格攻擊時<strong>傷害 +30% 且對護盾造成 2 倍破盾傷</strong>。<br>
@@ -3646,37 +3646,37 @@ let bossTelegraphs = []; // [{ bossId, tiles: [{r, c}] }]
 const DATA_ENEMY_SKILLS = {
   soldier: {
     passive: '【ZOC 阻滯】周圍 1 格阻擋我軍穿行；【鐵壁援護】自動替相鄰友軍分攤 35% 傷害。',
-    basic: { name: '重盾撞擊', qiGain: 25, desc: '近戰 1 格（1.0×攻，+25 煞氣）。' },
+    basic: { name: '重盾撞擊', qiGain: 12, desc: '近戰 1 格（1.0×攻，+12 煞氣）。' },
     skill: { name: '盾牆震退', qiCost: 50, desc: '消耗 50 煞氣：近戰 1.15×攻並擊退目標 1 格，自身獲得 25% 最大生命護盾。' },
     ult:   { name: '不動鐵壁陣', qiCost: 100, desc: '消耗 100 煞氣：周圍 2 格敵軍獲 30% 護盾與防禦姿態 1 回合，自身獲 1 回合 30% 反傷。' }
   },
   archer: {
     passive: '【張弓警戒】回合未攻擊時進入警戒（戒），攔截射程內移動的我軍並破防。',
-    basic: { name: '毒矢射擊', qiGain: 25, desc: '遠程 3 格（1.0×攻，+25 煞氣），附 2 回合【重傷】（受治療 -50%）。' },
+    basic: { name: '毒矢射擊', qiGain: 12, desc: '遠程 3 格（1.0×攻，+12 煞氣），附 2 回合【重傷】（受治療 -50%）。' },
     skill: { name: '穿雲釘足箭', qiCost: 50, desc: '消耗 50 煞氣：遠程 1.25×攻、穿防 30%，附 2 回合【釘足】（移動 -1）與重傷。' },
     ult:   { name: '百步封鎖雨', qiCost: 100, desc: '消耗 100 煞氣：對目標及周圍 1 格十字造成 1.35×攻箭雨，附 2 回合重傷與破防。' }
   },
   strategist: {
     passive: '【軍師策應】優先治癒殘血友軍或針對我方高氣／厚盾單位施法。',
-    basic: { name: '詭辯咒言', qiGain: 25, desc: '遠程 3 格（0.95×攻，+25 煞氣），50% 機率附加 1 回合破防。' },
+    basic: { name: '詭辯咒言', qiGain: 12, desc: '遠程 3 格（0.95×攻，+12 煞氣），50% 機率附加 1 回合破防。' },
     skill: { name: '回春／奪氣', qiCost: 45, desc: '消耗 45 煞氣：有友軍 <65% 血時回 35% 血並淨化；否則鎖定高氣/厚盾我軍抽 35 氣並驅散增益。' },
-    ult:   { name: '禮崩樂壞咒', qiCost: 100, desc: '消耗 100 煞氣：3 格內敵軍回血 20% 並 +25 煞氣；3 格內我軍沉默 1 回合並扣 20 氣。' }
+    ult:   { name: '禮崩樂壞咒', qiCost: 100, desc: '消耗 100 煞氣：3 格內敵軍回血 20% 並 +12 煞氣；3 格內我軍沉默 1 回合並扣 20 氣。' }
   },
   cavalry: {
     passive: '【破盾突襲】移動 ≥3 格攻擊時傷害 +30%，且對護盾造成 2 倍破盾傷。',
-    basic: { name: '馬刀斜斬', qiGain: 25, desc: '近戰 1 格（1.0×攻，+25 煞氣），搭配高速突襲專切後排。' },
+    basic: { name: '馬刀斜斬', qiGain: 12, desc: '近戰 1 格（1.0×攻，+12 煞氣），搭配高速突襲專切後排。' },
     skill: { name: '鑿穿奔襲', qiCost: 50, desc: '消耗 50 煞氣：近戰 1.30×攻並附 2 回合【內傷】，敵後為空時直接貫穿位移 1 格。' },
     ult:   { name: '鐵騎踏陣', qiCost: 100, desc: '消耗 100 煞氣：無視 ZOC 直線 4 格衝鋒貫穿路徑全體（1.45×攻），碎盾並暈眩主目標 1 回合。' }
   },
   elite: {
     passive: '【敵將特質】具備 1～2 項進階反制特質（金蟬護體／以逸待勞／同仇敵愾）。',
-    basic: { name: '校尉重斬', qiGain: 25, desc: '近戰 1 格（1.05×攻，+25 煞氣）。' },
-    skill: { name: '裂甲重擊／三軍號令', qiCost: 50, desc: '消耗 50 煞氣：猛將型【裂甲重擊】1.45×攻穿防35%+破防；督戰型【三軍號令】3格友軍攻防+20%、20%盾與+20煞氣。' },
+    basic: { name: '校尉重斬', qiGain: 12, desc: '近戰 1 格（1.05×攻，+12 煞氣）。' },
+    skill: { name: '裂甲重擊／三軍號令', qiCost: 50, desc: '消耗 50 煞氣：猛將型【裂甲重擊】1.45×攻穿防35%+破防；督戰型【三軍號令】3格友軍攻防+20%、20%盾與+10煞氣。' },
     ult:   { name: '破陣無雙斬', qiCost: 100, desc: '消耗 100 煞氣：橫掃周圍 1 格全體我軍（1.6×攻＋擊退）；若僅命中 1 人傷害再 ×1.25 並暈眩 1 回合。' }
   },
   boss: {
-    passive: '【半血震懾】首次跌至 50% 血鎖血震退並 +50 煞氣；天道塔 15F+ 二階段每回合雙動。',
-    basic: { name: '噬魂爪擊', qiGain: 25, desc: '中程 2 格（1.10×攻，+25 煞氣），附帶 20% 傷害吸血。' },
+    passive: '【半血震懾】首次跌至 50% 血鎖血震退並 +25 煞氣；天道塔 15F+ 二階段每回合雙動。',
+    basic: { name: '噬魂爪擊', qiGain: 12, desc: '中程 2 格（1.10×攻，+12 煞氣），附帶 20% 傷害吸血。' },
     skill: { name: '逆天改命', qiCost: 50, desc: '消耗 50 煞氣：強行搶卦改寫天時，並對 2 格內我軍造成 1.15×攻傷害與抽 20 氣。' },
     ult:   { name: '赤紅死域・天崩', qiCost: 100, desc: '消耗 100 煞氣：自獲 30% 護盾並標記 3×3 死域蓄力，下回合引爆 1.85×攻＋暈眩＋摧毀建築（控場可打斷並反噬破防）。' }
   }
@@ -3714,7 +3714,7 @@ function openEnemyDetail(unitId) {
   if (u.enemyType === 'elite') {
     if (u.eliteSkill === 'rally') {
       skillName = '三軍號令';
-      skillDesc = '消耗 50 煞氣：周圍 3 格敵軍攻防 +20%（2回合）、獲 20% 護盾並 +20 煞氣。';
+      skillDesc = '消耗 50 煞氣：周圍 3 格敵軍攻防 +20%（2回合）、獲 20% 護盾並 +10 煞氣。';
     } else {
       skillName = '裂甲重擊';
       skillDesc = '消耗 50 煞氣：近戰 1.45×攻、穿防 35% 並附加 2 回合破防。';
@@ -3737,7 +3737,7 @@ function openEnemyDetail(unitId) {
       ${traitsHtml}
       <div style="display:flex; flex-direction:column; gap:5px; margin-top:6px; font-size:0.74rem;">
         <div style="background:#141517; border:1px solid #3f3a31; border-radius:5px; padding:6px 8px;">
-          <strong style="color:#8ec9c2;">【普攻】${spec.basic.name}（+25煞氣）</strong><br>${spec.basic.desc}
+          <strong style="color:#8ec9c2;">【普攻】${spec.basic.name}（+${spec.basic.qiGain}煞氣）</strong><br>${spec.basic.desc}
         </div>
         <div style="background:#1c1711; border:1px solid #8c6d3b; border-radius:5px; padding:6px 8px;">
           <strong style="color:#ecd29b;">【招式】${skillName}（${spec.skill.qiCost}煞氣）</strong><br>${skillDesc}
@@ -6302,7 +6302,7 @@ function playYinYangDivination() {
       <div class="yinyang-div-title">${isYang ? '卜得【陽象】・我方先攻！' : '卜得【陰象】・敵軍先攻！'}</div>
       <div class="yinyang-div-sub">${isYang
         ? '乾陽啟泰，孔門弟子搶佔先機！'
-        : `後發制人補償：<strong>第 1 回合全軍減傷 30%</strong>${hasTurnLim ? ' ＋ <strong>回合上限 +1</strong>' : ''}`
+        : `後發制人補償：<strong>前 2 回合全軍減傷 30%</strong>${hasTurnLim ? ' ＋ <strong>回合上限 +1</strong>' : ''}`
       }</div>`;
     let settled = false;
     const finish = () => {
@@ -7500,9 +7500,9 @@ function launchStage(stageObj) {
     if (divRes === 'yin') {
       battleEnemyFirst = true;
       battleTurnLimitBonus = 1;
-      units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower).forEach(u => { u.firstTurnGuard = true; });
+      units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower).forEach(u => { u.firstTurnGuardTurns = 2; });
       const hasLim = Boolean(activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit');
-      addLog(`☯ 開局卜陰陽：卜得【陰象】敵軍先攻！我方獲【後發制人】第 1 回合額外減傷 30%${hasLim ? `，且回合上限 +1（共 ${getEffectiveTurnLimit()} 回合）` : ''}！`, 'hex');
+      addLog(`☯ 開局卜陰陽：卜得【陰象】敵軍先攻！我方獲【後發制人】前 2 回合額外減傷 30%${hasLim ? `，且回合上限 +1（共 ${getEffectiveTurnLimit()} 回合）` : ''}！`, 'hex');
       renderAll();
       await runEnemyTurnPhase(1, true);
       if (gameState !== STATE.GAME_OVER && !checkVictoryOrDefeat()) {
@@ -7591,7 +7591,7 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
     isTower: Boolean(tpl.isTower),
     stunned: false, sleepTurns: 0, defBreakTurns: 0, burnTurns: 0,
     internalBleedTurns: 0, vulnerableTurns: 0, confusedTurns: 0, frozenTurns: 0,
-    silenceTurns: 0, harshTaxTurns: 0, shakenTurns: 0, doubtTurns: 0, grievousTurns: 0, slowMoveTurns: 0, reflectTurns: 0, firstTurnGuard: false,
+    silenceTurns: 0, harshTaxTurns: 0, shakenTurns: 0, doubtTurns: 0, grievousTurns: 0, slowMoveTurns: 0, reflectTurns: 0, firstTurnGuardTurns: 0,
     enemyTraits, cicadaReady: enemyTraits.includes('cicada'), vengefulStacks: 0,
     buffTurns: 0, hasteBuffTurns: 0, yaAtkBonus: 0,
     defStanceTurns: 0, fortressTurns: 0, armorBrokenTurns: 0,
@@ -8450,7 +8450,7 @@ async function executeEnemyCounter(enemy, playerUnit) {
       if (Math.random() < 0.5) { playerUnit.internalBleedTurns = Math.max(playerUnit.internalBleedTurns, 2); spawnFloatText(playerUnit.r, playerUnit.c, '蕭牆・內傷', 'info'); }
       else { playerUnit.defBreakTurns = Math.max(playerUnit.defBreakTurns, 2); spawnFloatText(playerUnit.r, playerUnit.c, '蕭牆・破防', 'info'); }
     }
-    gainEnemyShaQi(enemy, 10);
+    gainEnemyShaQi(enemy, 5);
     addLog(`⚠ ${enemy.name} 反擊 ${playerUnit.name}，造成 ${dmg} 傷${isCrit ? '（暴擊！）' : ''}！`, 'enemy');
   });
 }
@@ -9490,7 +9490,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   if (target.team === 'player' && hasJade(target, 'jade_zhishan') && !target.moved) {
     finalDmg = Math.max(1, Math.round(finalDmg * 0.8));
   }
-  if (target.team === 'player' && target.firstTurnGuard && !isTrue) {
+  if (target.team === 'player' && target.firstTurnGuardTurns > 0 && !isTrue) {
     finalDmg = Math.max(1, Math.round(finalDmg * 0.7));
   }
   // 【太初・獲麟神劍】所有攻擊額外追加 35% 無視防禦真實傷害
@@ -9585,7 +9585,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
 
   AudioManager.play('slash'); target.animState = 'hurt'; target.animFrame = 0;
   if (target.team === 'player') target.qi = Math.min(100, target.qi + 15);
-  else if (target.team === 'enemy' && finalDmg > 0) gainEnemyShaQi(target, target.enemyType === 'boss' ? 12 : 10);
+  else if (target.team === 'enemy' && finalDmg > 0) gainEnemyShaQi(target, target.enemyType === 'boss' ? 6 : 5);
   // 《逝者如斯》20% 吸血（本命坎覺醒：溢出轉護盾上限 35% HP）
   if (attacker && attacker.team === 'player' && attacker.hp > 0 && finalDmg > 0 && hasJade(attacker, 'jade_shizhe')) {
     const drain = Math.max(4, Math.round(finalDmg * 0.20 * (attacker.grievousTurns > 0 ? 0.5 : 1)));
@@ -9623,7 +9623,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     target.phase = 2;
     target.color = '#7e22ce';
     target.ultAlert = true;
-    gainEnemyShaQi(target, 50);
+    gainEnemyShaQi(target, 25);
     AudioManager.play('ult');
     triggerImpactFrame();
     triggerCameraShake(7, 260);
@@ -10020,8 +10020,8 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
             units.filter(a => a.team === 'enemy' && a.hp > 0 && manhattan(enemy.r, enemy.c, a.r, a.c) <= 3).forEach(a => {
               const hh = Math.min(a.maxHp - a.hp, Math.round(a.maxHp * 0.20 * hex.healMult));
               a.hp += hh;
-              if (a.id !== enemy.id) gainEnemyShaQi(a, 25);
-              spawnFloatText(a.r, a.c, `咒癒+${hh}/+25煞`, 'heal');
+              if (a.id !== enemy.id) gainEnemyShaQi(a, 12);
+              spawnFloatText(a.r, a.c, `咒癒+${hh}/+12煞`, 'heal');
             });
             players.filter(p => !p.isTower && manhattan(enemy.r, enemy.c, p.r, p.c) <= 3).forEach(p => {
               p.qi = Math.max(0, p.qi - 20);
@@ -10029,7 +10029,7 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
               spawnFloatText(p.r, p.c, '沉默・扣20氣！', 'dmg');
             });
             renderUnits();
-            addLog(`⚠ ${enemy.name} 發動大絕【禮崩樂壞咒】！周圍敵軍回血+25煞氣，我軍沉默 1 回合並失 20 氣！`, 'enemy');
+            addLog(`⚠ ${enemy.name} 發動大絕【禮崩樂壞咒】！周圍敵軍回血+12煞氣，我軍沉默 1 回合並失 20 氣！`, 'enemy');
           });
         } else if (enemy.enemyType === 'archer') {
           await enemyMoveToward(enemy, primaryTarget.r, primaryTarget.c, players, true);
@@ -10144,11 +10144,11 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
                 a.buffTurns = Math.max(a.buffTurns, 2);
                 const sh = Math.round(a.maxHp * 0.20);
                 a.shield = (a.shield || 0) + sh;
-                if (a.id !== enemy.id) gainEnemyShaQi(a, 20);
+                if (a.id !== enemy.id) gainEnemyShaQi(a, 10);
                 spawnFloatText(a.r, a.c, `攻防↑/+${sh}盾`, 'taiji');
               });
               renderUnits();
-              addLog(`⚠ ${enemy.name} 發動【三軍號令】！周圍敵軍攻防+20%、獲 20% 護盾與 +20 煞氣！`, 'enemy');
+              addLog(`⚠ ${enemy.name} 發動【三軍號令】！周圍敵軍攻防+20%、獲 20% 護盾與 +10 煞氣！`, 'enemy');
             });
           }
         } else if (enemy.enemyType === 'strategist' && !taunter) {
@@ -10224,7 +10224,7 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
           }
 
           if (useSingleSkill) enemy.qi = Math.max(0, enemy.qi - 50);
-          else gainEnemyShaQi(enemy, 25 + (hex.bonusQi || 0));
+          else gainEnemyShaQi(enemy, 12 + Math.floor((hex.bonusQi || 0) / 2));
 
           const enemyCritChance = Math.min(0.22, hex.critRate * 0.55 + (enemy.enemyType === 'cavalry' || enemy.enemyType === 'elite' ? 0.06 : 0));
           const isCrit = Math.random() < enemyCritChance;
@@ -10308,8 +10308,8 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
             if (checkVictoryOrDefeat()) return skipEmptyEnemyTurn;
           }
         } else if (enemy.hp > 0) {
-          // 未攻擊未放招 -> 待機蓄煞氣 (+15 / 原地 +25)
-          const idleQi = ((enemy._movedStepsThisTurn || 0) > 0 ? 15 : 25) + (hex.bonusQi || 0);
+          // 未攻擊未放招 -> 待機蓄煞氣 (+8 / 原地 +12)
+          const idleQi = ((enemy._movedStepsThisTurn || 0) > 0 ? 8 : 12) + Math.floor((hex.bonusQi || 0) / 2);
           gainEnemyShaQi(enemy, idleQi);
           if (enemy.enemyType === 'archer' && !enemy.stunned && enemy.sleepTurns <= 0 && enemy.frozenTurns <= 0) {
             enemy.overwatch = true;
@@ -10324,6 +10324,8 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
       await sleep(125);
     }
   }
+  units.filter(u => u.team === 'player' && u.firstTurnGuardTurns > 0).forEach(u => { u.firstTurnGuardTurns--; });
+  renderUnits();
   return skipEmptyEnemyTurn;
 }
 
@@ -10382,8 +10384,6 @@ async function endPlayerTurn() {
     }
   }
 
-  // 我方第 1 回合結束後，卸除後攻首回合減傷護體，讓敵軍下一回合恢復正常傷害
-  units.filter(u => u.team === 'player' && u.firstTurnGuard).forEach(u => { u.firstTurnGuard = false; });
   const skipEmptyEnemyTurn = await runEnemyTurnPhase(battleEnemyFirst ? turnNumber + 1 : turnNumber, false);
   if (gameState === STATE.GAME_OVER) return;
 
@@ -11169,7 +11169,7 @@ function renderUnits() {
     const isShaFull = Boolean(u.team === 'enemy' && u.qi >= 100 && u.silenceTurns <= 0 && u.doubtTurns <= 0);
     if (isShaFull) flags.push('煞滿');
     if (u.team === 'enemy' && bossTelegraphs.some(bt => bt.bossId === u.id)) flags.push('蓄');
-    if (u.team === 'player' && u.firstTurnGuard) flags.push('護');
+    if (u.team === 'player' && u.firstTurnGuardTurns > 0) flags.push('護' + u.firstTurnGuardTurns);
     if (u.reflectTurns > 0) flags.push('壁');
     if (u.slowMoveTurns > 0) flags.push('釘');
     if (u.cicadaReady) flags.push('蟬');
