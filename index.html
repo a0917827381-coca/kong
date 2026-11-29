@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v1.30 — 暗黑水墨・後攻兩回合減傷與煞氣平衡版</title>
+<title>《論語戰棋》v1.31 — 暗黑水墨・手動卜陰陽與煞氣平衡版</title>
 <style>
   :root {
     --bg: #0c0d0e;
@@ -895,35 +895,53 @@
     padding: 16px; cursor: pointer;
   }
   .yinyang-coin {
-    width: 96px; height: 96px; border-radius: 50%;
+    width: 102px; height: 102px; border-radius: 50%;
     border: 3px solid var(--gold-bright);
     background: conic-gradient(#f2eadb 0deg 180deg, #111214 180deg 360deg);
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 0 28px rgba(212, 175, 106, 0.55), inset 0 0 14px rgba(0,0,0,0.55);
-    animation: yySpin 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     position: relative;
+    transition: transform 0.14s ease, box-shadow 0.2s ease;
+  }
+  .yinyang-coin.idle {
+    cursor: pointer;
+    animation: yyFloat 1.8s ease-in-out infinite;
+  }
+  .yinyang-coin.idle:active { transform: scale(0.93); }
+  .yinyang-coin.spinning {
+    animation: yySpinThrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   .yinyang-coin-glyph {
-    width: 52px; height: 52px; border-radius: 50%;
+    width: 54px; height: 54px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-family: var(--font-serif); font-size: 1.85rem; font-weight: 900;
+    font-family: var(--font-serif); font-size: 1.9rem; font-weight: 900;
     border: 2px solid var(--gold);
+    background: #1a1815; color: var(--gold-bright);
   }
-  .yinyang-coin.yang .yinyang-coin-glyph { background: #fdf6e8; color: #7a1c18; box-shadow: 0 0 18px rgba(236,210,155,0.8); }
-  .yinyang-coin.yin  .yinyang-coin-glyph { background: #141218; color: #f5a6b8; border-color: #e0527a; box-shadow: 0 0 18px rgba(224,82,122,0.75); }
+  .yinyang-coin.yang .yinyang-coin-glyph { background: #fdf6e8; color: #7a1c18; box-shadow: 0 0 18px rgba(236,210,155,0.85); }
+  .yinyang-coin.yin  .yinyang-coin-glyph { background: #141218; color: #f5a6b8; border-color: #e0527a; box-shadow: 0 0 18px rgba(224,82,122,0.8); }
   .yinyang-div-title {
     font-family: var(--font-serif); font-size: 1.38rem; font-weight: 900; letter-spacing: 3px;
     color: var(--gold-bright); text-shadow: 0 3px 10px #000; text-align: center;
   }
   .yinyang-div-overlay.yin .yinyang-div-title { color: #ffb3c4; }
   .yinyang-div-sub {
-    font-size: 0.8rem; color: #dfd7c8; text-align: center; line-height: 1.5;
-    background: rgba(18, 17, 15, 0.92); border: 1px solid #6e5938; border-radius: 6px; padding: 6px 12px;
+    font-size: 0.78rem; color: #dfd7c8; text-align: center; line-height: 1.55;
+    background: rgba(18, 17, 15, 0.92); border: 1px solid #6e5938; border-radius: 6px; padding: 7px 13px;
+    max-width: 320px;
   }
-  @keyframes yySpin {
-    0%   { transform: rotate(0deg) scale(0.55); opacity: 0; }
-    65%  { transform: rotate(540deg) scale(1.12); opacity: 1; }
-    100% { transform: rotate(720deg) scale(1); opacity: 1; }
+  .yinyang-div-btn {
+    min-width: 176px; min-height: 42px; font-size: 0.92rem; letter-spacing: 2px;
+    margin-top: 2px;
+  }
+  @keyframes yyFloat {
+    0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 24px rgba(212, 175, 106, 0.45); }
+    50%      { transform: translateY(-6px) scale(1.04); box-shadow: 0 0 36px rgba(236, 210, 155, 0.78); }
+  }
+  @keyframes yySpinThrow {
+    0%   { transform: rotate(0deg) scale(0.92); }
+    45%  { transform: rotate(540deg) scale(1.18); }
+    100% { transform: rotate(1080deg) scale(1); }
   }
 
   /* 水墨刀光與陽刻硃砂篆印 */
@@ -6287,33 +6305,89 @@ function getEffectiveTurnLimit(st = activeStage) {
 
 function playYinYangDivination() {
   return new Promise(resolve => {
-    const result = Math.random() < 0.5 ? 'yang' : 'yin';
     const hasTurnLim = Boolean(activeStage && activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit');
     const sLayer = document.getElementById('screenVfxLayer');
-    if (!sLayer) { resolve(result); return; }
+    if (!sLayer) { resolve(Math.random() < 0.5 ? 'yang' : 'yin'); return; }
     sLayer.querySelectorAll('.yinyang-div-overlay').forEach(el => el.remove());
-    AudioManager.play(result === 'yang' ? 'taiji' : 'bell');
+
     const div = document.createElement('div');
-    div.className = 'yinyang-div-overlay ' + result;
-    const isYang = (result === 'yang');
+    div.className = 'yinyang-div-overlay';
+    div.style.cursor = 'default';
     div.innerHTML = `
-      <div style="font-family:var(--font-serif); font-size:0.82rem; color:#d4af6a; letter-spacing:3px;">開局卜陰陽・定先手</div>
-      <div class="yinyang-coin ${result}"><div class="yinyang-coin-glyph">${isYang ? '陽' : '陰'}</div></div>
-      <div class="yinyang-div-title">${isYang ? '卜得【陽象】・我方先攻！' : '卜得【陰象】・敵軍先攻！'}</div>
-      <div class="yinyang-div-sub">${isYang
-        ? '乾陽啟泰，孔門弟子搶佔先機！'
-        : `後發制人補償：<strong>前 2 回合全軍減傷 30%</strong>${hasTurnLim ? ' ＋ <strong>回合上限 +1</strong>' : ''}`
-      }</div>`;
-    let settled = false;
+      <div style="font-family:var(--font-serif); font-size:0.84rem; color:#d4af6a; letter-spacing:3px;">開局卜陰陽・親手定先手</div>
+      <div class="yinyang-coin idle" id="yyCoinEl" title="點擊擲卦"><div class="yinyang-coin-glyph" id="yyGlyphEl">☯</div></div>
+      <div class="yinyang-div-title" id="yyTitleEl">請親手擲卦・卜陰陽</div>
+      <div class="yinyang-div-sub" id="yySubEl">
+        <strong style="color:#ecd29b;">【陽象】</strong>我方先攻，搶佔先機<br>
+        <strong style="color:#ffb3c4;">【陰象】</strong>敵軍先攻（獲<strong>前 2 回合減傷 30%</strong>${hasTurnLim ? ' ＋ <strong>回合上限 +1</strong>' : ''}）
+      </div>
+      <button class="btn primary yinyang-div-btn" id="yyActionBtn">☯ 擲卦定先手</button>`;
+
+    let phase = 'ready'; // 'ready' | 'spinning' | 'done'
+    let finalResult = null;
+    let flipTimer = null;
+
+    const coinEl = div.querySelector('#yyCoinEl');
+    const glyphEl = div.querySelector('#yyGlyphEl');
+    const titleEl = div.querySelector('#yyTitleEl');
+    const subEl = div.querySelector('#yySubEl');
+    const btnEl = div.querySelector('#yyActionBtn');
+
     const finish = () => {
-      if (settled) return;
-      settled = true;
+      if (phase !== 'done') return;
+      phase = 'closed';
+      if (flipTimer) clearInterval(flipTimer);
       div.remove();
-      resolve(result);
+      resolve(finalResult);
     };
-    div.onclick = finish;
+
+    const triggerThrow = (e) => {
+      if (e) e.stopPropagation();
+      if (phase !== 'ready') return;
+      phase = 'spinning';
+      finalResult = Math.random() < 0.5 ? 'yang' : 'yin';
+      AudioManager.play('guqin');
+      coinEl.className = 'yinyang-coin spinning';
+      titleEl.textContent = '陰陽翻轉・卦象將現…';
+      btnEl.disabled = true;
+      btnEl.textContent = '擲卦中…';
+
+      let tick = 0;
+      flipTimer = setInterval(() => {
+        tick++;
+        glyphEl.textContent = (tick % 2 === 0) ? '陽' : '陰';
+      }, 85);
+
+      setTimeout(() => {
+        if (flipTimer) { clearInterval(flipTimer); flipTimer = null; }
+        phase = 'done';
+        const isYang = (finalResult === 'yang');
+        AudioManager.play(isYang ? 'taiji' : 'bell');
+        div.className = 'yinyang-div-overlay ' + finalResult;
+        div.style.cursor = 'pointer';
+        coinEl.className = 'yinyang-coin ' + finalResult;
+        glyphEl.textContent = isYang ? '陽' : '陰';
+        titleEl.textContent = isYang ? '卜得【陽象】・我方先攻！' : '卜得【陰象】・敵軍先攻！';
+        subEl.innerHTML = isYang
+          ? '乾陽啟泰，孔門弟子搶佔先機！'
+          : `後發制人補償：<strong>前 2 回合全軍減傷 30%</strong>${hasTurnLim ? ' ＋ <strong>回合上限 +1</strong>' : ''}`;
+        btnEl.disabled = false;
+        btnEl.className = 'btn ' + (isYang ? 'gold' : 'primary') + ' yinyang-div-btn';
+        btnEl.textContent = isYang ? '⚔ 搶先出擊' : '🛡 迎敵開戰';
+      }, 650);
+    };
+
+    coinEl.onclick = triggerThrow;
+    btnEl.onclick = (e) => {
+      e.stopPropagation();
+      if (phase === 'ready') triggerThrow(e);
+      else if (phase === 'done') finish();
+    };
+    div.onclick = () => {
+      if (phase === 'done') finish();
+    };
+
     sLayer.appendChild(div);
-    setTimeout(finish, 1350);
   });
 }
 
