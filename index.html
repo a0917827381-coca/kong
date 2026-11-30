@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v1.34 — 暗黑水墨・跨機連線自我中心視角與回合強化版</title>
+<title>《論語戰棋》v1.35 — 暗黑水墨・戰場底緣防裁切與浮窗自適應修正版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
@@ -1033,10 +1033,12 @@
   .quick-action-pill:active { opacity: 0.82; }
 
   .cmd-popover {
-    position: absolute; left: 0; top: 0; pointer-events: auto; width: 198px; will-change: transform;
+    position: absolute; left: 0; top: 0; pointer-events: auto; width: 202px; will-change: transform;
+    max-height: calc(100% - 16px); overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: #6e5938 transparent;
     background: linear-gradient(180deg, rgba(26, 24, 21, 0.97) 0%, rgba(15, 14, 13, 0.97) 100%);
-    color: var(--text); border: 1.5px solid #8c6d3b; border-radius: 6px; padding: 7px;
-    display: flex; flex-direction: column; gap: 5px;
+    color: var(--text); border: 1.5px solid #8c6d3b; border-radius: 6px; padding: 6px;
+    display: flex; flex-direction: column; gap: 4px;
     box-shadow: 0 12px 26px rgba(0, 0, 0, 0.88), inset 0 0 16px rgba(212, 175, 106, 0.08);
   }
   .cmd-pop-header {
@@ -6348,7 +6350,8 @@ function clampCamera(x, y) {
   if (scaledH <= h) {
     cy = (h - scaledH) / 2;
   } else {
-    cy = Math.min(0, Math.max(h - scaledH, cy));
+    const padTop = 10, padBot = 20;
+    cy = Math.min(padTop, Math.max(h - scaledH - padBot, cy));
   }
   return { x: cx, y: cy };
 }
@@ -6446,6 +6449,12 @@ function initBoardPointerControls() {
   const vp = document.getElementById('boardViewport');
   if (!vp || vp.dataset.ptrBound) return;
   vp.dataset.ptrBound = '1';
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => {
+      if (currentScene === 'battle') resizeBoard();
+    });
+    ro.observe(vp);
+  }
 
   vp.addEventListener('pointerdown', e => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -12161,6 +12170,7 @@ function renderBattleTop() {
   document.getElementById('turnBadge').textContent = maxT ? `T${turnNumber}/${maxT}` : `T${turnNumber}`;
   const gStrip = document.getElementById('battleGoalStrip');
   if (gStrip) {
+    const wasShown = gStrip.classList.contains('show');
     const pEl = document.getElementById('goalPillPrimary');
     const sEl = document.getElementById('goalPillSecondary');
     const bStage = document.querySelector('.board-stage');
@@ -12203,6 +12213,9 @@ function renderBattleTop() {
       } else {
         gStrip.classList.remove('show');
       }
+    }
+    if (wasShown !== gStrip.classList.contains('show')) {
+      requestAnimationFrame(() => resizeBoard());
     }
   }
 
@@ -12706,6 +12719,7 @@ function renderFloatingUi() {
 
     card.innerHTML = htmlStr;
     layer.appendChild(card);
+    refreshViewportCache();
     card._cachedH = card.offsetHeight || 220;
     cachedCmdCard = card;
     updateFloatingUiPosition();
@@ -12731,9 +12745,10 @@ function updateFloatingUiPosition() {
   }
 
   if (cachedCmdCard) {
-    const cw = 198;
-    const ch = cachedCmdCard._cachedH || 220;
-    // 自動偵測右、左、下、上空間，避免超出視窗（零排版讀取）
+    const cw = 202;
+    const maxCh = Math.max(120, h - 16);
+    const ch = Math.min(cachedCmdCard.offsetHeight || cachedCmdCard._cachedH || 220, maxCh);
+    // 自動偵測右、左、下、上空間，並嚴格鎖定在可視高度內絕不裁切
     let cx = unitLeft + unitSize + 8;
     let cy = unitTop + (unitSize - ch) / 2;
     if (cx + cw > w - 8) {
