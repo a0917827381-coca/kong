@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v1.35 — 暗黑水墨・戰場底緣防裁切與浮窗自適應修正版</title>
+<title>《論語戰棋》v1.36 — 暗黑水墨・跨機斷線重連與在線偵測版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
@@ -2520,6 +2520,16 @@
     font-family: monospace; font-size: 1.05rem; font-weight: 900;
     letter-spacing: 4px; text-align: center; min-height: 38px;
   }
+  .online-away-end-btn {
+    position: absolute; left: 10px; bottom: 10px; z-index: 82;
+    background: rgba(58, 20, 18, 0.94); border: 1.5px solid #e07b74;
+    color: #ffd9d6; border-radius: 5px; padding: 6px 10px;
+    font-family: var(--font-serif); font-size: 0.74rem; font-weight: 900;
+    cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.8);
+    display: none;
+  }
+  .online-away-end-btn.show { display: inline-flex; align-items: center; gap: 4px; }
+  .online-away-end-btn:active { transform: scale(0.96); }
   .online-wait-toast {
     position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
     z-index: 98; pointer-events: auto;
@@ -3066,6 +3076,7 @@
 
           <!-- 全屏置中印章特效層 -->
           <div class="screen-vfx-layer" id="screenVfxLayer"></div>
+          <button class="online-away-end-btn" id="onlineAwayEndBtn" onclick="confirmEndOfflineMatch()">🟡 對手已離線・結束對局</button>
 
           <div class="overlay" id="endOverlay">
             <h2 id="endTitle">大獲全勝！</h2>
@@ -6576,10 +6587,12 @@ function combatRandom() {
 }
 
 let pvpLobbyMode = 'local'; // 'local' | 'online'
+const ONLINE_SESSION_KEY = 'lunyu_online_pvp_session_v1';
 let onlinePvp = {
   enabled: false,
   roomCode: null,
   myTeam: null, // 'player' (Host) | 'enemy' (Guest)
+  seq: 0,
   isReplaying: false,
   activeRemoteEvent: null,
   roomRef: null,
@@ -6589,10 +6602,37 @@ let onlinePvp = {
   waitingHandler: null,
   divRef: null,
   divHandler: null,
+  connRef: null,
+  connHandler: null,
+  foePresenceRef: null,
+  foePresenceHandler: null,
+  wasDisconnected: false,
+  opponentOnline: true,
+  opponentOfflineSince: null,
+  offlineCheckTimer: null,
   eventQueue: [],
   queueBusy: false,
   seenEventKeys: new Set()
 };
+
+function saveOnlineSession(roomCode, myTeam) {
+  try {
+    localStorage.setItem(ONLINE_SESSION_KEY, JSON.stringify({ roomCode, myTeam, savedAt: Date.now() }));
+  } catch (e) {}
+}
+function clearOnlineSession() {
+  try { localStorage.removeItem(ONLINE_SESSION_KEY); } catch (e) {}
+}
+function loadOnlineSession() {
+  try {
+    const raw = localStorage.getItem(ONLINE_SESSION_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || !obj.roomCode || !obj.myTeam) return null;
+    if (Date.now() - (obj.savedAt || 0) > 2 * 3600 * 1000) { clearOnlineSession(); return null; }
+    return obj;
+  } catch (e) { return null; }
+}
 
 function isPvpBattle() { return Boolean(activeStage && activeStage.isPvp); }
 function isOnlinePvp() { return Boolean(isPvpBattle() && onlinePvp.enabled); }
@@ -6630,8 +6670,11 @@ function hideOnlineWaitToast() {
   if (el) el.remove();
 }
 
-function cleanupOnlinePvpListeners(removeRoomIfHost = false) {
+function cleanupOnlinePvpListeners(removeRoomIfHost = false, keepSession = false) {
   hideOnlineWaitToast();
+  const awayBtn = document.getElementById('onlineAwayEndBtn');
+  if (awayBtn) awayBtn.classList.remove('show');
+  if (onlinePvp.offlineCheckTimer) { clearInterval(onlinePvp.offlineCheckTimer); onlinePvp.offlineCheckTimer = null; }
   if (onlinePvp.waitingRef && onlinePvp.waitingHandler) {
     onlinePvp.waitingRef.off('value', onlinePvp.waitingHandler);
   }
@@ -6641,12 +6684,23 @@ function cleanupOnlinePvpListeners(removeRoomIfHost = false) {
   if (onlinePvp.divRef && onlinePvp.divHandler) {
     onlinePvp.divRef.off('value', onlinePvp.divHandler);
   }
+  if (onlinePvp.connRef && onlinePvp.connHandler) {
+    onlinePvp.connRef.off('value', onlinePvp.connHandler);
+  }
+  if (onlinePvp.foePresenceRef && onlinePvp.foePresenceHandler) {
+    onlinePvp.foePresenceRef.off('value', onlinePvp.foePresenceHandler);
+  }
+  if (onlinePvp.roomRef && onlinePvp.myTeam && !removeRoomIfHost) {
+    onlinePvp.roomRef.child(`presence/${onlinePvp.myTeam}`).set({ online: false, ts: Date.now() }).catch(() => {});
+  }
   if (removeRoomIfHost && onlinePvp.roomRef && onlinePvp.myTeam === 'player') {
     onlinePvp.roomRef.remove().catch(() => {});
   }
+  if (!keepSession) clearOnlineSession();
   onlinePvp.enabled = false;
   onlinePvp.roomCode = null;
   onlinePvp.myTeam = null;
+  onlinePvp.seq = 0;
   onlinePvp.isReplaying = false;
   onlinePvp.activeRemoteEvent = null;
   onlinePvp.roomRef = null;
@@ -6656,10 +6710,329 @@ function cleanupOnlinePvpListeners(removeRoomIfHost = false) {
   onlinePvp.waitingHandler = null;
   onlinePvp.divRef = null;
   onlinePvp.divHandler = null;
+  onlinePvp.connRef = null;
+  onlinePvp.connHandler = null;
+  onlinePvp.foePresenceRef = null;
+  onlinePvp.foePresenceHandler = null;
+  onlinePvp.wasDisconnected = false;
+  onlinePvp.opponentOnline = true;
+  onlinePvp.opponentOfflineSince = null;
   onlinePvp.eventQueue = [];
   onlinePvp.queueBusy = false;
   onlinePvp.seenEventKeys.clear();
   onlineCombatRng = null;
+}
+
+function serializeOnlineSnapshot() {
+  const cleanUnits = units.map(u => {
+    const o = Object.assign({}, u);
+    delete o.visX; delete o.visY; delete o.lungeX; delete o.lungeY; delete o.lungeScale;
+    delete o.hitFlashUntil; delete o.shakeUntil; delete o.animTimer; delete o.animFrame;
+    o.animState = (o.hp > 0) ? 'idle' : 'die';
+    return o;
+  });
+  return {
+    seq: onlinePvp.seq,
+    ts: Date.now(),
+    turnNumber,
+    hexIndex,
+    hexCountdown,
+    summonCounter,
+    grid: grid.map(row => [...row]),
+    pvpState: {
+      activeTeam: pvpState.activeTeam,
+      firstTeam: pvpState.firstTeam,
+      scores: { ...pvpState.scores },
+      gold: { ...pvpState.gold },
+      hexFlipRemaining: { ...pvpState.hexFlipRemaining },
+      hexFlipUsedThisTurn: { ...pvpState.hexFlipUsedThisTurn },
+      xinzhaiTurns: { ...pvpState.xinzhaiTurns },
+      lastActionByTeam: {
+        player: pvpState.lastActionByTeam.player ? { ...pvpState.lastActionByTeam.player } : null,
+        enemy: pvpState.lastActionByTeam.enemy ? { ...pvpState.lastActionByTeam.enemy } : null
+      },
+      p1Picks: [...pvpState.p1Picks],
+      p2Picks: [...pvpState.p2Picks]
+    },
+    units: cleanUnits
+  };
+}
+
+function pushOnlineSnapshot() {
+  if (!isOnlinePvp() || !onlinePvp.roomRef || onlinePvp.isReplaying || gameState === STATE.GAME_OVER) return;
+  try {
+    onlinePvp.roomRef.child('snapshot').set(serializeOnlineSnapshot()).catch(err => console.error('snapshot write err:', err));
+  } catch (e) { console.error('snapshot serialize err:', e); }
+}
+
+function applyOnlineSnapshot(snap) {
+  if (!snap || !Array.isArray(snap.units)) return;
+  onlinePvp.seq = snap.seq || 0;
+  turnNumber = snap.turnNumber || 1;
+  hexIndex = snap.hexIndex || 0;
+  hexCountdown = snap.hexCountdown || 2;
+  summonCounter = snap.summonCounter || 1;
+  if (Array.isArray(snap.grid) && snap.grid.length === GRID_SIZE) {
+    grid = snap.grid.map(row => Array.isArray(row) ? row.map(v => v || 0) : Array(GRID_SIZE).fill(0));
+  }
+  if (snap.pvpState) {
+    pvpState.activeTeam = snap.pvpState.activeTeam || 'player';
+    pvpState.firstTeam = snap.pvpState.firstTeam || 'player';
+    pvpState.scores = Object.assign({ player: 0, enemy: 0 }, snap.pvpState.scores || {});
+    pvpState.gold = Object.assign({ player: 1000, enemy: 1000 }, snap.pvpState.gold || {});
+    pvpState.hexFlipRemaining = Object.assign({ player: 3, enemy: 3 }, snap.pvpState.hexFlipRemaining || {});
+    pvpState.hexFlipUsedThisTurn = Object.assign({ player: false, enemy: false }, snap.pvpState.hexFlipUsedThisTurn || {});
+    pvpState.xinzhaiTurns = Object.assign({ player: 0, enemy: 0 }, snap.pvpState.xinzhaiTurns || {});
+    pvpState.lastActionByTeam = {
+      player: (snap.pvpState.lastActionByTeam && snap.pvpState.lastActionByTeam.player) || null,
+      enemy: (snap.pvpState.lastActionByTeam && snap.pvpState.lastActionByTeam.enemy) || null
+    };
+    if (Array.isArray(snap.pvpState.p1Picks)) pvpState.p1Picks = [...snap.pvpState.p1Picks];
+    if (Array.isArray(snap.pvpState.p2Picks)) pvpState.p2Picks = [...snap.pvpState.p2Picks];
+  }
+  units = snap.units.map(u => {
+    const rest = Object.assign({
+      jadeSlips: [], jadeSlotLvs: [0, 0, 0], enemyTraits: [],
+      equip: { weapon: 'none', ritual: 'none', book: 'none' },
+      lungeX: 0, lungeY: 0, lungeScale: 1, hitFlashUntil: 0, shakeUntil: 0, animTimer: 0, animFrame: 0
+    }, u);
+    rest.animState = (rest.hp > 0) ? 'idle' : 'die';
+    if (rest.hp <= 0) rest.animFrame = ANIM_DEFS.die.count - 1;
+    const vp0 = toViewPos(rest.r, rest.c);
+    rest.visX = vp0.c * TILE_PX; rest.visY = vp0.r * TILE_PX;
+    return rest;
+  });
+  fallenAllies = units.filter(u => u.team === onlinePvp.myTeam && u.hp <= 0 && !u.isTower && !u.isSummon);
+  pendingMove = null; pendingAction = null; showCmdPopover = false;
+  selectedUnitId = null; actionMode = 'move'; reachableTiles.clear(); targetableTiles.clear();
+  document.getElementById('unitLayer').innerHTML = '';
+  document.getElementById('hudLayer').innerHTML = '';
+  document.getElementById('ghostLayer').innerHTML = '';
+  unitAncMap.clear(); unitHudMap.clear(); unitCanvasDirty = true;
+  applyHexagramTerrain();
+  setState(STATE.PLAYER_TURN);
+  renderAll();
+}
+
+function setupOnlinePresence() {
+  const db = getFirebaseDb();
+  if (!db || !onlinePvp.roomRef || !onlinePvp.myTeam) return;
+  const myPresRef = onlinePvp.roomRef.child(`presence/${onlinePvp.myTeam}`);
+  const foeTeam = onlinePvp.myTeam === 'player' ? 'enemy' : 'player';
+  const foePresRef = onlinePvp.roomRef.child(`presence/${foeTeam}`);
+
+  onlinePvp.connRef = db.ref('.info/connected');
+  onlinePvp.connHandler = onlinePvp.connRef.on('value', snap => {
+    const connected = Boolean(snap.val());
+    if (connected) {
+      myPresRef.onDisconnect().set({ online: false, ts: Date.now() }).catch(() => {});
+      myPresRef.set({ online: true, ts: Date.now() }).catch(() => {});
+      if (onlinePvp.wasDisconnected) {
+        onlinePvp.wasDisconnected = false;
+        syncLatestOnlineState();
+      }
+    } else {
+      onlinePvp.wasDisconnected = true;
+    }
+  });
+
+  onlinePvp.foePresenceRef = foePresRef;
+  onlinePvp.foePresenceHandler = foePresRef.on('value', snap => {
+    const val = snap.val();
+    const isOnline = !val || val.online !== false;
+    onlinePvp.opponentOnline = isOnline;
+    const awayBtn = document.getElementById('onlineAwayEndBtn');
+    if (isOnline) {
+      onlinePvp.opponentOfflineSince = null;
+      if (awayBtn) awayBtn.classList.remove('show');
+    } else if (!onlinePvp.opponentOfflineSince) {
+      onlinePvp.opponentOfflineSince = val.ts || Date.now();
+    }
+    if (currentScene === 'battle') renderBattleTop();
+  });
+
+  if (onlinePvp.offlineCheckTimer) clearInterval(onlinePvp.offlineCheckTimer);
+  onlinePvp.offlineCheckTimer = setInterval(() => {
+    if (!isOnlinePvp() || gameState === STATE.GAME_OVER) return;
+    const awayBtn = document.getElementById('onlineAwayEndBtn');
+    if (!awayBtn) return;
+    if (!onlinePvp.opponentOnline && onlinePvp.opponentOfflineSince && (Date.now() - onlinePvp.opponentOfflineSince >= 60000)) {
+      awayBtn.classList.add('show');
+    } else {
+      awayBtn.classList.remove('show');
+    }
+  }, 3000);
+}
+
+function confirmEndOfflineMatch() {
+  if (!isOnlinePvp() || gameState === STATE.GAME_OVER) return;
+  showInkDialog({
+    seal: '離',
+    sealTone: 'warn',
+    title: '對手已持續離線超過 60 秒',
+    bodyHtml: '是否要直接結束本場演武並判你獲勝？<br><span style="color:#9a9284; font-size:0.74rem;">若你想再等對手重連，按「繼續等待」即可。</span>',
+    actions: [
+      { label: '繼續等待', cls: '' },
+      { label: '結束並判勝', cls: 'primary', onClick: () => {
+        setState(STATE.GAME_OVER);
+        clearOnlineSession();
+        AudioManager.play('taiji');
+        const awayBtn = document.getElementById('onlineAwayEndBtn');
+        if (awayBtn) awayBtn.classList.remove('show');
+        document.getElementById('endTitle').textContent = onlinePvp.myTeam === 'player' ? '🔵 甲方(你)獲勝！' : '🔴 乙方(你)獲勝！';
+        document.getElementById('endSubtitle').innerHTML = '對手離線逾時未歸，已結束本場演武。';
+        document.getElementById('btnEndNextTower').style.display = 'none';
+        document.getElementById('btnEndRetry').style.display = 'none';
+        document.getElementById('endOverlay').classList.add('show');
+      }}
+    ]
+  });
+}
+
+async function syncLatestOnlineState() {
+  if (!isOnlinePvp() || !onlinePvp.roomRef || gameState === STATE.GAME_OVER) return;
+  if (actionLockBusy || onlinePvp.queueBusy || onlinePvp.isReplaying) return;
+  try {
+    const snapObj = (await onlinePvp.roomRef.child('snapshot').once('value')).val();
+    if (snapObj && (snapObj.seq || 0) > onlinePvp.seq) {
+      applyOnlineSnapshot(snapObj);
+      addLog(`🔄 已自動同步至最新戰局（第 ${turnNumber} 大回合）`, 'hex');
+    }
+    const evSnap = await onlinePvp.roomRef.child('events').once('value');
+    const evMap = evSnap.val() || {};
+    const pendingTail = [];
+    Object.keys(evMap).forEach(k => {
+      const ev = evMap[k];
+      if (!ev || onlinePvp.seenEventKeys.has(k)) return;
+      if ((ev.seq || 0) <= onlinePvp.seq) {
+        onlinePvp.seenEventKeys.add(k);
+      } else if (ev.sender !== onlinePvp.myTeam) {
+        onlinePvp.seenEventKeys.add(k);
+        pendingTail.push(ev);
+      }
+    });
+    if (pendingTail.length > 0) {
+      pendingTail.sort((a, b) => (a.seq || 0) - (b.seq || 0));
+      onlinePvp.eventQueue.push(...pendingTail);
+      processOnlineEventQueue();
+    }
+  } catch (e) { console.error('syncLatestOnlineState err:', e); }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && isOnlinePvp() && gameState !== STATE.GAME_OVER) {
+    syncLatestOnlineState();
+  }
+});
+
+async function checkPendingOnlineReconnect() {
+  const sess = loadOnlineSession();
+  if (!sess) return;
+  const db = getFirebaseDb();
+  if (!db) return;
+  try {
+    const snap = await db.ref(`rooms/${sess.roomCode}`).once('value');
+    const val = snap.val();
+    if (!val || val.status !== 'ready') {
+      clearOnlineSession();
+      return;
+    }
+    showInkDialog({
+      seal: '連',
+      sealTone: 'info',
+      title: `偵測到未結束的演武（房號 ${sess.roomCode}）`,
+      bodyHtml: `系統偵測到你剛才在房號 <strong>${sess.roomCode}</strong> 有一場尚未結束的 5v5 連線演武（你是 <strong>${sess.myTeam === 'player' ? '甲方' : '乙方'}</strong>），是否立即重連回到戰局？`,
+      actions: [
+        { label: '放棄對局', cls: 'danger', onClick: () => clearOnlineSession() },
+        { label: '⚡ 立即重連戰局', cls: 'primary', onClick: () => reconnectOnlinePvpRoom(sess.roomCode, sess.myTeam, val) }
+      ]
+    });
+  } catch (e) {}
+}
+
+async function reconnectOnlinePvpRoom(code, myTeam, roomVal) {
+  const db = getFirebaseDb();
+  if (!db) return;
+  const rRef = db.ref(`rooms/${code}`);
+  onlinePvp.enabled = true;
+  onlinePvp.roomCode = code;
+  onlinePvp.myTeam = myTeam;
+  onlinePvp.roomRef = rRef;
+  onlinePvp.seq = 0;
+  pvpState.p1Picks = Array.isArray(roomVal.hostPicks) ? [...roomVal.hostPicks] : pvpState.p1Picks;
+  pvpState.p2Picks = Array.isArray(roomVal.guestPicks) ? [...roomVal.guestPicks] : pvpState.p2Picks;
+  saveOnlineSession(code, myTeam);
+
+  const pvpStage = {
+    id: 'pvp_xingtan_online',
+    isPvp: true,
+    cityLabel: `連線房 ${code}`,
+    region: '跨機連線・5v5 公平演武',
+    name: `杏壇演武（房號 ${code}）`,
+    enemyScale: 1.0,
+    startHex: 'qian',
+    victoryType: 'pvp',
+    obstacles: [[2, 2], [2, 6], [6, 2], [6, 6]],
+    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
+    playerSlots: [[7, 2], [7, 3], [7, 4], [7, 5], [7, 6]],
+    enemySpawns: []
+  };
+
+  activeStage = pvpStage;
+  resetBattleGoalState();
+  document.getElementById('endOverlay').classList.remove('show');
+  switchScene('battle');
+  camZoomMode = 'closeup';
+  const zBtn = document.getElementById('btnZoomToggle');
+  if (zBtn) { zBtn.textContent = '🔍全盤'; zBtn.classList.remove('overview'); }
+  initBoardPointerControls();
+  document.getElementById('logBox').innerHTML = '';
+  clearThreatPool(); VfxEngine.clear();
+  resizeBoard();
+
+  const freshSnap = (await rRef.child('snapshot').once('value')).val();
+  if (freshSnap && Array.isArray(freshSnap.units)) {
+    applyOnlineSnapshot(freshSnap);
+    addLog(`⚡ 已重連至房號 ${code}（還原至第 ${turnNumber} 大回合）！`, 'taiji');
+  } else {
+    launchPvpStage(pvpStage, roomVal.divination && roomVal.divination.result ? roomVal.divination.result : null);
+  }
+
+  onlinePvp.seenEventKeys.clear();
+  onlinePvp.eventQueue = [];
+  onlinePvp.queueBusy = false;
+  const evMap = (await rRef.child('events').once('value')).val() || {};
+  const tailEvents = [];
+  Object.keys(evMap).forEach(k => {
+    const ev = evMap[k];
+    onlinePvp.seenEventKeys.add(k);
+    if (ev && (ev.seq || 0) > onlinePvp.seq && ev.sender !== myTeam) {
+      tailEvents.push(ev);
+    }
+  });
+  const evRef = rRef.child('events');
+  onlinePvp.eventsRef = evRef;
+  onlinePvp.eventsHandler = evRef.on('child_added', snap => {
+    const k = snap.key, ev = snap.val();
+    if (!ev || onlinePvp.seenEventKeys.has(k)) return;
+    onlinePvp.seenEventKeys.add(k);
+    if (ev.sender === onlinePvp.myTeam) return;
+    onlinePvp.eventQueue.push(ev);
+    processOnlineEventQueue();
+  });
+
+  setupOnlinePresence();
+  startAnimLoop();
+  const myInitUnits = units.filter(u => u.team === myTeam && u.hp > 0);
+  const focusLead = myInitUnits[Math.floor(myInitUnits.length / 2)] || myInitUnits[0];
+  if (focusLead) focusCameraOn(focusLead.r, focusLead.c, true);
+  renderAll();
+
+  if (tailEvents.length > 0) {
+    tailEvents.sort((a, b) => (a.seq || 0) - (b.seq || 0));
+    onlinePvp.eventQueue.push(...tailEvents);
+    processOnlineEventQueue();
+  }
 }
 
 function closePvpSetupModal() {
@@ -6812,9 +7185,11 @@ function launchOnlinePvpBattle() {
     playerSlots: [[7, 2], [7, 3], [7, 4], [7, 5], [7, 6]],
     enemySpawns: []
   };
+  onlinePvp.seq = 0;
   onlinePvp.seenEventKeys.clear();
   onlinePvp.eventQueue = [];
   onlinePvp.queueBusy = false;
+  saveOnlineSession(onlinePvp.roomCode, onlinePvp.myTeam);
   const evRef = onlinePvp.roomRef.child('events');
   onlinePvp.eventsRef = evRef;
   onlinePvp.eventsHandler = evRef.on('child_added', snap => {
@@ -6825,12 +7200,14 @@ function launchOnlinePvpBattle() {
     onlinePvp.eventQueue.push(ev);
     processOnlineEventQueue();
   });
+  setupOnlinePresence();
   launchPvpStage(pvpStage);
 }
 
 function sendOnlinePvpEvent(evObj) {
   if (!isOnlinePvp() || !onlinePvp.eventsRef || onlinePvp.isReplaying) return;
-  const payload = Object.assign({ sender: onlinePvp.myTeam, ts: Date.now() }, evObj);
+  onlinePvp.seq = (onlinePvp.seq || 0) + 1;
+  const payload = Object.assign({ sender: onlinePvp.myTeam, seq: onlinePvp.seq, ts: Date.now() }, evObj);
   onlinePvp.eventsRef.push(payload).catch(err => console.error('sendOnlinePvpEvent error:', err));
 }
 
@@ -6861,11 +7238,13 @@ async function processOnlineEventQueue() {
       }
       if (!isOnlinePvp() || gameState === STATE.GAME_OVER) break;
       const ev = onlinePvp.eventQueue.shift();
+      if (ev.seq && ev.seq > onlinePvp.seq) onlinePvp.seq = ev.seq;
       onlinePvp.isReplaying = true;
       onlinePvp.activeRemoteEvent = ev;
       if (ev.rngSeed) onlineCombatRng = makeFloorRng(ev.rngSeed);
       try {
         if (ev.type === 'forfeit') {
+          clearOnlineSession();
           setState(STATE.GAME_OVER);
           AudioManager.play('taiji');
           document.getElementById('endTitle').textContent = onlinePvp.myTeam === 'player' ? '🔵 甲方(你)不戰而勝！' : '🔴 乙方(你)不戰而勝！';
@@ -7057,7 +7436,7 @@ function startPvpMatch() {
   };
   launchPvpStage(pvpStage);
 }
-function launchPvpStage(stageObj) {
+function launchPvpStage(stageObj, presetDivRes = null) {
   activeStage = stageObj;
   resetBattleGoalState();
   document.getElementById('endOverlay').classList.remove('show');
@@ -7120,36 +7499,41 @@ function launchPvpStage(stageObj) {
   if (focusLead) focusCameraOn(focusLead.r, focusLead.c, true);
   renderAll(); startAnimLoop();
   (async () => {
-    let divRes = 'yang';
-    if (isOnlinePvp()) {
-      if (onlinePvp.myTeam === 'player') {
-        divRes = await playYinYangDivination();
-        onlinePvp.roomRef.child('divination').set({ result: divRes }).catch(() => {});
-      } else {
-        showOnlineWaitToast('☯ 等待房主卜陰陽', `房號 ${onlinePvp.roomCode}｜靜候甲方(南軍)親手擲卦定先手…`);
-        divRes = await new Promise(resolve => {
-          const dRef = onlinePvp.roomRef.child('divination');
-          onlinePvp.divRef = dRef;
-          onlinePvp.divHandler = dRef.on('value', snap => {
-            const v = snap.val();
-            if (v && v.result) {
-              dRef.off('value', onlinePvp.divHandler);
-              onlinePvp.divRef = null; onlinePvp.divHandler = null;
-              hideOnlineWaitToast();
-              resolve(v.result);
-            }
+    let divRes = presetDivRes || 'yang';
+    if (!presetDivRes) {
+      if (isOnlinePvp()) {
+        if (onlinePvp.myTeam === 'player') {
+          divRes = await playYinYangDivination();
+          onlinePvp.roomRef.child('divination').set({ result: divRes }).catch(() => {});
+        } else {
+          showOnlineWaitToast('☯ 等待房主卜陰陽', `房號 ${onlinePvp.roomCode}｜靜候甲方(南軍)親手擲卦定先手…`);
+          divRes = await new Promise(resolve => {
+            const dRef = onlinePvp.roomRef.child('divination');
+            onlinePvp.divRef = dRef;
+            onlinePvp.divHandler = dRef.on('value', snap => {
+              const v = snap.val();
+              if (v && v.result) {
+                dRef.off('value', onlinePvp.divHandler);
+                onlinePvp.divRef = null; onlinePvp.divHandler = null;
+                hideOnlineWaitToast();
+                resolve(v.result);
+              }
+            });
           });
-        });
-        AudioManager.play(divRes === 'yang' ? 'taiji' : 'bell');
+          AudioManager.play(divRes === 'yang' ? 'taiji' : 'bell');
+        }
+      } else {
+        divRes = await playYinYangDivination();
       }
-    } else {
-      divRes = await playYinYangDivination();
     }
     pvpState.firstTeam = (divRes === 'yang') ? 'player' : 'enemy';
     pvpState.activeTeam = pvpState.firstTeam;
     addLog(`☯ 開局卜陰陽：卜得【${divRes === 'yang' ? '陽象' : '陰象'}】，由【${getPvpTeamLabel(pvpState.firstTeam)}】先動第 1 隻！（純粹互補制）`, 'hex');
     setState(STATE.PLAYER_TURN);
     renderAll();
+    if (isOnlinePvp() && onlinePvp.myTeam === 'player' && !presetDivRes) {
+      pushOnlineSnapshot();
+    }
     const myTag = isOnlinePvp() ? (pvpState.activeTeam === onlinePvp.myTeam ? '輪到你先手出擊！' : '對手先手，請稍候') : '先手出擊';
     showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・${myTag}`);
   })();
@@ -7190,6 +7574,7 @@ async function advancePvpTurnAfterAction(actedUnit) {
     pvpState.activeTeam = foeTeam;
     setState(STATE.PLAYER_TURN);
     renderAll();
+    pushOnlineSnapshot();
     if (!isOnlinePvp() || foeTeam === onlinePvp.myTeam) {
       focusCameraOn(foeReady[0].r, foeReady[0].c);
     }
@@ -7203,6 +7588,7 @@ async function advancePvpTurnAfterAction(actedUnit) {
     pvpState.activeTeam = curTeam;
     setState(STATE.PLAYER_TURN);
     renderAll();
+    pushOnlineSnapshot();
     if (!isOnlinePvp() || curTeam === onlinePvp.myTeam) {
       focusCameraOn(curReady[0].r, curReady[0].c);
     }
@@ -7300,6 +7686,7 @@ async function endPvpBigRound() {
   }
   setState(STATE.PLAYER_TURN);
   renderAll();
+  pushOnlineSnapshot();
   showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・天時【${getHex().name}】`);
 }
 
@@ -11745,6 +12132,9 @@ function checkVictoryOrDefeat() {
     else if (pvpState.scores.enemy >= 3) { winner = 'enemy'; reason = `率先佔領杏壇達 ${pvpState.scores.enemy} 分！`; }
     if (winner) {
       setState(STATE.GAME_OVER);
+      clearOnlineSession();
+      const awayBtn = document.getElementById('onlineAwayEndBtn');
+      if (awayBtn) awayBtn.classList.remove('show');
       AudioManager.play('taiji');
       const btnRet = document.getElementById('btnEndReturn');
       const btnNxt = document.getElementById('btnEndNextTower');
@@ -12196,8 +12586,10 @@ function renderBattleTop() {
           : `⏳ 對手行動中…｜分 我${mySc}:敵${foeSc}`;
       }
       if (sEl) {
-        sEl.className = 'goal-pill secondary';
-        sEl.textContent = `房${onlinePvp.roomCode || '----'}｜壇${myA}:${foeA}`;
+        sEl.className = 'goal-pill secondary' + (!onlinePvp.opponentOnline ? ' warn' : '');
+        sEl.textContent = onlinePvp.opponentOnline
+          ? `🟢房${onlinePvp.roomCode || '----'}｜壇${myA}:${foeA}`
+          : `🟡對手暫離｜房${onlinePvp.roomCode || '----'}`;
       }
     } else {
       gStrip.classList.remove('pvp-my-turn', 'pvp-foe-turn');
@@ -13980,6 +14372,7 @@ function initGameOrBlockInAppBrowser() {
     resizeWorldMap();
     centerMapOnSelected(true);
   });
+  setTimeout(() => checkPendingOnlineReconnect(), 350);
 }
 
 initGameOrBlockInAppBrowser();
