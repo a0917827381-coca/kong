@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v1.38 — 暗黑水墨・演武全機制對稱化與控氣流改版</title>
+<title>《論語戰棋》v1.39 — 暗黑水墨・天道15層宗師鏡像演武版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
@@ -6771,7 +6771,9 @@ function loadOnlineSession() {
 
 function isPvpBattle() { return Boolean(activeStage && activeStage.isPvp); }
 function isOnlinePvp() { return Boolean(isPvpBattle() && onlinePvp.enabled); }
+function isAiPvpBattle() { return Boolean(activeStage && activeStage.isPvp && activeStage.isAiPvp); }
 function isMyOnlineTurn() {
+  if (isAiPvpBattle()) return pvpState.activeTeam === 'player';
   if (!isOnlinePvp()) return true;
   if (onlinePvp.isReplaying) return true;
   return pvpState.activeTeam === onlinePvp.myTeam;
@@ -7599,11 +7601,12 @@ function launchPvpStage(stageObj, presetDivRes = null) {
   units = []; fallenAllies = [];
   const p1Slots = [[7, 2], [7, 3], [7, 4], [7, 5], [7, 6]];
   const p2Slots = [[1, 2], [1, 3], [1, 4], [1, 5], [1, 6]];
+  const aiMirror = isAiPvpBattle();
   pvpState.p1Picks.forEach((hid, idx) => {
     const slot = p1Slots[idx];
     const prog = getFairPvpProgForHero(hid);
     const u = instantiateUnit(DATA_UNITS[hid], slot[0], slot[1], `p1_${hid}_${idx}`, prog);
-    u.team = 'player'; u.baseHeroId = hid; u.name = '甲·' + DATA_UNITS[hid].name;
+    u.team = 'player'; u.baseHeroId = hid; u.name = aiMirror ? DATA_UNITS[hid].name : ('甲·' + DATA_UNITS[hid].name);
     const vp0 = toViewPos(u.r, u.c); u.visX = vp0.c * TILE_PX; u.visY = vp0.r * TILE_PX;
     if (hasJade(u, 'jade_houde')) u.shield = (u.shield || 0) + Math.round(u.maxHp * 0.15);
     units.push(u);
@@ -7612,7 +7615,7 @@ function launchPvpStage(stageObj, presetDivRes = null) {
     const slot = p2Slots[idx];
     const prog = getFairPvpProgForHero(hid);
     const u = instantiateUnit(DATA_UNITS[hid], slot[0], slot[1], `p2_${hid}_${idx}`, prog);
-    u.team = 'enemy'; u.baseHeroId = hid; u.name = '乙·' + DATA_UNITS[hid].name; u.facingLeft = true;
+    u.team = 'enemy'; u.baseHeroId = hid; u.name = aiMirror ? ('心魔·' + DATA_UNITS[hid].name) : ('乙·' + DATA_UNITS[hid].name); u.facingLeft = true;
     const vp0 = toViewPos(u.r, u.c); u.visX = vp0.c * TILE_PX; u.visY = vp0.r * TILE_PX;
     if (hasJade(u, 'jade_houde')) u.shield = (u.shield || 0) + Math.round(u.maxHp * 0.15);
     units.push(u);
@@ -7672,8 +7675,13 @@ function launchPvpStage(stageObj, presetDivRes = null) {
     if (isOnlinePvp() && onlinePvp.myTeam === 'player' && !presetDivRes) {
       pushOnlineSnapshot();
     }
-    const myTag = isOnlinePvp() ? (pvpState.activeTeam === onlinePvp.myTeam ? '輪到你先手出擊！' : '對手先手，請稍候') : '先手出擊';
-    showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・${myTag}`);
+    const myTag = isAiPvpBattle()
+      ? (pvpState.activeTeam === 'player' ? '我方先手出擊！' : '心魔鏡像搶先出手！')
+      : (isOnlinePvp() ? (pvpState.activeTeam === onlinePvp.myTeam ? '輪到你先手出擊！' : '對手先手，請稍候') : '先手出擊');
+    await showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・${myTag}`);
+    if (isAiPvpBattle() && pvpState.activeTeam === 'enemy' && gameState !== STATE.GAME_OVER) {
+      runAiPvpSingleTurn();
+    }
   })();
 }
 function showPvpTurnBanner(team, subText) {
@@ -7683,7 +7691,8 @@ function showPvpTurnBanner(team, subText) {
     sLayer.querySelectorAll('.turn-banner').forEach(el => el.remove());
     const div = document.createElement('div');
     div.className = `turn-banner ${team}`;
-    div.innerHTML = `<div class="turn-banner-title">${team === 'player' ? '甲方行動' : '乙方行動'}</div><div class="turn-banner-sub">${subText}</div>`;
+    const bTitle = isAiPvpBattle() ? (team === 'player' ? '我方行動' : '心魔行動') : (team === 'player' ? '甲方行動' : '乙方行動');
+    div.innerHTML = `<div class="turn-banner-title">${bTitle}</div><div class="turn-banner-sub">${subText}</div>`;
     sLayer.appendChild(div);
     setTimeout(() => { div.remove(); resolve(); }, 820);
   });
@@ -7695,11 +7704,16 @@ async function advancePvpTurnAfterAction(actedUnit) {
   if (!isPvpBattle() || gameState === STATE.GAME_OVER) return;
   if (checkVictoryOrDefeat()) return;
   if (actedUnit && actedUnit.hp > 0 && actedUnit.postMoveOnly) {
-    selectedUnitId = actedUnit.id;
-    reachableTiles = computeReachable(actedUnit);
-    setState(STATE.PLAYER_TURN);
-    renderAll();
-    return;
+    if (isAiPvpBattle() && actedUnit.team === 'enemy') {
+      await executeAiPvpPostMove(actedUnit);
+      if (gameState === STATE.GAME_OVER) return;
+    } else {
+      selectedUnitId = actedUnit.id;
+      reachableTiles = computeReachable(actedUnit);
+      setState(STATE.PLAYER_TURN);
+      renderAll();
+      return;
+    }
   }
   pendingMove = null; pendingAction = null; showCmdPopover = false;
   selectedUnitId = null; reachableTiles.clear(); targetableTiles.clear(); actionMode = 'move';
@@ -7713,12 +7727,18 @@ async function advancePvpTurnAfterAction(actedUnit) {
     setState(STATE.PLAYER_TURN);
     renderAll();
     pushOnlineSnapshot();
+    if (isAiPvpBattle() && foeTeam === 'enemy') {
+      setTimeout(() => runAiPvpSingleTurn(), 240);
+      return;
+    }
     if (!isOnlinePvp() || foeTeam === onlinePvp.myTeam) {
       focusCameraOn(foeReady[0].r, foeReady[0].c);
     }
-    const subT = isOnlinePvp()
-      ? (foeTeam === onlinePvp.myTeam ? `第 ${turnNumber} 大回合・輪到你出擊！(剩 ${foeReady.length} 員)` : `第 ${turnNumber} 大回合・等待對手行動`)
-      : `第 ${turnNumber} 大回合・尚餘 ${foeReady.length} 員可行動`;
+    const subT = isAiPvpBattle()
+      ? `第 ${turnNumber} 大回合・輪到你出擊！(剩 ${foeReady.length} 員)`
+      : (isOnlinePvp()
+        ? (foeTeam === onlinePvp.myTeam ? `第 ${turnNumber} 大回合・輪到你出擊！(剩 ${foeReady.length} 員)` : `第 ${turnNumber} 大回合・等待對手行動`)
+        : `第 ${turnNumber} 大回合・尚餘 ${foeReady.length} 員可行動`);
     showPvpTurnBanner(foeTeam, subT);
     return;
   }
@@ -7727,6 +7747,10 @@ async function advancePvpTurnAfterAction(actedUnit) {
     setState(STATE.PLAYER_TURN);
     renderAll();
     pushOnlineSnapshot();
+    if (isAiPvpBattle() && curTeam === 'enemy') {
+      setTimeout(() => runAiPvpSingleTurn(), 240);
+      return;
+    }
     if (!isOnlinePvp() || curTeam === onlinePvp.myTeam) {
       focusCameraOn(curReady[0].r, curReady[0].c);
     }
@@ -7843,7 +7867,396 @@ async function endPvpBigRound() {
   setState(STATE.PLAYER_TURN);
   renderAll();
   pushOnlineSnapshot();
-  showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・天時【${getHex().name}】`);
+  await showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・天時【${getHex().name}】`);
+  if (isAiPvpBattle() && pvpState.activeTeam === 'enemy' && gameState !== STATE.GAME_OVER) {
+    setTimeout(() => runAiPvpSingleTurn(), 220);
+  }
+}
+
+// ============================================================================
+// v1.39 宗師級零延遲演武 AI 引擎（天道 15 層・孔門心魔鏡像戰專用）
+// 單步全域戰術評分 + 預剪枝（每角最多評估前 12 戰術落點），耗時 <10ms 絕不卡頓
+// ============================================================================
+let aiPvpThinking = false;
+
+function chooseAiPvpCounter(defender, attacker) {
+  if (!defender || !attacker || defender.hp <= 0 || attacker.hp <= 0) return 'none';
+  if (defender.stunned || defender.sleepTurns > 0) return 'none';
+  const aStats = getEffectiveStats(attacker), dStats = getEffectiveStats(defender);
+  const bSk = DATA_SKILLS[attacker.basicId];
+  const estInDmg = calcDamage(aStats.atk * (bSk?.mult || 1.15), dStats.def, false, defender);
+  const effHp = defender.hp + (defender.shield || 0);
+  const dist = manhattan(defender.r, defender.c, attacker.r, attacker.c);
+  const canBasic = dist <= dStats.range;
+  const skElig = getCounterSkillEligibility(defender, attacker);
+
+  if (defender.lockHpTurns <= 0 && defender.dodgeCounterTurns <= 0 && estInDmg >= effHp && Math.round(estInDmg * 0.7) < effHp) {
+    return 'defend';
+  }
+  let bestChoice = 'defend';
+  let bestScore = estInDmg * 0.30 + 14;
+
+  if (canBasic) {
+    const dbSk = DATA_SKILLS[defender.basicId];
+    const myDmg = calcDamage(dStats.atk * (dbSk?.mult || 1.15) * (hasJade(defender, 'jade_budong') ? 1.4 : 1.0), aStats.def, isJadeAwakened(defender, 'jade_budong'), attacker);
+    let bScore = myDmg * 1.05 + 16;
+    if (myDmg >= attacker.hp + (attacker.shield || 0)) bScore += 150;
+    if (['kong_adaptive', 'wo_confuse', 'nanzi_chime', 'yan_purify'].includes(dbSk?.type) && (attacker.qi || 0) >= 60) bScore += 22;
+    if (bScore > bestScore) { bestScore = bScore; bestChoice = 'basic'; }
+  }
+  if (skElig.available && skElig.sk) {
+    const st = skElig.sk.type;
+    let sScore = 0;
+    if (st === 'charge_stun') {
+      const dmg = calcDamage(dStats.atk * skElig.sk.mult, aStats.def * 0.7, false, attacker);
+      sScore = dmg * 1.1 + 58 + (dmg >= attacker.hp + (attacker.shield || 0) ? 140 : 0);
+    } else if (st === 'bribe') {
+      const isEx = (attacker.hp / attacker.maxHp) <= 0.55;
+      const dmg = Math.round(dStats.atk * 1.25 * (isEx ? 1.75 : 1.0));
+      sScore = dmg * 1.15 + 32 + (dmg >= attacker.hp ? 150 : 0);
+    } else if (st === 'sleep') {
+      sScore = 78 + (attacker.qi >= 70 ? 28 : 0);
+    } else if (st === 'stealth_charm') {
+      sScore = 72 + (attacker.qi >= 60 ? 26 : 0);
+    } else if (st === 'mark_vuln') {
+      sScore = 54 + (attacker.hp > attacker.maxHp * 0.5 ? 18 : 0);
+    } else if (st === 'harsh_tax_curse') {
+      const alivePlayers = units.filter(u => u.team === 'player' && u.hp > 0 && u.harshTaxTurns <= 0).length;
+      sScore = alivePlayers * 28;
+    }
+    if (sScore > bestScore) { bestScore = sScore; bestChoice = 'skill'; }
+  }
+  return bestChoice;
+}
+
+async function considerAiKongHexFlip() {
+  const kong = getTeamUnitByHero('enemy', 'p_kong');
+  if (!kong || !canKongHexFlip(kong)) return;
+  const allies = units.filter(u => u.team === 'enemy' && u.hp > 0 && !u.isTower);
+  const foes = units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower);
+  if (!allies.length || !foes.length) return;
+
+  const avgHpPct = allies.reduce((s, u) => s + (u.hp / u.maxHp), 0) / allies.length;
+  const actedAllies = allies.filter(u => u.acted && u.ap <= 0).length;
+  const unactedFoes = foes.filter(u => u.ap > 0 && !u.stunned && u.sleepTurns <= 0).length;
+  const curHexId = getHex().id;
+  let pickId = null;
+
+  if (avgHpPct < 0.62 && curHexId !== 'dui') pickId = 'dui';
+  else if (actedAllies >= 2 && curHexId !== 'xun') pickId = 'xun';
+  else if (unactedFoes >= 3 && turnNumber >= 2 && curHexId !== 'kan') pickId = 'kan';
+  else if (allies.some(u => u.qi >= 80 && u.ap > 0) && curHexId !== 'qian' && turnNumber >= 2) pickId = 'qian';
+
+  if (pickId) {
+    const idx = DATA_HEXAGRAMS.findIndex(h => h.id === pickId);
+    if (idx >= 0) {
+      focusCameraOn(kong.r, kong.c);
+      await sleep(180);
+      await executeWeibianSanzhuo(idx);
+      await sleep(220);
+    }
+  }
+}
+
+async function executeAiPvpPostMove(u) {
+  if (!u || u.hp <= 0 || !u.postMoveOnly) return;
+  const reach = computeReachable(u);
+  const foes = units.filter(e => e.team === 'player' && e.hp > 0 && !e.isTower);
+  let bestPath = null, bestSc = -9999;
+  for (const [k, info] of reach.entries()) {
+    const [r, c] = k.split(',').map(Number);
+    const minFoeD = foes.length ? Math.min(...foes.map(f => manhattan(r, c, f.r, f.c))) : 3;
+    let sc = minFoeD * 12;
+    if (PVP_ALTAR_SET.has(k)) sc += 34;
+    if (u.hp < u.maxHp * 0.45) sc += minFoeD * 10;
+    if (sc > bestSc) { bestSc = sc; bestPath = info.path; }
+  }
+  if (bestPath && bestPath.length > 0) {
+    await moveUnitSmooth(u, bestPath, true);
+  } else {
+    u.postMoveOnly = false;
+  }
+}
+
+function scoreAiTilePosition(u, r, c, foes, allies, altarUrgency) {
+  let sc = 0;
+  const k = keyOf(r, c);
+  if (PVP_ALTAR_SET.has(k)) sc += (r === 4 && c === 4 ? 14 : 0) + altarUrgency;
+  const minFoeD = foes.length ? Math.min(...foes.map(f => manhattan(r, c, f.r, f.c))) : 4;
+  const s = getEffectiveStats(u);
+  const idealD = Math.max(1, s.range);
+  sc -= Math.abs(minFoeD - idealD) * 7;
+  const lastRec = getTeamLastAction('enemy');
+  if (lastRec && lastRec.unitId !== u.id) {
+    const prevU = getUnitById(lastRec.unitId);
+    if (prevU && prevU.team === 'enemy' && canTriggerTaiji(getEffectiveYinYang(prevU), getEffectiveYinYang(u))) {
+      if (manhattan(r, c, prevU.r, prevU.c) === 1) sc += 26;
+    }
+  }
+  if (u.hp < u.maxHp * 0.4 && minFoeD <= 1) sc -= 28;
+  return sc;
+}
+
+function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, altarUrgency, basePosScore) {
+  const stats = getEffectiveStats(u);
+  let sc = basePosScore;
+  const target = getUnitAt(tr, tc);
+
+  const lastRec = getTeamLastAction('enemy');
+  let taijiBonus = 0;
+  if (lastRec && lastRec.unitId !== u.id && mode !== 'wait') {
+    const prevU = getUnitById(lastRec.unitId);
+    if (prevU && prevU.team === 'enemy' && manhattan(candR, candC, prevU.r, prevU.c) === 1 && canTriggerTaiji(getEffectiveYinYang(prevU), getEffectiveYinYang(u))) {
+      taijiBonus = 68;
+    }
+  }
+
+  if (mode === 'combo') {
+    const cb = getAvailableCombo(u);
+    if (!cb) return -9999;
+    sc += 210 + taijiBonus;
+    if (target && target.team === 'player') {
+      sc += (target.qi >= 75 ? 35 : 0) + (PVP_ALTAR_SET.has(keyOf(tr, tc)) ? 25 : 0);
+      if (target.hp < target.maxHp * 0.55) sc += 45;
+    }
+    return sc;
+  }
+
+  if (mode === 'basic') {
+    if (!target || target.team !== 'player') return -9999;
+    const sk = DATA_SKILLS[u.basicId];
+    const tStats = getEffectiveStats(target);
+    let mult = sk?.mult || 1.15;
+    if (sk?.type === 'zhong_still' && candR === u.r && candC === u.c) mult *= 1.5;
+    if (sk?.type === 'yan_purify') mult *= getYanPurifyMult(target);
+    const dmg = calcDamage(stats.atk * mult, tStats.def, false, target);
+    const effHp = target.hp + (target.shield || 0);
+    sc += dmg * 1.15 + taijiBonus;
+    if (dmg >= effHp) sc += 185 + (target.qi >= 75 ? 35 : 0);
+    if (PVP_ALTAR_SET.has(keyOf(tr, tc))) sc += 24;
+    if (['p_hui', 'p_yanzhengzai', 'p_kong', 'p_zixia'].includes(getHeroKey(target))) sc += 18;
+    if (['kong_adaptive', 'wo_confuse', 'nanzi_chime', 'yan_purify'].includes(sk?.type) && target.qi >= 65) sc += 26;
+    if (dmg < effHp && !target.stunned && target.sleepTurns <= 0 && manhattan(candR, candC, tr, tc) <= tStats.range) {
+      const counterDmg = calcDamage(tStats.atk * 1.1, stats.def, false, u) * (hasJade(u, 'jade_minxing') ? 0.65 : 1.0);
+      sc -= counterDmg * 0.38;
+      if (counterDmg >= u.hp + (u.shield || 0)) sc -= 95;
+    }
+    return sc;
+  }
+
+  const sk = DATA_SKILLS[mode === 'skill' ? u.skillId : u.ultId];
+  if (!sk) return -9999;
+
+  if (sk.type === 'heal_ap_aoe') {
+    const affected = allies.filter(a => manhattan(tr, tc, a.r, a.c) <= 1);
+    let val = 0;
+    affected.forEach(a => {
+      const missing = a.maxHp - a.hp;
+      val += missing * 0.9 + (a.acted && a.ap <= 0 ? 78 : 34) + (a.qi >= 80 ? 28 : 0);
+    });
+    return sc + val + (affected.length >= 2 ? 32 : 0);
+  }
+  if (sk.type === 'aoe_buff') {
+    const affected = allies.filter(a => manhattan(candR, candC, a.r, a.c) <= sk.range);
+    return sc + affected.reduce((s, a) => s + 28 + countUnitDebuffs(a) * 26 + (a.maxHp - a.hp) * 0.4, 0);
+  }
+  if (sk.type === 'mother_shield') {
+    if (!target || target.team !== 'enemy') return -9999;
+    return sc + (target.maxHp - target.hp) * 0.7 + countUnitDebuffs(target) * 32 + (PVP_ALTAR_SET.has(keyOf(tr, tc)) ? 30 : 0) + 42;
+  }
+  if (sk.type === 'link_guard') {
+    if (!target || target.team !== 'enemy' || target.id === u.id) return -9999;
+    return sc + (target.maxHp - target.hp) * 0.8 + (target.hp < target.maxHp * 0.65 ? 55 : 22);
+  }
+  if (sk.type === 'wucheng_buff') {
+    const affected = allies.filter(a => manhattan(candR, candC, a.r, a.c) <= sk.range);
+    return sc + affected.length * 36 + affected.filter(a => a.stunned || a.confusedTurns > 0).length * 40;
+  }
+  if (sk.type === 'fortress_stance') return sc + (PVP_ALTAR_SET.has(keyOf(candR, candC)) ? 82 : 20);
+  if (sk.type === 'counter_stance') {
+    const nearFoes = foes.filter(f => manhattan(candR, candC, f.r, f.c) <= 2).length;
+    return sc + nearFoes * 42 + (PVP_ALTAR_SET.has(keyOf(candR, candC)) ? 28 : 0);
+  }
+  if (sk.type === 'absorb_debuffs') {
+    const tot = allies.reduce((s, a) => s + (manhattan(candR, candC, a.r, a.c) <= 3 ? countUnitDebuffs(a) : 0), 0);
+    return tot > 0 ? (sc + tot * 55) : -9999;
+  }
+  if (sk.type === 'domain') {
+    const hurtAllies = allies.filter(a => a.hp < a.maxHp * 0.75).length;
+    return sc + 95 + hurtAllies * 35;
+  }
+  if (sk.type === 'revive_aura') {
+    const deadAllies = units.filter(a => a.team === 'enemy' && a.hp <= 0 && !a.isTower && !a.isSummon).length;
+    const missingTot = allies.reduce((s, a) => s + (a.maxHp - a.hp), 0);
+    return sc + (deadAllies > 0 ? 220 : (missingTot * 0.55 + 40));
+  }
+  if (sk.type === 'self_berserk') return sc + 165;
+  if (sk.type === 'taunt_thorns') {
+    const nearFoes = foes.filter(f => manhattan(candR, candC, f.r, f.c) <= 3).length;
+    return nearFoes > 0 ? (sc + nearFoes * 58 + (PVP_ALTAR_SET.has(keyOf(candR, candC)) ? 45 : 0)) : -9999;
+  }
+  if (sk.type === 'frost_domain') {
+    const nearFoes = foes.filter(f => manhattan(candR, candC, f.r, f.c) <= 3).length;
+    return nearFoes > 0 ? (sc + nearFoes * 62) : -9999;
+  }
+  if (sk.type === 'detonate_debuffs') {
+    const myDeb = countUnitDebuffs(u);
+    const nearFoes = foes.filter(f => manhattan(candR, candC, f.r, f.c) <= 4).length;
+    return (myDeb > 0 && nearFoes > 0) ? (sc + myDeb * 65 + nearFoes * 42) : -9999;
+  }
+  if (sk.type === 'ya_music_all' || sk.type === 'nanzi_assassinate') return sc + foes.length * 46 + taijiBonus;
+  if (sk.type === 'harsh_tax_curse') {
+    const uncursed = foes.filter(f => f.harshTaxTurns <= 0).length;
+    return uncursed > 0 ? (sc + uncursed * 38) : -9999;
+  }
+  if (sk.type === 'summon_chariots' || sk.type === 'build_tower') {
+    return sc + (sk.type === 'summon_chariots' ? 125 : 72) + (PVP_ALTAR_SET.has(keyOf(tr, tc)) ? 26 : 0);
+  }
+  if (sk.type === 'line_true' || sk.type === 'full_line_arrow') {
+    const dr = Math.sign(tr - candR), dc = Math.sign(tc - candC);
+    if (dr === 0 && dc === 0) return -9999;
+    const maxL = sk.type === 'full_line_arrow' ? GRID_SIZE : sk.range;
+    const hits = [];
+    for (let st = 1; st <= maxL; st++) {
+      const nr = candR + dr * st, nc = candC + dc * st;
+      if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) break;
+      const occ = getUnitAt(nr, nc);
+      if (occ && occ.team === 'player') hits.push(occ);
+    }
+    if (!hits.length) return -9999;
+    let val = hits.length * 92 + taijiBonus;
+    hits.forEach(h => { if (h.hp < stats.atk * 2.2) val += 120; });
+    if (sk.type === 'line_true' && u.hp > u.maxHp * 0.65 && hits.length === 1 && hits[0].hp > stats.atk * 2.5) val -= 70;
+    return sc + val;
+  }
+  if (sk.type === 'siege_3x3') {
+    const hits = foes.filter(f => Math.abs(f.r - tr) <= 1 && Math.abs(f.c - tc) <= 1);
+    return hits.length > 0 ? (sc + hits.length * 88 + taijiBonus) : -9999;
+  }
+  if (['charge_stun', 'bribe', 'sleep', 'infight', 'mark_vuln', 'stealth_charm', 'three_tigers', 'agu_five_hits'].includes(sk.type)) {
+    if (!target || target.team !== 'player') return -9999;
+    let val = 64 + taijiBonus;
+    if (sk.type === 'charge_stun') {
+      const dmg = calcDamage(stats.atk * sk.mult, getEffectiveStats(target).def * 0.7, false, target);
+      val = dmg * 1.15 + 54 + (dmg >= target.hp + (target.shield || 0) ? 160 : 0);
+    } else if (sk.type === 'bribe') {
+      const isEx = (target.hp / target.maxHp) <= 0.55;
+      const dmg = Math.round(stats.atk * 1.25 * (isEx ? 1.75 : 1.0));
+      val = dmg * 1.15 + 32 + (dmg >= target.hp ? 175 : 0);
+    } else if (sk.type === 'sleep' || sk.type === 'stealth_charm') {
+      val = 82 + (target.ap > 0 ? 34 : 0) + (target.qi >= 70 ? 28 : 0);
+    } else if (sk.type === 'infight') {
+      const near = foes.filter(f => manhattan(tr, tc, f.r, f.c) <= 1).length;
+      val = near * 76 + 35;
+    } else if (sk.type === 'three_tigers' || sk.type === 'agu_five_hits') {
+      val = 145 + (target.shield > 0 ? 40 : 0) + (target.qi >= 70 ? 30 : 0);
+    } else if (sk.type === 'mark_vuln') {
+      val = 74 + (target.hp > target.maxHp * 0.5 ? 24 : 0);
+    }
+    return sc + val;
+  }
+  return -9999;
+}
+
+async function runAiPvpSingleTurn() {
+  if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy' || aiPvpThinking) return;
+  aiPvpThinking = true;
+  try {
+    while (actionLockBusy || gameState === STATE.ANIMATION_BUSY) {
+      await sleep(70);
+    }
+    if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy') return;
+
+    await considerAiKongHexFlip();
+    if (gameState === STATE.GAME_OVER) return;
+
+    const readyUnits = getTeamActionableUnits('enemy');
+    if (!readyUnits.length) {
+      await advancePvpTurnAfterAction(null);
+      return;
+    }
+
+    const allies = units.filter(u => u.team === 'enemy' && u.hp > 0 && !u.isTower);
+    const foes = units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower);
+    const myAltar = allies.filter(u => !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length;
+    const foeAltar = foes.filter(u => !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length;
+    const altarUrgency = (myAltar <= foeAltar) ? (readyUnits.length <= 2 ? 85 : 54) : 22;
+
+    let bestPlan = null;
+
+    for (const u of readyUnits) {
+      const reach = computeReachable(u);
+      const rawPos = [{ r: u.r, c: u.c, path: [] }];
+      for (const [k, info] of reach.entries()) {
+        const [r, c] = k.split(',').map(Number);
+        rawPos.push({ r, c, path: info.path });
+      }
+      rawPos.forEach(p => { p.posScore = scoreAiTilePosition(u, p.r, p.c, foes, allies, altarUrgency); });
+      rawPos.sort((a, b) => b.posScore - a.posScore);
+      const candPositions = rawPos.slice(0, 12);
+
+      const origR = u.r, origC = u.c;
+      const modesToTry = [];
+      if (getAvailableCombo(u)) modesToTry.push('combo');
+      const ultSk = u.ultId ? DATA_SKILLS[u.ultId] : null;
+      const reqPct = (ultSk && ultSk.hpBelowPct && u.equip?.weapon === 'ex_lu') ? 0.50 : ultSk?.hpBelowPct;
+      if (ultSk && u.silenceTurns <= 0 && u.doubtTurns <= 0 && u.confusedTurns <= 0 && u.qi >= getSkillQiCost(u, ultSk.qiCost) && (!reqPct || (u.hp / u.maxHp) < reqPct) && (!ultSk.goldCost || getTeamGold(u.team) >= ultSk.goldCost)) {
+        modesToTry.push('ult');
+      }
+      const actSk = u.skillId ? DATA_SKILLS[u.skillId] : null;
+      if (actSk && u.silenceTurns <= 0 && u.doubtTurns <= 0 && u.confusedTurns <= 0 && u.qi >= getSkillQiCost(u, actSk.qiCost) && (!actSk.goldCost || getTeamGold(u.team) >= actSk.goldCost)) {
+        modesToTry.push('skill');
+      }
+      if (u.basicId) modesToTry.push('basic');
+
+      for (const pos of candPositions) {
+        u.r = pos.r; u.c = pos.c;
+        const waitScore = pos.posScore + (pos.path.length === 0 ? 18 : 8) + (u.qi < 100 ? (100 - u.qi) * 0.16 : 0);
+        if (!bestPlan || waitScore > bestPlan.score) {
+          bestPlan = { unit: u, path: pos.path, mode: 'wait', tr: pos.r, tc: pos.c, score: waitScore };
+        }
+        for (const m of modesToTry) {
+          const tSet = computeTargetable(u, m);
+          for (const tk of tSet) {
+            const [tr, tc] = tk.split(',').map(Number);
+            const sc = evaluateAiSingleAction(u, pos.r, pos.c, m, tr, tc, allies, foes, altarUrgency, pos.posScore);
+            if (!bestPlan || sc > bestPlan.score) {
+              bestPlan = { unit: u, path: pos.path, mode: m, tr, tc, score: sc };
+            }
+          }
+        }
+      }
+      u.r = origR; u.c = origC;
+    }
+
+    if (!bestPlan) {
+      const fb = readyUnits[0];
+      selectedUnitId = fb.id;
+      doWait();
+      return;
+    }
+
+    const u = bestPlan.unit;
+    focusCameraOn(u.r, u.c);
+    await sleep(200);
+    if (bestPlan.path && bestPlan.path.length > 0) {
+      await moveUnitSmooth(u, bestPlan.path, false);
+    }
+    if (bestPlan.mode === 'wait') {
+      selectedUnitId = u.id;
+      doWait();
+    } else {
+      if (bestPlan.mode === 'combo') activeComboDef = getAvailableCombo(u);
+      await executePlayerAction(u, bestPlan.mode, bestPlan.tr, bestPlan.tc);
+    }
+  } catch (err) {
+    console.error('AI PvP turn error:', err);
+    const fb = getTeamActionableUnits('enemy')[0];
+    if (fb) { selectedUnitId = fb.id; doWait(); }
+    else await advancePvpTurnAfterAction(null);
+  } finally {
+    aiPvpThinking = false;
+  }
 }
 
 function getEffectiveTurnLimit(st = activeStage) {
@@ -9558,9 +9971,9 @@ function computeTargetable(unit, mode) {
 function setState(st) {
   gameState = st;
   const b = document.getElementById('stateBadge');
-  if (isOnlinePvp() && st === STATE.PLAYER_TURN) {
-    const mine = (pvpState.activeTeam === onlinePvp.myTeam);
-    b.textContent = mine ? '輪到你' : '對手中';
+  if ((isOnlinePvp() || isAiPvpBattle()) && st === STATE.PLAYER_TURN) {
+    const mine = isMyOnlineTurn();
+    b.textContent = mine ? '輪到你' : (isAiPvpBattle() ? '心魔中' : '對手中');
     b.className = 'pill ' + (mine ? 'player' : 'enemy');
   } else {
     b.textContent = st === STATE.PLAYER_TURN ? '我方' : (st === STATE.ENEMY_TURN ? '敵方' : '演出');
@@ -10226,6 +10639,8 @@ async function executePlayerAction(unit, mode, tr, tc) {
             onlinePvp.roomRef.child(`counterRes/${reqId}`).set({ choice: pvpCounterChoice }).catch(() => {});
           }
         }
+      } else if (isAiPvpBattle() && enemy.team === 'enemy') {
+        pvpCounterChoice = chooseAiPvpCounter(enemy, unit);
       } else {
         pvpCounterChoice = await promptPlayerCounter(unit, enemy, false);
       }
@@ -12347,6 +12762,14 @@ function checkVictoryOrDefeat() {
     else if (pvpState.scores.player >= 3) { winner = 'player'; reason = `率先佔領杏壇達 ${pvpState.scores.player} 分！`; }
     else if (pvpState.scores.enemy >= 3) { winner = 'enemy'; reason = `率先佔領杏壇達 ${pvpState.scores.enemy} 分！`; }
     if (winner) {
+      if (isAiPvpBattle() && activeStage.isTowerFloor) {
+        if (winner === 'player') {
+          handleVictory();
+        } else {
+          triggerBattleDefeat('心魔鏡像獲勝', `${reason}<br>最終杏壇積分：<strong>我方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 心魔</strong>（共 ${turnNumber} 大回合）<br>可調整營地出戰前 5 人陣容後再戰！`);
+        }
+        return true;
+      }
       setState(STATE.GAME_OVER);
       clearOnlineSession();
       const awayBtn = document.getElementById('onlineAwayEndBtn');
@@ -12799,13 +13222,18 @@ function renderBattleTop() {
         pEl.className = 'goal-pill';
         pEl.textContent = mine
           ? `⚔ 輪到你！(剩${myReadyCnt}員)｜分 我${mySc}:敵${foeSc}`
-          : `⏳ 對手行動中…｜分 我${mySc}:敵${foeSc}`;
+          : (isAiPvpBattle() ? `🤖 心魔行動中…｜分 我${mySc}:敵${foeSc}` : `⏳ 對手行動中…｜分 我${mySc}:敵${foeSc}`);
       }
       if (sEl) {
-        sEl.className = 'goal-pill secondary' + (!onlinePvp.opponentOnline ? ' warn' : '');
-        sEl.textContent = onlinePvp.opponentOnline
-          ? `🟢房${onlinePvp.roomCode || '----'}｜壇${myA}:${foeA}`
-          : `🟡對手暫離｜房${onlinePvp.roomCode || '----'}`;
+        if (isAiPvpBattle()) {
+          sEl.className = 'goal-pill secondary';
+          sEl.textContent = `🗼15F鏡像｜壇${myA}:${foeA}`;
+        } else {
+          sEl.className = 'goal-pill secondary' + (!onlinePvp.opponentOnline ? ' warn' : '');
+          sEl.textContent = onlinePvp.opponentOnline
+            ? `🟢房${onlinePvp.roomCode || '----'}｜壇${myA}:${foeA}`
+            : `🟡對手暫離｜房${onlinePvp.roomCode || '----'}`;
+        }
       }
     } else {
       gStrip.classList.remove('pvp-my-turn', 'pvp-foe-turn');
@@ -14265,6 +14693,45 @@ function startTowerFloor(floorNum) {
     showInkDialog({ seal: '鎖', sealTone: 'warn', title: '尚未解鎖此層', bodyHtml: `請先突破<strong>第 ${maxC + 1} 層</strong>後再往上挑戰。`, actions: [{ label: '知道了', cls: 'primary' }] });
     return;
   }
+  if (floorNum === 15) {
+    cleanupOnlinePvpListeners(false);
+    const picks = [...saveData.deployedIds.filter(id => DATA_UNITS[id])].slice(0, 5);
+    for (const id of Object.keys(saveData.roster)) {
+      if (picks.length >= 5) break;
+      if (!picks.includes(id) && DATA_UNITS[id]) picks.push(id);
+    }
+    for (const id of ALL_PLAYER_IDS) {
+      if (picks.length >= 5) break;
+      if (!picks.includes(id)) picks.push(id);
+    }
+    pvpState.p1Picks = [...picks];
+    pvpState.p2Picks = [...picks];
+    const stage15 = {
+      id: 'tower_f15',
+      isTowerFloor: true,
+      isPvp: true,
+      isAiPvp: true,
+      floor: 15,
+      realm: fl.realm,
+      milestone: true,
+      affixes: [],
+      dutyUnits: [],
+      cityLabel: '天道15F・鏡像演武',
+      region: '知命境・5v5 宗師鏡像演武',
+      name: '孔門心魔鏡像戰（公平滿配 5v5）',
+      enemyScale: 1.0,
+      startHex: 'qian',
+      victoryType: 'pvp',
+      rewardGold: 600 + 15 * 90,
+      rewardExp: 180 + 15 * 25,
+      obstacles: [[2, 2], [2, 6], [6, 2], [6, 6]],
+      modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
+      playerSlots: [[7, 2], [7, 3], [7, 4], [7, 5], [7, 6]],
+      enemySpawns: []
+    };
+    launchPvpStage(stage15);
+    return;
+  }
   launchStage(buildTowerStageObj(fl));
 }
 
@@ -14388,23 +14855,28 @@ function renderTowerScene() {
       + (cleared ? ' cleared' : '')
       + ((fl.milestone || fl.isBossTier) ? ' boss-floor' : '')
       + (!unlocked ? ' locked' : '');
+    const isMirror15 = (fl.floor === 15);
     card.innerHTML = `
       <div class="row-between">
         <div>
           <span class="pill ${(fl.milestone || fl.isBossTier || isFrontier) ? 'gold' : 'player'}" style="font-size:0.66rem;">
-            ${fl.isEndless ? '無盡 ' : ''}第 ${fl.floor} 層${(fl.milestone || fl.isBossTier) ? '・王座' : (isFrontier ? '・極限' : '')}
+            ${fl.isEndless ? '無盡 ' : ''}第 ${fl.floor} 層${isMirror15 ? '・宗師演武' : ((fl.milestone || fl.isBossTier) ? '・王座' : (isFrontier ? '・極限' : ''))}
           </span>
           <strong style="font-family:var(--font-serif); font-size:0.92rem; color:#fff; margin-left:4px;">${fl.name}</strong>
         </div>
-        <span style="font-size:0.7rem; color:#e86b64; font-weight:800;">${Math.round(fl.scale * 100)}%｜${hexObj.name}</span>
+        <span style="font-size:0.7rem; color:${isMirror15 ? '#8ec9c2' : '#e86b64'}; font-weight:800;">${isMirror15 ? '公平滿配 5v5' : `${Math.round(fl.scale * 100)}%｜${hexObj.name}`}</span>
       </div>
-      <div class="affix-chip-list">${affixHtml}</div>
-      <div class="duty-row">
-        <span>✨ 值日生(+25%全屬/滿氣)：</span>${dutyHtml}
-      </div>
+      ${isMirror15
+        ? `<div class="affix-chip-list">
+             <div class="affix-chip"><strong>【演武鏡像規則】</strong>套用完整【杏壇演武】真人對打規則（交替單隻行動＋中央杏壇搶 3 分 / 全滅勝）。</div>
+             <div class="affix-chip"><strong>【完全複製・公平滿配】</strong>雙方皆以你營地出戰前 5 人組成 Lv.15＋專武＋本命雙玉簡，迎戰宗師級心魔大腦！</div>
+           </div>`
+        : `<div class="affix-chip-list">${affixHtml}</div>
+           <div class="duty-row"><span>✨ 值日生(+25%全屬/滿氣)：</span>${dutyHtml}</div>`
+      }
       ${msNote ? `<div style="font-size:0.72rem; color:#ecd29b; font-weight:800;">${msNote}${cleared ? '（已領取）' : ''}</div>` : ''}
       <div class="row-between" style="margin-top:2px;">
-        <span style="font-size:0.7rem; color:#9a9284;">敵軍 ${fl.enemies.length} 員${reinfCnt ? `＋伏兵${reinfCnt}(${reinfWaveCnt}波)` : ''}｜獎勵 ${600 + fl.floor * 90}兩 / ${180 + fl.floor * 25} EXP</span>
+        <span style="font-size:0.7rem; color:#9a9284;">${isMirror15 ? '5v5 鏡像對決（無伏兵）' : `敵軍 ${fl.enemies.length} 員${reinfCnt ? `＋伏兵${reinfCnt}(${reinfWaveCnt}波)` : ''}`}｜獎勵 ${600 + fl.floor * 90}兩 / ${180 + fl.floor * 25} EXP</span>
         <button class="btn sm ${unlocked ? 'primary' : ''}" ${unlocked ? '' : 'disabled'} onclick="startTowerFloor(${fl.floor})">
           ${cleared ? '⚔ 再次挑戰' : (unlocked ? '⚔ 立即登塔' : '🔒 未解鎖')}
         </button>
