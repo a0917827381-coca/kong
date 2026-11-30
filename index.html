@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v1.32 — 暗黑水墨・雙向太極與杏壇演武5v5真人對戰版</title>
+<title>《論語戰棋》v1.33 — 暗黑水墨・跨機4碼房號連線演武版</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
   :root {
     --bg: #0c0d0e;
@@ -2439,6 +2441,49 @@
   .hud-ap-circle.enemy-ap {
     background: rgba(92, 22, 24, 0.94); border-color: #f09c97; color: #ffe4e2;
   }
+  .pvp-mode-bar {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    background: #0d0e10; padding: 4px; border-radius: 6px; border: 1px solid #4a4031;
+  }
+  .pvp-mode-btn {
+    background: transparent; border: 1.5px solid transparent; color: var(--muted);
+    border-radius: 5px; padding: 7px 6px; font-family: var(--font-serif);
+    font-size: 0.8rem; font-weight: 900; cursor: pointer;
+  }
+  .pvp-mode-btn.active {
+    background: linear-gradient(180deg, #5c4321 0%, #3b2912 100%);
+    border-color: var(--gold); color: var(--gold-bright);
+  }
+  .pvp-online-box {
+    background: #101214; border: 1.5px solid #4d4334; border-radius: 7px;
+    padding: 9px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .pvp-room-code-big {
+    font-family: monospace; font-size: 1.85rem; font-weight: 900; letter-spacing: 8px;
+    color: var(--gold-bright); text-align: center; padding: 8px 0;
+    background: #1a1610; border: 1.5px dashed var(--gold); border-radius: 6px;
+    user-select: text; -webkit-user-select: text;
+  }
+  .pvp-room-input {
+    flex: 1; background: #0a0b0c; color: var(--gold-bright);
+    border: 1.5px solid #6e5938; border-radius: 6px; padding: 7px 10px;
+    font-family: monospace; font-size: 1.05rem; font-weight: 900;
+    letter-spacing: 4px; text-align: center; min-height: 38px;
+  }
+  .online-wait-toast {
+    position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
+    z-index: 98; pointer-events: auto;
+    background: rgba(14, 15, 17, 0.94); border: 2px solid var(--gold);
+    border-radius: 8px; padding: 14px 20px; text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.88);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    max-width: 88%;
+  }
+  .online-wait-toast-title {
+    font-family: var(--font-serif); font-size: 1rem; font-weight: 900;
+    color: var(--gold-bright); letter-spacing: 2px;
+  }
+  .online-wait-toast-sub { font-size: 0.76rem; color: #cfc7b8; line-height: 1.45; }
   .pvp-side-tabs {
     display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
     background: var(--panel-dark); padding: 4px; border-radius: 6px; border: 1px solid #3a352c;
@@ -3028,28 +3073,51 @@
   </div>
 </div>
 
-<!-- 彈窗 0.5：杏壇演武・5v5 同機真人公平對戰選角 -->
-<div class="modal-backdrop center" id="pvpSetupModal" onclick="if(event.target===this) closeModal('pvpSetupModal')">
+<!-- 彈窗 0.5：杏壇演武・5v5 公平對戰（同機雙人 / 跨機 4 碼房號連線） -->
+<div class="modal-backdrop center" id="pvpSetupModal" onclick="if(event.target===this) closePvpSetupModal()">
   <div class="modal-sheet briefing-modal-sheet">
     <div class="row-between">
       <div>
-        <div style="font-size:0.7rem; color:#8ec9c2; font-weight:800;">同機雙人・公平競技（全角 Lv.15＋專武＋本命雙玉簡）</div>
-        <h3 style="margin:2px 0 0;">⚔ 杏壇演武・5v5 各自點將</h3>
+        <div style="font-size:0.7rem; color:#8ec9c2; font-weight:800;">5v5 公平競技（全角 Lv.15＋專武＋本命雙玉簡）</div>
+        <h3 style="margin:2px 0 0;">⚔ 杏壇演武・真人對戰</h3>
       </div>
-      <button class="icon-btn" style="min-height:28px; padding:2px 8px;" onclick="closeModal('pvpSetupModal')">✕</button>
+      <button class="icon-btn" style="min-height:28px; padding:2px 8px;" onclick="closePvpSetupModal()">✕</button>
     </div>
-    <div style="font-size:0.72rem; color:#cfc7b8; line-height:1.45; background:#111214; border:1px solid #3f382d; border-radius:6px; padding:6px 8px;">
-      • <strong>交替單隻行動</strong>：開局手動卜陰陽決定先手（純粹互補制，無後手減傷）；每動完 1 隻換對手。<br>
-      • <strong>雙重勝利</strong>：全滅對手，或大回合結束時佔領中央<strong>【杏壇十字 5 格】</strong>（人數較多者 +1 分，先滿 <strong>3 分</strong>勝）。
+    <div class="pvp-mode-bar">
+      <button class="pvp-mode-btn active" id="pvpModeLocalBtn" onclick="switchPvpLobbyMode('local')">📱 同機雙人</button>
+      <button class="pvp-mode-btn" id="pvpModeOnlineBtn" onclick="switchPvpLobbyMode('online')">🌐 跨機連線(4碼房號)</button>
     </div>
-    <div class="pvp-side-tabs">
+    <div id="pvpLocalSideTabs" class="pvp-side-tabs">
       <button class="pvp-side-btn active p1" id="pvpTabP1" onclick="switchPvpPickSide('player')">🔵 甲方・南軍 (5/5)</button>
       <button class="pvp-side-btn p2" id="pvpTabP2" onclick="switchPvpPickSide('enemy')">🔴 乙方・北軍 (5/5)</button>
     </div>
+    <div id="pvpOnlinePickHead" style="display:none; font-size:0.74rem; color:#ecd29b; font-weight:800; justify-content:space-between; align-items:center;">
+      <span id="pvpOnlinePickCount">請挑選你的出戰 5 人 (5/5)</span>
+      <button class="btn sm" onclick="randomizePvpSide()">🎲 隨機5人</button>
+    </div>
     <div class="pvp-pick-grid" id="pvpPickGrid"></div>
-    <div class="row-between" style="gap:6px;">
+    <div id="pvpLocalActions" class="row-between" style="gap:6px;">
       <button class="btn sm" onclick="randomizePvpSide()">🎲 隨機本方5人</button>
       <button class="btn primary" id="btnStartPvpMatch" style="flex:1;" onclick="startPvpMatch()">⚔ 開局卜陰陽・開始演武</button>
+    </div>
+    <div id="pvpOnlinePanel" class="pvp-online-box" style="display:none;">
+      <div id="pvpOnlineIdleView" style="display:flex; flex-direction:column; gap:7px;">
+        <button class="btn primary" id="btnCreateOnlineRoom" style="width:100%;" onclick="createOnlinePvpRoom()">🏠 建立 4 碼房間（當甲方・南軍）</button>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input class="pvp-room-input" id="pvpJoinCodeInput" type="tel" maxlength="4" placeholder="4碼房號" inputmode="numeric">
+          <button class="btn gold" id="btnJoinOnlineRoom" onclick="joinOnlinePvpRoom()">🚪 加入房間（乙方）</button>
+        </div>
+        <div id="pvpOnlineStatusMsg" style="font-size:0.72rem; color:#9a9284; text-align:center;">選滿 5 名武將後，即可建立房間或輸入好友的 4 碼房號開戰！</div>
+      </div>
+      <div id="pvpOnlineWaitingView" style="display:none; flex-direction:column; gap:7px; text-align:center;">
+        <div style="font-size:0.76rem; color:#8ec9c2; font-weight:800;">房間已建立！請將 4 碼房號告訴對手：</div>
+        <div class="pvp-room-code-big" id="pvpHostedCodeDisplay">----</div>
+        <div style="font-size:0.74rem; color:#ecd29b;">⏳ 等待乙方(北軍)輸入房號加入中…</div>
+        <div class="row-between" style="gap:6px;">
+          <button class="btn sm gold" style="flex:1;" onclick="copyOnlineRoomCode()">📋 複製房號</button>
+          <button class="btn sm danger" style="flex:1;" onclick="cancelOnlinePvpRoom()">✕ 取消房間</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -6426,7 +6494,367 @@ let pvpState = {
   pickingSide: 'player'
 };
 
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDdCwbSSzf7-Skbcjnlx33DjPDA_chXuLc",
+  authDomain: "lunyu-tactics.firebaseapp.com",
+  databaseURL: "https://lunyu-tactics-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "lunyu-tactics",
+  storageBucket: "lunyu-tactics.firebasestorage.app",
+  messagingSenderId: "1016643348394",
+  appId: "1:1016643348394:web:6980c28c66d455e3d42dd3",
+  measurementId: "G-NNE21MVLLY"
+};
+let firebaseDbInstance = null;
+function getFirebaseDb() {
+  if (firebaseDbInstance) return firebaseDbInstance;
+  if (typeof firebase === 'undefined' || !firebase.initializeApp) return null;
+  try {
+    if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(FIREBASE_CONFIG);
+    firebaseDbInstance = firebase.database();
+    return firebaseDbInstance;
+  } catch (err) {
+    console.error('Firebase init failed:', err);
+    return null;
+  }
+}
+
+let onlineCombatRng = null;
+function combatRandom() {
+  return onlineCombatRng ? onlineCombatRng() : Math.random();
+}
+
+let pvpLobbyMode = 'local'; // 'local' | 'online'
+let onlinePvp = {
+  enabled: false,
+  roomCode: null,
+  myTeam: null, // 'player' (Host) | 'enemy' (Guest)
+  isReplaying: false,
+  activeRemoteEvent: null,
+  roomRef: null,
+  eventsRef: null,
+  eventsHandler: null,
+  waitingRef: null,
+  waitingHandler: null,
+  divRef: null,
+  divHandler: null,
+  eventQueue: [],
+  queueBusy: false,
+  seenEventKeys: new Set()
+};
+
 function isPvpBattle() { return Boolean(activeStage && activeStage.isPvp); }
+function isOnlinePvp() { return Boolean(isPvpBattle() && onlinePvp.enabled); }
+function isMyOnlineTurn() {
+  if (!isOnlinePvp()) return true;
+  if (onlinePvp.isReplaying) return true;
+  return pvpState.activeTeam === onlinePvp.myTeam;
+}
+
+function showOnlineWaitToast(title, sub) {
+  const sLayer = document.getElementById('screenVfxLayer');
+  if (!sLayer) return;
+  hideOnlineWaitToast();
+  const el = document.createElement('div');
+  el.className = 'online-wait-toast';
+  el.id = 'onlineWaitToast';
+  el.innerHTML = `<div class="online-wait-toast-title">${title}</div><div class="online-wait-toast-sub">${sub}</div>`;
+  sLayer.appendChild(el);
+}
+function hideOnlineWaitToast() {
+  const el = document.getElementById('onlineWaitToast');
+  if (el) el.remove();
+}
+
+function cleanupOnlinePvpListeners(removeRoomIfHost = false) {
+  hideOnlineWaitToast();
+  if (onlinePvp.waitingRef && onlinePvp.waitingHandler) {
+    onlinePvp.waitingRef.off('value', onlinePvp.waitingHandler);
+  }
+  if (onlinePvp.eventsRef && onlinePvp.eventsHandler) {
+    onlinePvp.eventsRef.off('child_added', onlinePvp.eventsHandler);
+  }
+  if (onlinePvp.divRef && onlinePvp.divHandler) {
+    onlinePvp.divRef.off('value', onlinePvp.divHandler);
+  }
+  if (removeRoomIfHost && onlinePvp.roomRef && onlinePvp.myTeam === 'player') {
+    onlinePvp.roomRef.remove().catch(() => {});
+  }
+  onlinePvp.enabled = false;
+  onlinePvp.roomCode = null;
+  onlinePvp.myTeam = null;
+  onlinePvp.isReplaying = false;
+  onlinePvp.activeRemoteEvent = null;
+  onlinePvp.roomRef = null;
+  onlinePvp.eventsRef = null;
+  onlinePvp.eventsHandler = null;
+  onlinePvp.waitingRef = null;
+  onlinePvp.waitingHandler = null;
+  onlinePvp.divRef = null;
+  onlinePvp.divHandler = null;
+  onlinePvp.eventQueue = [];
+  onlinePvp.queueBusy = false;
+  onlinePvp.seenEventKeys.clear();
+  onlineCombatRng = null;
+}
+
+function closePvpSetupModal() {
+  if (onlinePvp.waitingRef) cancelOnlinePvpRoom();
+  closeModal('pvpSetupModal');
+}
+
+function switchPvpLobbyMode(mode) {
+  if (onlinePvp.waitingRef) cancelOnlinePvpRoom();
+  pvpLobbyMode = mode;
+  if (mode === 'online') pvpState.pickingSide = 'player';
+  renderPvpSetupModal();
+}
+
+function copyOnlineRoomCode() {
+  if (!onlinePvp.roomCode) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(onlinePvp.roomCode).catch(() => {});
+  }
+  showInkDialog({ seal: '房', sealTone: 'info', title: `已複製房號：${onlinePvp.roomCode}`, bodyHtml: '快將這組 4 碼房號傳給對手，對手在「跨機連線」輸入即可開戰！', actions: [{ label: '好的', cls: 'primary' }] });
+}
+
+function cancelOnlinePvpRoom() {
+  cleanupOnlinePvpListeners(true);
+  const idleV = document.getElementById('pvpOnlineIdleView');
+  const waitV = document.getElementById('pvpOnlineWaitingView');
+  if (idleV) idleV.style.display = 'flex';
+  if (waitV) waitV.style.display = 'none';
+  const msg = document.getElementById('pvpOnlineStatusMsg');
+  if (msg) msg.textContent = '已取消房間。';
+}
+
+async function createOnlinePvpRoom() {
+  if (pvpState.p1Picks.length !== 5) {
+    const msg = document.getElementById('pvpOnlineStatusMsg');
+    if (msg) msg.textContent = '⚠ 請先選滿 5 名出戰武將！';
+    return;
+  }
+  const db = getFirebaseDb();
+  if (!db) {
+    showInkDialog({ seal: '網', sealTone: 'warn', title: '無法連線至 Firebase', bodyHtml: '請確認裝置已連上網際網路，並重新整理頁面後再試。', actions: [{ label: '知道了', cls: 'primary' }] });
+    return;
+  }
+  const msg = document.getElementById('pvpOnlineStatusMsg');
+  if (msg) msg.textContent = '連線建立房間中…';
+  try {
+    let code = null;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const candidate = String(1000 + Math.floor(Math.random() * 9000));
+      const snap = await db.ref(`rooms/${candidate}`).once('value');
+      const val = snap.val();
+      if (!val || (Date.now() - (val.createdAt || 0) > 2 * 3600 * 1000)) {
+        code = candidate;
+        break;
+      }
+    }
+    if (!code) throw new Error('暫無可用房號，請重試');
+    const rRef = db.ref(`rooms/${code}`);
+    await rRef.set({
+      status: 'waiting',
+      createdAt: Date.now(),
+      hostPicks: [...pvpState.p1Picks],
+      guestPicks: null,
+      divination: null
+    });
+    onlinePvp.enabled = true;
+    onlinePvp.roomCode = code;
+    onlinePvp.myTeam = 'player';
+    onlinePvp.roomRef = rRef;
+    onlinePvp.waitingRef = rRef;
+    document.getElementById('pvpHostedCodeDisplay').textContent = code;
+    document.getElementById('pvpOnlineIdleView').style.display = 'none';
+    document.getElementById('pvpOnlineWaitingView').style.display = 'flex';
+    AudioManager.play('guqin');
+
+    onlinePvp.waitingHandler = rRef.on('value', snap => {
+      const val = snap.val();
+      if (!val) return;
+      if (val.status === 'ready' && Array.isArray(val.guestPicks) && val.guestPicks.length === 5) {
+        rRef.off('value', onlinePvp.waitingHandler);
+        onlinePvp.waitingRef = null;
+        onlinePvp.waitingHandler = null;
+        pvpState.p2Picks = [...val.guestPicks];
+        closeModal('pvpSetupModal');
+        launchOnlinePvpBattle();
+      }
+    });
+  } catch (err) {
+    cleanupOnlinePvpListeners(false);
+    if (msg) msg.textContent = `建立失敗：${err.message || err}`;
+  }
+}
+
+async function joinOnlinePvpRoom() {
+  if (pvpState.p1Picks.length !== 5) {
+    const msg = document.getElementById('pvpOnlineStatusMsg');
+    if (msg) msg.textContent = '⚠ 請先選滿你的 5 名出戰武將！';
+    return;
+  }
+  const input = document.getElementById('pvpJoinCodeInput');
+  const code = (input ? input.value : '').trim();
+  if (!/^\d{4}$/.test(code)) {
+    const msg = document.getElementById('pvpOnlineStatusMsg');
+    if (msg) msg.textContent = '⚠ 請輸入正確的 4 位數字房號！';
+    return;
+  }
+  const db = getFirebaseDb();
+  if (!db) {
+    showInkDialog({ seal: '網', sealTone: 'warn', title: '無法連線至 Firebase', bodyHtml: '請確認裝置已連上網際網路。', actions: [{ label: '知道了', cls: 'primary' }] });
+    return;
+  }
+  const msg = document.getElementById('pvpOnlineStatusMsg');
+  if (msg) msg.textContent = `正在加入房間 ${code}…`;
+  try {
+    const rRef = db.ref(`rooms/${code}`);
+    const snap = await rRef.once('value');
+    const val = snap.val();
+    if (!val) {
+      if (msg) msg.textContent = `✕ 找不到房號 ${code}，請確認房主是否已建立房間。`;
+      return;
+    }
+    if (val.status !== 'waiting') {
+      if (msg) msg.textContent = `✕ 房間 ${code} 已開戰或已滿員。`;
+      return;
+    }
+    const myGuestPicks = [...pvpState.p1Picks];
+    await rRef.update({ guestPicks: myGuestPicks, status: 'ready' });
+    onlinePvp.enabled = true;
+    onlinePvp.roomCode = code;
+    onlinePvp.myTeam = 'enemy';
+    onlinePvp.roomRef = rRef;
+    pvpState.p1Picks = [...val.hostPicks];
+    pvpState.p2Picks = myGuestPicks;
+    AudioManager.play('taiji');
+    closeModal('pvpSetupModal');
+    launchOnlinePvpBattle();
+  } catch (err) {
+    cleanupOnlinePvpListeners(false);
+    if (msg) msg.textContent = `加入失敗：${err.message || err}`;
+  }
+}
+
+function launchOnlinePvpBattle() {
+  const pvpStage = {
+    id: 'pvp_xingtan_online',
+    isPvp: true,
+    cityLabel: `連線房 ${onlinePvp.roomCode}`,
+    region: '跨機連線・5v5 公平演武',
+    name: `杏壇演武（房號 ${onlinePvp.roomCode}）`,
+    enemyScale: 1.0,
+    startHex: 'qian',
+    victoryType: 'pvp',
+    obstacles: [[2, 2], [2, 6], [6, 2], [6, 6]],
+    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
+    playerSlots: [[7, 2], [7, 3], [7, 4], [7, 5], [7, 6]],
+    enemySpawns: []
+  };
+  onlinePvp.seenEventKeys.clear();
+  onlinePvp.eventQueue = [];
+  onlinePvp.queueBusy = false;
+  const evRef = onlinePvp.roomRef.child('events');
+  onlinePvp.eventsRef = evRef;
+  onlinePvp.eventsHandler = evRef.on('child_added', snap => {
+    const k = snap.key, ev = snap.val();
+    if (!ev || onlinePvp.seenEventKeys.has(k)) return;
+    onlinePvp.seenEventKeys.add(k);
+    if (ev.sender === onlinePvp.myTeam) return;
+    onlinePvp.eventQueue.push(ev);
+    processOnlineEventQueue();
+  });
+  launchPvpStage(pvpStage);
+}
+
+function sendOnlinePvpEvent(evObj) {
+  if (!isOnlinePvp() || !onlinePvp.eventsRef || onlinePvp.isReplaying) return;
+  const payload = Object.assign({ sender: onlinePvp.myTeam, ts: Date.now() }, evObj);
+  onlinePvp.eventsRef.push(payload).catch(err => console.error('sendOnlinePvpEvent error:', err));
+}
+
+function waitForRemoteCounterChoice(reqId, enemyName) {
+  return new Promise(resolve => {
+    showOnlineWaitToast('⏳ 等待對手選擇反擊', `已向【${enemyName}】發起攻擊，靜候對手決定反擊招式…`);
+    const resRef = onlinePvp.roomRef.child(`counterRes/${reqId}`);
+    let settled = false;
+    const handler = resRef.on('value', snap => {
+      const val = snap.val();
+      if (!settled && val && val.choice) {
+        settled = true;
+        resRef.off('value', handler);
+        hideOnlineWaitToast();
+        resolve(val.choice);
+      }
+    });
+  });
+}
+
+async function processOnlineEventQueue() {
+  if (onlinePvp.queueBusy || !isOnlinePvp()) return;
+  onlinePvp.queueBusy = true;
+  try {
+    while (onlinePvp.eventQueue.length > 0 && isOnlinePvp() && gameState !== STATE.GAME_OVER) {
+      while (actionLockBusy || gameState === STATE.ANIMATION_BUSY) {
+        await sleep(80);
+      }
+      if (!isOnlinePvp() || gameState === STATE.GAME_OVER) break;
+      const ev = onlinePvp.eventQueue.shift();
+      onlinePvp.isReplaying = true;
+      onlinePvp.activeRemoteEvent = ev;
+      if (ev.rngSeed) onlineCombatRng = makeFloorRng(ev.rngSeed);
+      try {
+        if (ev.type === 'forfeit') {
+          setState(STATE.GAME_OVER);
+          AudioManager.play('taiji');
+          document.getElementById('endTitle').textContent = onlinePvp.myTeam === 'player' ? '🔵 甲方(你)不戰而勝！' : '🔴 乙方(你)不戰而勝！';
+          document.getElementById('endSubtitle').innerHTML = `對手【${getPvpTeamLabel(ev.sender)}】已撤退認輸！`;
+          document.getElementById('btnEndNextTower').style.display = 'none';
+          document.getElementById('btnEndRetry').style.display = 'none';
+          document.getElementById('endOverlay').classList.add('show');
+          break;
+        } else if (ev.type === 'hex_flip') {
+          await executeWeibianSanzhuo(ev.hexIdx);
+        } else if (ev.type === 'post_move') {
+          const u = getUnitById(ev.unitId);
+          if (u && Array.isArray(ev.movePath) && ev.movePath.length > 0) {
+            await moveUnitSmooth(u, ev.movePath, true);
+          }
+        } else if (ev.type === 'wait') {
+          const u = getUnitById(ev.unitId);
+          if (u) {
+            if (Array.isArray(ev.movePath) && ev.movePath.length > 0) {
+              await moveUnitSmooth(u, ev.movePath, true);
+            }
+            selectedUnitId = u.id;
+            doWait();
+          }
+        } else if (ev.type === 'action') {
+          const u = getUnitById(ev.unitId);
+          if (u) {
+            if (Array.isArray(ev.movePath) && ev.movePath.length > 0) {
+              await moveUnitSmooth(u, ev.movePath, true);
+            }
+            if (ev.mode === 'combo') {
+              activeComboDef = getAvailableCombo(u);
+            }
+            await executePlayerAction(u, ev.mode, ev.tr, ev.tc);
+          }
+        }
+      } catch (err) {
+        console.error('Online replay error:', err);
+      } finally {
+        onlineCombatRng = null;
+        onlinePvp.activeRemoteEvent = null;
+        onlinePvp.isReplaying = false;
+      }
+      await sleep(80);
+    }
+  } finally {
+    onlinePvp.queueBusy = false;
+  }
+}
 function getActiveControlTeam() { return isPvpBattle() ? pvpState.activeTeam : 'player'; }
 function getAllyTeam(u) { return u ? u.team : 'player'; }
 function getFoeTeam(u) { return (u && u.team === 'enemy') ? 'player' : 'enemy'; }
@@ -6520,8 +6948,25 @@ function randomizePvpSide() {
   renderPvpSetupModal();
 }
 function renderPvpSetupModal() {
+  const isOnline = (pvpLobbyMode === 'online');
+  const mLoc = document.getElementById('pvpModeLocalBtn');
+  const mOnl = document.getElementById('pvpModeOnlineBtn');
+  if (mLoc) mLoc.classList.toggle('active', !isOnline);
+  if (mOnl) mOnl.classList.toggle('active', isOnline);
+  const locTabs = document.getElementById('pvpLocalSideTabs');
+  const locActs = document.getElementById('pvpLocalActions');
+  const onlHead = document.getElementById('pvpOnlinePickHead');
+  const onlPanel = document.getElementById('pvpOnlinePanel');
+  if (locTabs) locTabs.style.display = isOnline ? 'none' : 'grid';
+  if (locActs) locActs.style.display = isOnline ? 'none' : 'flex';
+  if (onlHead) onlHead.style.display = isOnline ? 'flex' : 'none';
+  if (onlPanel) onlPanel.style.display = isOnline ? 'flex' : 'none';
+  if (isOnline) pvpState.pickingSide = 'player';
+
   const side = pvpState.pickingSide;
   const arr = side === 'player' ? pvpState.p1Picks : pvpState.p2Picks;
+  const onlCnt = document.getElementById('pvpOnlinePickCount');
+  if (onlCnt) onlCnt.textContent = `請挑選你的出戰 5 人 (${pvpState.p1Picks.length}/5)`;
   const t1 = document.getElementById('pvpTabP1');
   const t2 = document.getElementById('pvpTabP2');
   if (t1) {
@@ -6561,6 +7006,7 @@ function renderPvpSetupModal() {
 }
 function startPvpMatch() {
   if (pvpState.p1Picks.length !== 5 || pvpState.p2Picks.length !== 5) return;
+  cleanupOnlinePvpListeners(false);
   closeModal('pvpSetupModal');
   const pvpStage = {
     id: 'pvp_xingtan',
@@ -6635,13 +7081,38 @@ function launchPvpStage(stageObj) {
   resizeBoard();
   renderAll(); startAnimLoop();
   (async () => {
-    const divRes = await playYinYangDivination();
+    let divRes = 'yang';
+    if (isOnlinePvp()) {
+      if (onlinePvp.myTeam === 'player') {
+        divRes = await playYinYangDivination();
+        onlinePvp.roomRef.child('divination').set({ result: divRes }).catch(() => {});
+      } else {
+        showOnlineWaitToast('☯ 等待房主卜陰陽', `房號 ${onlinePvp.roomCode}｜靜候甲方(南軍)親手擲卦定先手…`);
+        divRes = await new Promise(resolve => {
+          const dRef = onlinePvp.roomRef.child('divination');
+          onlinePvp.divRef = dRef;
+          onlinePvp.divHandler = dRef.on('value', snap => {
+            const v = snap.val();
+            if (v && v.result) {
+              dRef.off('value', onlinePvp.divHandler);
+              onlinePvp.divRef = null; onlinePvp.divHandler = null;
+              hideOnlineWaitToast();
+              resolve(v.result);
+            }
+          });
+        });
+        AudioManager.play(divRes === 'yang' ? 'taiji' : 'bell');
+      }
+    } else {
+      divRes = await playYinYangDivination();
+    }
     pvpState.firstTeam = (divRes === 'yang') ? 'player' : 'enemy';
     pvpState.activeTeam = pvpState.firstTeam;
     addLog(`☯ 開局卜陰陽：卜得【${divRes === 'yang' ? '陽象' : '陰象'}】，由【${getPvpTeamLabel(pvpState.firstTeam)}】先動第 1 隻！（純粹互補制）`, 'hex');
     setState(STATE.PLAYER_TURN);
     renderAll();
-    showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・先手出擊`);
+    const myTag = isOnlinePvp() ? (pvpState.activeTeam === onlinePvp.myTeam ? '輪到你先手出擊！' : '對手先手，請稍候') : '先手出擊';
+    showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・${myTag}`);
   })();
 }
 function showPvpTurnBanner(team, subText) {
@@ -8203,7 +8674,13 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
     hitFlashUntil: 0, shakeUntil: 0
   };
 }
-function retreatToMap() { switchScene('map'); }
+function retreatToMap() {
+  if (isOnlinePvp() && gameState !== STATE.GAME_OVER) {
+    sendOnlinePvpEvent({ type: 'forfeit' });
+  }
+  cleanupOnlinePvpListeners(false);
+  switchScene('map');
+}
 
 function getEffectiveYinYang(u) { return (u.equip && (u.equip.book === 'lianshan' || u.equip.weapon === 'tai_chu_sword')) ? '陽/陰' : u.yinYang; }
 function getActiveSynergies(team = null) {
@@ -8479,8 +8956,8 @@ function setState(st) {
     b.className = 'pill ' + (st === STATE.PLAYER_TURN ? 'player' : st === STATE.ENEMY_TURN ? 'enemy' : 'busy');
   }
   const endBtn = document.getElementById('btnEndTurn');
-  endBtn.disabled = (st !== STATE.PLAYER_TURN);
-  endBtn.textContent = isPvpBattle() ? '調息換手' : '結束回合';
+  endBtn.disabled = (st !== STATE.PLAYER_TURN) || !isMyOnlineTurn();
+  endBtn.textContent = isPvpBattle() ? (isMyOnlineTurn() ? '調息換手' : '對手回合') : '結束回合';
 }
 
 function canKongHexFlip(u) {
@@ -8517,14 +8994,28 @@ function confirmPendingAction() {
   const u = getUnitById(pendingAction.unitId);
   if (!u) { pendingAction = null; renderAll(); return; }
   const { mode, r, c } = pendingAction;
+  const movePathToSend = (pendingMove && pendingMove.unitId === u.id && pendingMove.path) ? pendingMove.path : [];
   pendingAction = null;
   showCmdPopover = false;
+  if (isOnlinePvp() && !onlinePvp.isReplaying) {
+    const rngSeed = Math.floor(Math.random() * 2147483647) + 1;
+    const reqId = `c_${Date.now()}_${Math.floor(Math.random() * 9999)}`;
+    onlineCombatRng = makeFloorRng(rngSeed);
+    onlinePvp.activeRemoteEvent = { reqId, rngSeed };
+    sendOnlinePvpEvent({ type: 'action', unitId: u.id, movePath: movePathToSend, mode, tr: r, tc: c, rngSeed, reqId });
+  }
   executePlayerAction(u, mode, r, c);
 }
 
 function onTileClick(r, c) {
   if (gameState !== STATE.PLAYER_TURN) return;
   const clicked = getUnitAt(r, c), sel = getUnitById(selectedUnitId), k = keyOf(r, c);
+  if (isOnlinePvp() && !isMyOnlineTurn()) {
+    selectedUnitId = clicked ? clicked.id : null;
+    reachableTiles.clear(); targetableTiles.clear(); showCmdPopover = false; pendingAction = null;
+    renderAll();
+    return;
+  }
 
   // 階段 3：已選擇招式 -> 點擊目標（首次進入預覽確認態，再次點擊同一格正式出招）
   if (sel && ['basic','skill','ult','combo'].includes(actionMode) && targetableTiles.has(k)) {
@@ -8636,6 +9127,10 @@ function doWait() {
   if (gameState !== STATE.PLAYER_TURN) return;
   const u = getUnitById(selectedUnitId);
   if (!u || u.team !== getActiveControlTeam() || u.ap <= 0 || u.acted) return;
+  const movePathToSend = (pendingMove && pendingMove.unitId === u.id && pendingMove.path) ? pendingMove.path : [];
+  if (isOnlinePvp() && !onlinePvp.isReplaying) {
+    sendOnlinePvpEvent({ type: 'wait', unitId: u.id, movePath: movePathToSend });
+  }
   pendingMove = null; pendingAction = null; showCmdPopover = false;
   const isInPlace = !u.moved;
   const baseGain = isInPlace ? 40 : 20;
@@ -8662,7 +9157,7 @@ function doWait() {
 async function moveUnitSmooth(unit, path, isPlayer) {
   setState(STATE.ANIMATION_BUSY);
   showCmdPopover = false; pendingAction = null;
-  if (isPlayer && !unit.postMoveOnly) pendingMove = { unitId: unit.id, origR: unit.r, origC: unit.c, origFacingLeft: unit.facingLeft, prevAp: unit.ap };
+  if (isPlayer && !unit.postMoveOnly) pendingMove = { unitId: unit.id, origR: unit.r, origC: unit.c, origFacingLeft: unit.facingLeft, prevAp: unit.ap, path: path.map(p => ({ r: p.r, c: p.c })) };
   unit.animState = 'walk'; unit.animFrame = 0; reachableTiles.clear(); targetableTiles.clear();
   renderGrid(); renderFloatingUi(); renderPreviewBanner();
   let stepsWalked = 0;
@@ -8734,6 +9229,9 @@ async function moveUnitSmooth(unit, path, isPlayer) {
         unit.leiliDodgeBoost = true;
         unit.qi = Math.min(100, unit.qi + 15);
         spawnFloatText(unit.r, unit.c, '雷厲閃避+35%/+15氣', 'taiji');
+      }
+      if (isOnlinePvp() && !onlinePvp.isReplaying) {
+        sendOnlinePvpEvent({ type: 'post_move', unitId: unit.id, movePath: path.map(p => ({ r: p.r, c: p.c })) });
       }
       if (isPvpBattle()) { await advancePvpTurnAfterAction(unit); return; }
     } else {
@@ -8938,7 +9436,7 @@ async function executePlayerCounter(defender, attacker, choice) {
       const wushiBonus = (hasJade(defender, 'jade_wushi') && (attacker.hp < attacker.maxHp || countUnitDebuffs(attacker) > 0)) ? 0.25 : 0;
       const critChance = hex.critRate + (defender.bonusCrit || 0) + (sk.extraCrit || 0) + (defender.hasteBuffTurns > 0 ? 0.2 : 0) + wushiBonus;
       const forceCrit = Boolean(isJadeAwakened(defender, 'jade_budong') || (hasJade(defender, 'jade_jianyi') && attacker.hp >= attacker.maxHp * 0.95));
-      const isCrit = forceCrit || (Math.random() < critChance);
+      const isCrit = forceCrit || (combatRandom() < critChance);
       let dmg = calcDamage(stats.atk * mult * elemM, getEffectiveStats(attacker).def * (1 - pen), isCrit, attacker);
       if (hasActiveAffix('no_impose')) dmg = Math.round(dmg * 1.3);
       await playAttackVfx(defender, attacker); if (isCrit) triggerHitstop(60);
@@ -8955,12 +9453,12 @@ async function executePlayerCounter(defender, attacker, choice) {
         spawnFloatText(attacker.r, attacker.c, '聞一知十！', 'taiji');
         await applyDamage(attacker, dmg, false, false, null);
       }
-      if (sk.type === 'damage_gold' && Math.random() < 0.5) { saveData.gold += 120; persistSave(); spawnFloatText(defender.r, defender.c, '+120兩', 'taiji'); }
+      if (sk.type === 'damage_gold' && combatRandom() < 0.5) { addTeamGold(defender.team, 120); spawnFloatText(defender.r, defender.c, '+120兩', 'taiji'); }
       if (sk.type === 'min_guard') { defender.defStanceTurns = 1; }
       if (sk.type === 'boniu_bleed' && attacker.hp > 0) { attacker.internalBleedTurns = 3; spawnFloatText(attacker.r, attacker.c, '內傷！', 'info'); }
-      if (sk.type === 'wo_confuse' && attacker.hp > 0 && Math.random() < 0.4) { attacker.confusedTurns = 1; spawnFloatText(attacker.r, attacker.c, '混亂！', 'info'); drainEnemyShaQi(attacker, 20); }
+      if (sk.type === 'wo_confuse' && attacker.hp > 0 && combatRandom() < 0.4) { attacker.confusedTurns = 1; spawnFloatText(attacker.r, attacker.c, '混亂！', 'info'); drainEnemyShaQi(attacker, 20); }
       if (sk.type === 'ziyou_song') {
-        const needy = units.filter(a => a.team === 'player' && a.hp > 0 && !a.isTower && manhattan(a.r, a.c, attacker.r, attacker.c) <= 2).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+        const needy = units.filter(a => a.team === defender.team && a.hp > 0 && !a.isTower && manhattan(a.r, a.c, attacker.r, attacker.c) <= 2).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
         if (needy) { const h = Math.min(needy.maxHp - needy.hp, Math.round(18 * hex.healMult)); needy.hp += h; spawnFloatText(needy.r, needy.c, `弦歌+${h}`, 'heal'); }
       }
       if (sk.type === 'nanzi_chime' && attacker.hp > 0) { attacker.defBreakTurns = 2; spawnFloatText(attacker.r, attacker.c, '心神失守', 'info'); drainEnemyShaQi(attacker, 20); }
@@ -8980,7 +9478,7 @@ async function executePlayerCounter(defender, attacker, choice) {
       spawnVfx(attacker.r, attacker.c, true, '反擊・' + sk.name);
       if (sk.type === 'charge_stun') {
         defender.defBreakTurns = 2; triggerCameraShake(5, 180);
-        const dmg = calcDamage(stats.atk * sk.mult * hex.yangBoost, getEffectiveStats(attacker).def * 0.7, Math.random() < (hex.critRate + 0.1), attacker);
+        const dmg = calcDamage(stats.atk * sk.mult * hex.yangBoost, getEffectiveStats(attacker).def * 0.7, combatRandom() < (hex.critRate + 0.1), attacker);
         await applyDamage(attacker, dmg, false, false, null);
         if (attacker.hp > 0) { attacker.stunned = true; spawnFloatText(attacker.r, attacker.c, '暈眩！', 'info'); }
       } else if (sk.type === 'bribe') {
@@ -9088,7 +9586,19 @@ async function executePlayerAction(unit, mode, tr, tc) {
     primaryEnemy = enemy;
     if (isPvpBattle() && !enemy.isTower && !enemy.stunned && enemy.sleepTurns <= 0) {
       focusCameraOn(enemy.r, enemy.c);
-      pvpCounterChoice = await promptPlayerCounter(unit, enemy, false);
+      if (isOnlinePvp()) {
+        const reqId = onlinePvp.activeRemoteEvent ? onlinePvp.activeRemoteEvent.reqId : null;
+        if (unit.team === onlinePvp.myTeam && reqId) {
+          pvpCounterChoice = await waitForRemoteCounterChoice(reqId, enemy.name);
+        } else {
+          pvpCounterChoice = await promptPlayerCounter(unit, enemy, false);
+          if (reqId && onlinePvp.roomRef) {
+            onlinePvp.roomRef.child(`counterRes/${reqId}`).set({ choice: pvpCounterChoice }).catch(() => {});
+          }
+        }
+      } else {
+        pvpCounterChoice = await promptPlayerCounter(unit, enemy, false);
+      }
       if (pvpCounterChoice === 'defend') {
         enemy.qi = Math.min(100, enemy.qi + 10);
         spawnFloatText(enemy.r, enemy.c, '🛡 防禦架勢', 'info');
@@ -9115,7 +9625,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
       const wushiBonus = (hasJade(unit, 'jade_wushi') && (enemy.hp < enemy.maxHp || countUnitDebuffs(enemy) > 0)) ? 0.25 : 0;
       const critChance = hex.critRate + (unit.bonusCrit || 0) + (sk.extraCrit || 0) + (unit.hasteBuffTurns > 0 ? 0.2 : 0) + wushiBonus;
       const forceCrit = Boolean((unit.equip && unit.equip.weapon === 'ex_lu' && sk.type === 'pierce') || (unit.equip && unit.equip.weapon === 'ex_zixia' && enemy.vulnerableTurns > 0) || (hasJade(unit, 'jade_jianyi') && enemy.hp >= enemy.maxHp * 0.95));
-      const isCrit = forceCrit || (Math.random() < critChance);
+      const isCrit = forceCrit || (combatRandom() < critChance);
       let dmg = calcDamage(stats.atk * mult * elemM, getEffectiveStats(enemy).def * (1 - pen), isCrit, enemy);
       if (pvpCounterChoice === 'defend') dmg = Math.max(1, Math.round(dmg * 0.7));
       await playAttackVfx(unit, enemy); if (isCrit) triggerHitstop(60);
@@ -9138,7 +9648,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
       if (sk.type === 'damage_gold') {
         if (unit.equip && unit.equip.weapon === 'ex_gong') {
           addTeamGold(allyT, 150); spawnFloatText(unit.r, unit.c, '金算盤+150兩', 'taiji');
-        } else if (Math.random() < 0.5) {
+        } else if (combatRandom() < 0.5) {
           addTeamGold(allyT, 120); spawnFloatText(unit.r, unit.c, '+120兩', 'taiji');
         }
       }
@@ -9151,7 +9661,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         }
       }
       if (sk.type === 'hit_and_run') { grantPostMove = true; if (unit.equip && unit.equip.weapon === 'ex_ranyou') { unit.shield = (unit.shield || 0) + 25; spawnFloatText(unit.r, unit.c, '連弩盾+25', 'heal'); } }
-      if (sk.type === 'wo_confuse' && enemy.hp > 0 && Math.random() < (unit.equip && unit.equip.weapon === 'ex_wo' ? 0.7 : 0.4)) { enemy.confusedTurns = 1; spawnFloatText(enemy.r, enemy.c, '混亂！', 'info'); drainEnemyShaQi(enemy, 20); }
+      if (sk.type === 'wo_confuse' && enemy.hp > 0 && combatRandom() < (unit.equip && unit.equip.weapon === 'ex_wo' ? 0.7 : 0.4)) { enemy.confusedTurns = 1; spawnFloatText(enemy.r, enemy.c, '混亂！', 'info'); drainEnemyShaQi(enemy, 20); }
       if (sk.type === 'ziyou_song') {
         const nearAllies = units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower && manhattan(a.r, a.c, enemy.r, enemy.c) <= 2).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
         const targetsToHeal = (unit.equip && unit.equip.weapon === 'ex_ziyou') ? nearAllies : nearAllies.slice(0, 1);
@@ -9212,7 +9722,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         const stopR = e.r - dr, stopC = e.c - dc;
         if (stopR >= 0 && stopR < GRID_SIZE && stopC >= 0 && stopC < GRID_SIZE && !getUnitAt(stopR, stopC)) { unit.r = stopR; unit.c = stopC; }
         unit.defBreakTurns = 2; renderUnits(); triggerCameraShake(5, 180);
-        const csCrit = Math.random() < (hex.critRate + 0.15);
+        const csCrit = combatRandom() < (hex.critRate + 0.15);
         await applyDamage(e, calcDamage(stats.atk * sk.mult * hex.yangBoost, getEffectiveStats(e).def * 0.7, csCrit, e), csCrit, false, unit);
         if (e.hp > 0) { if (hasActiveAffix('stoic_wood') || e.ultAlert) spawnFloatText(e.r, e.c, e.ultAlert ? '警覺免暈！' : '剛毅免疫！', 'info'); else { e.stunned = true; spawnFloatText(e.r, e.c, '暈眩！', 'info'); } }
       } else if (sk.type === 'bribe') {
@@ -9289,7 +9799,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         const e = getUnitAt(tr, tc); if (!e) return; primaryEnemy = e; AudioManager.play('bell');
         await VfxEngine.fireProjectile(unit.r, unit.c, e.r, e.c, 'arrow', '#8ec9c2');
         e.vulnerableTurns = 2;
-        const mvCrit = Boolean((unit.equip && unit.equip.weapon === 'ex_zixia') || Math.random() < (hex.critRate + (unit.bonusCrit || 0)));
+        const mvCrit = Boolean((unit.equip && unit.equip.weapon === 'ex_zixia') || combatRandom() < (hex.critRate + (unit.bonusCrit || 0)));
         const mvDmg = calcDamage(stats.atk * 1.35, getEffectiveStats(e).def * 0.55, mvCrit, e);
         await applyDamage(e, mvDmg, mvCrit, false, unit);
         if (e.hp > 0) spawnFloatText(e.r, e.c, '易傷+35%！', 'info');
@@ -9565,7 +10075,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
             VfxEngine.spawnGroundScar(pick.r, pick.c, 'crack', '#8ec9c2', 1.2);
           }
           pick.buffTurns = 0; pick.shield = 0;
-          const hitCrit = Math.random() < critCh;
+          const hitCrit = combatRandom() < critCh;
           await applyDamage(pick, calcDamage(stats.atk * 0.72, getEffectiveStats(pick).def * 0.65, hitCrit, pick), hitCrit, false, unit);
           prevR = pick.r; prevC = pick.c;
           await sleep(85);
@@ -9838,6 +10348,10 @@ async function executePlayerAction(unit, mode, tr, tc) {
     setUltSpotlight(false);
     activeComboDef = null;
     actionMode = 'move';
+    if (isOnlinePvp() && !onlinePvp.isReplaying) {
+      onlineCombatRng = null;
+      onlinePvp.activeRemoteEvent = null;
+    }
     if (gameState !== STATE.GAME_OVER && currentScene === 'battle') {
       if (isPvpBattle()) {
         await advancePvpTurnAfterAction(unit);
@@ -10074,7 +10588,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     const aguPassive = (target.equip && target.equip.weapon === 'ex_agu') ? 0.20 : 0;
     const leiliDodge = (target.dodgeTurns > 0 && target.leiliDodgeBoost) ? 0.35 : 0;
     const dodgeChance = Math.min(0.95, (target.dodgeCounterTurns > 0 ? 0.80 : (target.dodgeTurns > 0 ? Math.max(0.30, leiliDodge) : 0)) + aguPassive);
-    if (dodgeChance > 0 && Math.random() < dodgeChance) {
+    if (dodgeChance > 0 && combatRandom() < dodgeChance) {
       spawnFloatText(target.r, target.c, '閃避！', 'taiji');
       if (target.dodgeCounterTurns > 0 && attacker.hp > 0 && attacker.team !== target.team) {
         const aguMult = ((target.equip && target.equip.weapon === 'ex_agu') ? 1.6 : 1.2) * (hasJade(target, 'jade_budong') ? 1.4 : 1.0);
@@ -10296,7 +10810,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     }
     if ((activeActionMode === 'skill' || activeActionMode === 'ult') && hasJade(attacker, 'jade_qiaoyan')) {
       const qChance = isJadeAwakened(attacker, 'jade_qiaoyan') ? 1.0 : 0.5;
-      if (Math.random() < qChance) {
+      if (combatRandom() < qChance) {
         target.vulnerableTurns = Math.max(target.vulnerableTurns, 2);
         spawnFloatText(target.r, target.c, '巧言・易傷！', 'info');
       }
@@ -11182,8 +11696,10 @@ function checkVictoryOrDefeat() {
       AudioManager.play('taiji');
       const btnRet = document.getElementById('btnEndReturn');
       const btnNxt = document.getElementById('btnEndNextTower');
+      const btnRetry = document.getElementById('btnEndRetry');
       if (btnRet) btnRet.textContent = '返回春秋輿圖';
       if (btnNxt) btnNxt.style.display = 'none';
+      if (btnRetry) btnRetry.style.display = isOnlinePvp() ? 'none' : '';
       document.getElementById('endTitle').textContent = winner === 'player' ? '🔵 甲方(南軍)獲勝！' : '🔴 乙方(北軍)獲勝！';
       document.getElementById('endSubtitle').innerHTML = `${reason}<br>最終杏壇積分：<strong>甲方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 乙方</strong>（共 ${turnNumber} 大回合）`;
       document.getElementById('endOverlay').classList.add('show');
@@ -11377,6 +11893,9 @@ async function triggerBattleVictory() {
   document.getElementById('endOverlay').classList.add('show');
 }
 function finishBattleAndReturn() {
+  if (isOnlinePvp()) cleanupOnlinePvpListeners(true);
+  const btnRetry = document.getElementById('btnEndRetry');
+  if (btnRetry) btnRetry.style.display = '';
   if (activeStage && activeStage.isTowerFloor) switchScene('tower');
   else switchScene('map');
 }
@@ -11462,6 +11981,11 @@ async function executeWeibianSanzhuo(idx) {
   const kong = getTeamUnitByHero(actTeam, 'p_kong');
   if (actionLockBusy || gameState !== STATE.PLAYER_TURN || !canKongHexFlip(kong)) return;
   closeModal('hexModal');
+  if (isOnlinePvp() && !onlinePvp.isReplaying) {
+    const rngSeed = Math.floor(Math.random() * 2147483647) + 1;
+    onlineCombatRng = makeFloorRng(rngSeed);
+    sendOnlinePvpEvent({ type: 'hex_flip', hexIdx: idx, rngSeed });
+  }
   actionLockBusy = true;
   setState(STATE.ANIMATION_BUSY);
   try {
@@ -11600,7 +12124,7 @@ function renderBattleTop() {
       gStrip.classList.add('show');
       const p1A = units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length;
       const p2A = units.filter(u => u.team === 'enemy' && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length;
-      if (pEl) { pEl.className = 'goal-pill'; pEl.textContent = `⚔ 杏壇分：甲 ${pvpState.scores.player}/3 ｜ 乙 ${pvpState.scores.enemy}/3`; }
+      if (pEl) { pEl.className = 'goal-pill'; pEl.textContent = `${isOnlinePvp() ? `🌐房${onlinePvp.roomCode}｜` : '⚔ '}杏壇 甲${pvpState.scores.player}/3 : 乙${pvpState.scores.enemy}/3`; }
       if (sEl) { sEl.className = 'goal-pill secondary'; sEl.textContent = `壇內 甲${p1A}:乙${p2A}`; }
     } else {
       const gView = getPrimaryGoalStatusView();
@@ -11955,9 +12479,13 @@ function renderBottomCapsule() {
   if (undoBtn) undoBtn.style.display = canUndo ? 'inline-flex' : 'none';
 
   if (!u) {
-    const promptTxt = isPvpBattle()
-      ? `輪到 <strong style="color:${pvpState.activeTeam === 'player' ? '#9dd4cc' : '#ffb3c4'};">${getPvpTeamLabel(pvpState.activeTeam)}</strong> 行動（尚餘 ${getTeamActionableUnits(pvpState.activeTeam).length} 員）｜點選武將出擊`
-      : (canUndo ? '已暫定移動：點選武將出招，或按【↩ 悔步】退回。' : '點選我方武將移動｜單指拖曳巡視戰場');
+    const promptTxt = isOnlinePvp()
+      ? (isMyOnlineTurn()
+          ? `🌐 房${onlinePvp.roomCode}｜輪到 <strong style="color:#ecd29b;">你(${getPvpTeamLabel(onlinePvp.myTeam)})</strong> 行動（剩 ${getTeamActionableUnits(pvpState.activeTeam).length} 員）`
+          : `⏳ 房${onlinePvp.roomCode}｜等待對手 <strong style="color:#ffb3c4;">${getPvpTeamLabel(pvpState.activeTeam)}</strong> 行動中…`)
+      : (isPvpBattle()
+          ? `輪到 <strong style="color:${pvpState.activeTeam === 'player' ? '#9dd4cc' : '#ffb3c4'};">${getPvpTeamLabel(pvpState.activeTeam)}</strong> 行動（尚餘 ${getTeamActionableUnits(pvpState.activeTeam).length} 員）｜點選武將出擊`
+          : (canUndo ? '已暫定移動：點選武將出招，或按【↩ 悔步】退回。' : '點選我方武將移動｜單指拖曳巡視戰場'));
     infoEl.innerHTML = `<span style="font-size:0.74rem; color:#9a9284;">${promptTxt}</span>`;
     return;
   }
@@ -12003,7 +12531,7 @@ function renderFloatingUi() {
 
   if (gameState !== STATE.PLAYER_TURN || pendingAction || actionMode !== 'move') return;
   const u = getUnitById(selectedUnitId);
-  if (!u || u.team !== getActiveControlTeam() || u.isTower || u.stunned || u.sleepTurns > 0 || (u.ap <= 0 && !canKongHexFlip(u))) return;
+  if (!isMyOnlineTurn() || !u || u.team !== getActiveControlTeam() || u.isTower || u.stunned || u.sleepTurns > 0 || (u.ap <= 0 && !canKongHexFlip(u))) return;
 
   // 階段 1：尚未移動、尚未出招、未展開指令窗 -> 腳邊顯示【原地出招 / 調息】快捷浮標
   if (!showCmdPopover && !u.moved && !u.acted && u.ap > 0) {
