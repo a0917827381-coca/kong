@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v1.33 — 暗黑水墨・跨機4碼房號連線演武版</title>
+<title>《論語戰棋》v1.34 — 暗黑水墨・跨機連線自我中心視角與回合強化版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
@@ -2441,6 +2441,54 @@
   .hud-ap-circle.enemy-ap {
     background: rgba(92, 22, 24, 0.94); border-color: #f09c97; color: #ffe4e2;
   }
+  /* v1.34 跨機連線三層回合回饋：頂部主條 / 棋盤光暈邊框 / 可行動金環 */
+  .board-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 72;
+    transition: box-shadow 0.3s ease;
+    box-shadow: none;
+  }
+  .board-stage.pvp-turn-mine::after {
+    box-shadow: inset 0 0 0 3px rgba(110, 168, 161, 0.92), inset 0 0 28px rgba(212, 175, 106, 0.42);
+  }
+  .board-stage.pvp-turn-foe::after {
+    box-shadow: inset 0 0 0 3px rgba(200, 62, 55, 0.88), inset 0 0 30px rgba(200, 62, 55, 0.40);
+  }
+  .battle-goal-strip.pvp-my-turn {
+    background: linear-gradient(90deg, #0f2926 0%, #1c4a43 50%, #0f2926 100%);
+    border-bottom: 1.5px solid #ecd29b;
+  }
+  .battle-goal-strip.pvp-my-turn .goal-pill {
+    background: rgba(12, 30, 28, 0.92);
+    border-color: #ecd29b;
+    color: #fff3d6;
+  }
+  .battle-goal-strip.pvp-foe-turn {
+    background: linear-gradient(90deg, #290e10 0%, #4d1619 50%, #290e10 100%);
+    border-bottom: 1.5px solid #e07b74;
+  }
+  .battle-goal-strip.pvp-foe-turn .goal-pill {
+    background: rgba(40, 12, 14, 0.92);
+    border-color: #e07b74;
+    color: #ffd6d2;
+  }
+  .unit-anchor.pvp-ready::after {
+    content: "";
+    position: absolute;
+    left: 20px; right: 20px; bottom: 14px; height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(236, 210, 155, 0.42) 0%, transparent 74%);
+    border: 2px solid rgba(236, 210, 155, 0.85);
+    animation: pvpReadyPulse 1.5s infinite ease-in-out;
+    pointer-events: none;
+  }
+  @keyframes pvpReadyPulse {
+    0%, 100% { transform: scale(0.94); opacity: 0.65; }
+    50%      { transform: scale(1.08); opacity: 1; }
+  }
   .pvp-mode-bar {
     display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
     background: #0d0e10; padding: 4px; border-radius: 6px; border: 1px solid #4a4031;
@@ -3073,46 +3121,38 @@
   </div>
 </div>
 
-<!-- 彈窗 0.5：杏壇演武・5v5 公平對戰（同機雙人 / 跨機 4 碼房號連線） -->
+<!-- 彈窗 0.5：杏壇演武・5v5 跨機 4 碼房號連線對戰 -->
 <div class="modal-backdrop center" id="pvpSetupModal" onclick="if(event.target===this) closePvpSetupModal()">
   <div class="modal-sheet briefing-modal-sheet">
     <div class="row-between">
       <div>
-        <div style="font-size:0.7rem; color:#8ec9c2; font-weight:800;">5v5 公平競技（全角 Lv.15＋專武＋本命雙玉簡）</div>
-        <h3 style="margin:2px 0 0;">⚔ 杏壇演武・真人對戰</h3>
+        <div style="font-size:0.7rem; color:#8ec9c2; font-weight:800;">5v5 跨機連線公平競技（全角 Lv.15＋專武＋本命雙玉簡）</div>
+        <h3 style="margin:2px 0 0;">⚔ 杏壇演武・跨機連線</h3>
       </div>
       <button class="icon-btn" style="min-height:28px; padding:2px 8px;" onclick="closePvpSetupModal()">✕</button>
     </div>
-    <div class="pvp-mode-bar">
-      <button class="pvp-mode-btn active" id="pvpModeLocalBtn" onclick="switchPvpLobbyMode('local')">📱 同機雙人</button>
-      <button class="pvp-mode-btn" id="pvpModeOnlineBtn" onclick="switchPvpLobbyMode('online')">🌐 跨機連線(4碼房號)</button>
+    <div style="font-size:0.71rem; color:#cfc7b8; line-height:1.45; background:#111214; border:1px solid #3f382d; border-radius:6px; padding:6px 8px;">
+      • <strong>交替單隻行動</strong>：開局卜陰陽定先手（純粹互補制），雙方己方皆顯示於下排。<br>
+      • <strong>雙重勝利</strong>：全滅對手，或大回合結束佔領中央<strong>【杏壇十字 5 格】</strong>先滿 <strong>3 分</strong>勝。
     </div>
-    <div id="pvpLocalSideTabs" class="pvp-side-tabs">
-      <button class="pvp-side-btn active p1" id="pvpTabP1" onclick="switchPvpPickSide('player')">🔵 甲方・南軍 (5/5)</button>
-      <button class="pvp-side-btn p2" id="pvpTabP2" onclick="switchPvpPickSide('enemy')">🔴 乙方・北軍 (5/5)</button>
-    </div>
-    <div id="pvpOnlinePickHead" style="display:none; font-size:0.74rem; color:#ecd29b; font-weight:800; justify-content:space-between; align-items:center;">
+    <div id="pvpOnlinePickHead" style="display:flex; font-size:0.76rem; color:#ecd29b; font-weight:800; justify-content:space-between; align-items:center;">
       <span id="pvpOnlinePickCount">請挑選你的出戰 5 人 (5/5)</span>
       <button class="btn sm" onclick="randomizePvpSide()">🎲 隨機5人</button>
     </div>
     <div class="pvp-pick-grid" id="pvpPickGrid"></div>
-    <div id="pvpLocalActions" class="row-between" style="gap:6px;">
-      <button class="btn sm" onclick="randomizePvpSide()">🎲 隨機本方5人</button>
-      <button class="btn primary" id="btnStartPvpMatch" style="flex:1;" onclick="startPvpMatch()">⚔ 開局卜陰陽・開始演武</button>
-    </div>
-    <div id="pvpOnlinePanel" class="pvp-online-box" style="display:none;">
+    <div id="pvpOnlinePanel" class="pvp-online-box">
       <div id="pvpOnlineIdleView" style="display:flex; flex-direction:column; gap:7px;">
-        <button class="btn primary" id="btnCreateOnlineRoom" style="width:100%;" onclick="createOnlinePvpRoom()">🏠 建立 4 碼房間（當甲方・南軍）</button>
+        <button class="btn primary" id="btnCreateOnlineRoom" style="width:100%;" onclick="createOnlinePvpRoom()">🏠 建立 4 碼房間（當房主）</button>
         <div style="display:flex; gap:6px; align-items:center;">
           <input class="pvp-room-input" id="pvpJoinCodeInput" type="tel" maxlength="4" placeholder="4碼房號" inputmode="numeric">
-          <button class="btn gold" id="btnJoinOnlineRoom" onclick="joinOnlinePvpRoom()">🚪 加入房間（乙方）</button>
+          <button class="btn gold" id="btnJoinOnlineRoom" onclick="joinOnlinePvpRoom()">🚪 加入房間</button>
         </div>
         <div id="pvpOnlineStatusMsg" style="font-size:0.72rem; color:#9a9284; text-align:center;">選滿 5 名武將後，即可建立房間或輸入好友的 4 碼房號開戰！</div>
       </div>
       <div id="pvpOnlineWaitingView" style="display:none; flex-direction:column; gap:7px; text-align:center;">
         <div style="font-size:0.76rem; color:#8ec9c2; font-weight:800;">房間已建立！請將 4 碼房號告訴對手：</div>
         <div class="pvp-room-code-big" id="pvpHostedCodeDisplay">----</div>
-        <div style="font-size:0.74rem; color:#ecd29b;">⏳ 等待乙方(北軍)輸入房號加入中…</div>
+        <div style="font-size:0.74rem; color:#ecd29b;">⏳ 等待對手輸入房號加入中…</div>
         <div class="row-between" style="gap:6px;">
           <button class="btn sm gold" style="flex:1;" onclick="copyOnlineRoomCode()">📋 複製房號</button>
           <button class="btn sm danger" style="flex:1;" onclick="cancelOnlinePvpRoom()">✕ 取消房間</button>
@@ -6324,8 +6364,9 @@ function applyCameraTransform() {
 function focusCameraOn(r, c, immediate = false) {
   camScale = computeCameraScale();
   const { w, h } = getViewportSize();
-  const worldCX = (c + 0.5) * TILE_PX;
-  const worldCY = (r + 0.5) * TILE_PX;
+  const vp = toViewPos(r, c);
+  const worldCX = (vp.c + 0.5) * TILE_PX;
+  const worldCY = (vp.r + 0.5) * TILE_PX;
   const desired = clampCamera(w / 2 - worldCX * camScale, h / 2 - worldCY * camScale);
   camVelX = 0; camVelY = 0;
   if (immediate || camZoomMode === 'overview') {
@@ -6340,8 +6381,9 @@ function focusCameraOn(r, c, immediate = false) {
 function isTileNearEdge(r, c) {
   if (camZoomMode === 'overview') return false;
   const { w, h } = getViewportSize();
-  const sx = camX + (c + 0.5) * TILE_PX * camScale;
-  const sy = camY + (r + 0.5) * TILE_PX * camScale;
+  const vp = toViewPos(r, c);
+  const sx = camX + (vp.c + 0.5) * TILE_PX * camScale;
+  const sy = camY + (vp.r + 0.5) * TILE_PX * camScale;
   const padX = TILE_PX * camScale * 0.85;
   const padY = TILE_PX * camScale * 0.95;
   return (sx < padX || sx > w - padX || sy < padY || sy > h - padY);
@@ -6355,7 +6397,7 @@ function toggleCameraZoom() {
     btn.classList.toggle('overview', camZoomMode === 'overview');
   }
   camScale = computeCameraScale();
-  const sel = getUnitById(selectedUnitId) || units.find(u => u.team === 'player' && u.hp > 0);
+  const sel = getUnitById(selectedUnitId) || units.find(u => isMyFriendlyUnit(u) && u.hp > 0);
   if (camZoomMode === 'overview') {
     const c = clampCamera(0, 0);
     camX = c.x; camY = c.y; camTargetX = null; camTargetY = null;
@@ -6447,10 +6489,11 @@ function initBoardPointerControls() {
       const rect = vp.getBoundingClientRect();
       const wx = (e.clientX - rect.left - camX) / camScale;
       const wy = (e.clientY - rect.top - camY) / camScale;
-      const c = Math.floor(wx / TILE_PX);
-      const r = Math.floor(wy / TILE_PX);
-      if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) {
-        onTileClick(r, c);
+      const vc = Math.floor(wx / TILE_PX);
+      const vr = Math.floor(wy / TILE_PX);
+      if (vr >= 0 && vr < GRID_SIZE && vc >= 0 && vc < GRID_SIZE) {
+        const lp = fromViewPos(vr, vc);
+        onTileClick(lp.r, lp.c);
       }
     }
   };
@@ -6460,7 +6503,7 @@ function initBoardPointerControls() {
 
 function toggleHexDescToast() {
   const hex = getHex();
-  const sel = getUnitById(selectedUnitId) || units.find(u => u.team === 'player' && u.hp > 0);
+  const sel = getUnitById(selectedUnitId) || units.find(u => isMyFriendlyUnit(u) && u.hp > 0);
   if (sel) spawnFloatText(sel.r, sel.c, `${hex.name}：${hex.desc}`, 'info');
 }
 
@@ -6549,6 +6592,19 @@ function isMyOnlineTurn() {
   if (onlinePvp.isReplaying) return true;
   return pvpState.activeTeam === onlinePvp.myTeam;
 }
+function isBoardFlipped() {
+  return Boolean(isOnlinePvp() && onlinePvp.myTeam === 'enemy');
+}
+function toViewPos(r, c) {
+  return isBoardFlipped() ? { r: GRID_SIZE - 1 - r, c: GRID_SIZE - 1 - c } : { r, c };
+}
+function fromViewPos(vr, vc) {
+  return isBoardFlipped() ? { r: GRID_SIZE - 1 - vr, c: GRID_SIZE - 1 - vc } : { r: vr, c: vc };
+}
+function isMyFriendlyUnit(u) {
+  if (!u) return false;
+  return isOnlinePvp() ? (u.team === onlinePvp.myTeam) : (u.team === 'player');
+}
 
 function showOnlineWaitToast(title, sub) {
   const sLayer = document.getElementById('screenVfxLayer');
@@ -6602,12 +6658,7 @@ function closePvpSetupModal() {
   closeModal('pvpSetupModal');
 }
 
-function switchPvpLobbyMode(mode) {
-  if (onlinePvp.waitingRef) cancelOnlinePvpRoom();
-  pvpLobbyMode = mode;
-  if (mode === 'online') pvpState.pickingSide = 'player';
-  renderPvpSetupModal();
-}
+function switchPvpLobbyMode() { renderPvpSetupModal(); }
 
 function copyOnlineRoomCode() {
   if (!onlinePvp.roomCode) return;
@@ -6948,41 +6999,14 @@ function randomizePvpSide() {
   renderPvpSetupModal();
 }
 function renderPvpSetupModal() {
-  const isOnline = (pvpLobbyMode === 'online');
-  const mLoc = document.getElementById('pvpModeLocalBtn');
-  const mOnl = document.getElementById('pvpModeOnlineBtn');
-  if (mLoc) mLoc.classList.toggle('active', !isOnline);
-  if (mOnl) mOnl.classList.toggle('active', isOnline);
-  const locTabs = document.getElementById('pvpLocalSideTabs');
-  const locActs = document.getElementById('pvpLocalActions');
-  const onlHead = document.getElementById('pvpOnlinePickHead');
-  const onlPanel = document.getElementById('pvpOnlinePanel');
-  if (locTabs) locTabs.style.display = isOnline ? 'none' : 'grid';
-  if (locActs) locActs.style.display = isOnline ? 'none' : 'flex';
-  if (onlHead) onlHead.style.display = isOnline ? 'flex' : 'none';
-  if (onlPanel) onlPanel.style.display = isOnline ? 'flex' : 'none';
-  if (isOnline) pvpState.pickingSide = 'player';
-
-  const side = pvpState.pickingSide;
-  const arr = side === 'player' ? pvpState.p1Picks : pvpState.p2Picks;
+  pvpState.pickingSide = 'player';
+  const arr = pvpState.p1Picks;
   const onlCnt = document.getElementById('pvpOnlinePickCount');
-  if (onlCnt) onlCnt.textContent = `請挑選你的出戰 5 人 (${pvpState.p1Picks.length}/5)`;
-  const t1 = document.getElementById('pvpTabP1');
-  const t2 = document.getElementById('pvpTabP2');
-  if (t1) {
-    t1.textContent = `🔵 甲方・南軍 (${pvpState.p1Picks.length}/5)`;
-    t1.className = 'pvp-side-btn p1' + (side === 'player' ? ' active' : '');
-  }
-  if (t2) {
-    t2.textContent = `🔴 乙方・北軍 (${pvpState.p2Picks.length}/5)`;
-    t2.className = 'pvp-side-btn p2' + (side === 'enemy' ? ' active' : '');
-  }
-  const startBtn = document.getElementById('btnStartPvpMatch');
-  if (startBtn) {
-    const ready = (pvpState.p1Picks.length === 5 && pvpState.p2Picks.length === 5);
-    startBtn.disabled = !ready;
-    startBtn.textContent = ready ? '⚔ 開局卜陰陽・開始演武' : `請雙方各選滿 5 人（甲${pvpState.p1Picks.length}/5｜乙${pvpState.p2Picks.length}/5）`;
-  }
+  if (onlCnt) onlCnt.textContent = `請挑選你的出戰 5 人 (${arr.length}/5)`;
+  const createBtn = document.getElementById('btnCreateOnlineRoom');
+  const joinBtn = document.getElementById('btnJoinOnlineRoom');
+  if (createBtn) createBtn.disabled = (arr.length !== 5);
+  if (joinBtn) joinBtn.disabled = (arr.length !== 5);
   const gridEl = document.getElementById('pvpPickGrid');
   if (!gridEl) return;
   gridEl.innerHTML = '';
@@ -6992,7 +7016,7 @@ function renderPvpSetupModal() {
     const pickIdx = arr.indexOf(hid);
     const isPicked = pickIdx >= 0;
     const card = document.createElement('button');
-    card.className = 'pvp-pick-card' + (isPicked ? (side === 'player' ? ' picked-p1' : ' picked-p2') : '');
+    card.className = 'pvp-pick-card' + (isPicked ? ' picked-p1' : '');
     card.onclick = () => togglePvpHeroPick(hid);
     card.innerHTML = `
       ${isPicked ? `<span class="pvp-pick-num">#${pickIdx + 1}</span>` : ''}
@@ -7054,6 +7078,7 @@ function launchPvpStage(stageObj) {
     const prog = getFairPvpProgForHero(hid);
     const u = instantiateUnit(DATA_UNITS[hid], slot[0], slot[1], `p1_${hid}_${idx}`, prog);
     u.team = 'player'; u.baseHeroId = hid; u.name = '甲·' + DATA_UNITS[hid].name;
+    const vp0 = toViewPos(u.r, u.c); u.visX = vp0.c * TILE_PX; u.visY = vp0.r * TILE_PX;
     if (hasJade(u, 'jade_houde')) u.shield = (u.shield || 0) + Math.round(u.maxHp * 0.15);
     units.push(u);
   });
@@ -7062,6 +7087,7 @@ function launchPvpStage(stageObj) {
     const prog = getFairPvpProgForHero(hid);
     const u = instantiateUnit(DATA_UNITS[hid], slot[0], slot[1], `p2_${hid}_${idx}`, prog);
     u.team = 'enemy'; u.baseHeroId = hid; u.name = '乙·' + DATA_UNITS[hid].name; u.facingLeft = true;
+    const vp0 = toViewPos(u.r, u.c); u.visX = vp0.c * TILE_PX; u.visY = vp0.r * TILE_PX;
     if (hasJade(u, 'jade_houde')) u.shield = (u.shield || 0) + Math.round(u.maxHp * 0.15);
     units.push(u);
   });
@@ -7072,13 +7098,17 @@ function launchPvpStage(stageObj) {
   clearThreatPool(); VfxEngine.clear();
   document.getElementById('forecastBar').style.display = 'none';
   addLog(`=== ⚔ 杏壇演武 5v5 公平對決開戰 ===`, 'hex');
-  camZoomMode = 'overview';
+  camZoomMode = 'closeup';
   pendingAction = null; showCmdPopover = false;
   const zBtn = document.getElementById('btnZoomToggle');
-  if (zBtn) { zBtn.textContent = '🔎特寫'; zBtn.classList.add('overview'); }
+  if (zBtn) { zBtn.textContent = '🔍全盤'; zBtn.classList.remove('overview'); }
   initBoardPointerControls();
   setState(STATE.ANIMATION_BUSY);
   resizeBoard();
+  const myTeamKey = isOnlinePvp() ? onlinePvp.myTeam : 'player';
+  const myInitUnits = units.filter(u => u.team === myTeamKey && u.hp > 0);
+  const focusLead = myInitUnits[Math.floor(myInitUnits.length / 2)] || myInitUnits[0];
+  if (focusLead) focusCameraOn(focusLead.r, focusLead.c, true);
   renderAll(); startAnimLoop();
   (async () => {
     let divRes = 'yang';
@@ -7151,15 +7181,22 @@ async function advancePvpTurnAfterAction(actedUnit) {
     pvpState.activeTeam = foeTeam;
     setState(STATE.PLAYER_TURN);
     renderAll();
-    focusCameraOn(foeReady[0].r, foeReady[0].c);
-    showPvpTurnBanner(foeTeam, `第 ${turnNumber} 大回合・尚餘 ${foeReady.length} 員可行動`);
+    if (!isOnlinePvp() || foeTeam === onlinePvp.myTeam) {
+      focusCameraOn(foeReady[0].r, foeReady[0].c);
+    }
+    const subT = isOnlinePvp()
+      ? (foeTeam === onlinePvp.myTeam ? `第 ${turnNumber} 大回合・輪到你出擊！(剩 ${foeReady.length} 員)` : `第 ${turnNumber} 大回合・等待對手行動`)
+      : `第 ${turnNumber} 大回合・尚餘 ${foeReady.length} 員可行動`;
+    showPvpTurnBanner(foeTeam, subT);
     return;
   }
   if (curReady.length > 0) {
     pvpState.activeTeam = curTeam;
     setState(STATE.PLAYER_TURN);
     renderAll();
-    focusCameraOn(curReady[0].r, curReady[0].c);
+    if (!isOnlinePvp() || curTeam === onlinePvp.myTeam) {
+      focusCameraOn(curReady[0].r, curReady[0].c);
+    }
     spawnFloatText(curReady[0].r, curReady[0].c, `${getPvpTeamLabel(curTeam)}尾動！`, 'taiji');
     return;
   }
@@ -7543,7 +7580,8 @@ function undoPendingMove() {
   const u = getUnitById(pendingMove.unitId);
   if (!u) { pendingMove = null; showCmdPopover = false; pendingAction = null; renderAll(); return; }
   u.r = pendingMove.origR; u.c = pendingMove.origC; u.facingLeft = pendingMove.origFacingLeft;
-  u.visX = u.c * TILE_PX; u.visY = u.r * TILE_PX; unitCanvasDirty = true;
+  const origVp = toViewPos(u.r, u.c);
+  u.visX = origVp.c * TILE_PX; u.visY = origVp.r * TILE_PX; unitCanvasDirty = true;
   u.moved = false; u.moveDistThisTurn = 0; u.ap = pendingMove.prevAp; pendingMove = null;
   pendingAction = null; showCmdPopover = false;
   selectedUnitId = u.id; actionMode = 'move'; targetableTiles.clear(); reachableTiles = computeReachable(u);
@@ -7564,7 +7602,8 @@ function tickAnimations(ts) {
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
       // 平滑同步精靈圖在統一畫布上的位移
-      const tx = u.c * TILE_PX, ty = u.r * TILE_PX;
+      const vpos = toViewPos(u.r, u.c);
+      const tx = vpos.c * TILE_PX, ty = vpos.r * TILE_PX;
       if (u.visX === undefined) { u.visX = tx; u.visY = ty; }
       const dx = tx - u.visX, dy = ty - u.visY;
       if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
@@ -7665,7 +7704,8 @@ const VfxEngine = {
   hasDrawn: false,
 
   tileCenter(r, c) {
-    return { x: c * TILE_PX + TILE_PX / 2, y: r * TILE_PX + TILE_PX / 2 };
+    const vp = toViewPos(r, c);
+    return { x: vp.c * TILE_PX + TILE_PX / 2, y: vp.r * TILE_PX + TILE_PX / 2 };
   },
 
   clear() {
@@ -8948,9 +8988,10 @@ function computeTargetable(unit, mode) {
 function setState(st) {
   gameState = st;
   const b = document.getElementById('stateBadge');
-  if (isPvpBattle() && st === STATE.PLAYER_TURN) {
-    b.textContent = pvpState.activeTeam === 'player' ? '甲方' : '乙方';
-    b.className = 'pill ' + (pvpState.activeTeam === 'player' ? 'player' : 'enemy');
+  if (isOnlinePvp() && st === STATE.PLAYER_TURN) {
+    const mine = (pvpState.activeTeam === onlinePvp.myTeam);
+    b.textContent = mine ? '輪到你' : '對手中';
+    b.className = 'pill ' + (mine ? 'player' : 'enemy');
   } else {
     b.textContent = st === STATE.PLAYER_TURN ? '我方' : (st === STATE.ENEMY_TURN ? '敵方' : '演出');
     b.className = 'pill ' + (st === STATE.PLAYER_TURN ? 'player' : st === STATE.ENEMY_TURN ? 'enemy' : 'busy');
@@ -9564,6 +9605,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
   reachableTiles.clear(); targetableTiles.clear(); renderGrid(); renderGhost();
   if (tc < unit.c) unit.facingLeft = true; else if (tc > unit.c) unit.facingLeft = false;
 
+  focusCameraOn(unit.r, unit.c);
   const allyT = getAllyTeam(unit), foeT = getFoeTeam(unit);
   const hex = getHex(), syn = getActiveSynergies(allyT), stats = getEffectiveStats(unit);
   let primaryEnemy = null;
@@ -10563,7 +10605,8 @@ function calcDamage(atk, def, isCrit, target) {
 async function playLunge(attacker, tr, tc) {
   const anc = unitAncMap.get(attacker.id);
   const box = anc ? anc._box : null;
-  const dx = Math.sign(tc - attacker.c), dy = Math.sign(tr - attacker.r);
+  const vpA = toViewPos(attacker.r, attacker.c), vpT = toViewPos(tr, tc);
+  const dx = Math.sign(vpT.c - vpA.c), dy = Math.sign(vpT.r - vpA.r);
   const dist = manhattan(attacker.r, attacker.c, tr, tc);
   const push = dist <= 1 ? 34 : 18;
   // 蓄力後拉 -> 瞬衝突刺 -> 彈回原位（單畫布精靈圖與白盒同步生效）
@@ -12120,13 +12163,35 @@ function renderBattleTop() {
   if (gStrip) {
     const pEl = document.getElementById('goalPillPrimary');
     const sEl = document.getElementById('goalPillSecondary');
+    const bStage = document.querySelector('.board-stage');
     if (isPvpBattle()) {
       gStrip.classList.add('show');
-      const p1A = units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length;
-      const p2A = units.filter(u => u.team === 'enemy' && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length;
-      if (pEl) { pEl.className = 'goal-pill'; pEl.textContent = `${isOnlinePvp() ? `🌐房${onlinePvp.roomCode}｜` : '⚔ '}杏壇 甲${pvpState.scores.player}/3 : 乙${pvpState.scores.enemy}/3`; }
-      if (sEl) { sEl.className = 'goal-pill secondary'; sEl.textContent = `壇內 甲${p1A}:乙${p2A}`; }
+      const myT = isOnlinePvp() ? onlinePvp.myTeam : 'player';
+      const foeT = (myT === 'player') ? 'enemy' : 'player';
+      const myA = units.filter(u => u.team === myT && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length;
+      const foeA = units.filter(u => u.team === foeT && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length;
+      const mySc = pvpState.scores[myT] || 0, foeSc = pvpState.scores[foeT] || 0;
+      const mine = isMyOnlineTurn();
+      const myReadyCnt = getTeamActionableUnits(myT).length;
+      gStrip.classList.toggle('pvp-my-turn', mine && gameState !== STATE.GAME_OVER);
+      gStrip.classList.toggle('pvp-foe-turn', !mine && gameState !== STATE.GAME_OVER);
+      if (bStage) {
+        bStage.classList.toggle('pvp-turn-mine', mine && gameState !== STATE.GAME_OVER);
+        bStage.classList.toggle('pvp-turn-foe', !mine && gameState !== STATE.GAME_OVER);
+      }
+      if (pEl) {
+        pEl.className = 'goal-pill';
+        pEl.textContent = mine
+          ? `⚔ 輪到你！(剩${myReadyCnt}員)｜分 我${mySc}:敵${foeSc}`
+          : `⏳ 對手行動中…｜分 我${mySc}:敵${foeSc}`;
+      }
+      if (sEl) {
+        sEl.className = 'goal-pill secondary';
+        sEl.textContent = `房${onlinePvp.roomCode || '----'}｜壇${myA}:${foeA}`;
+      }
     } else {
+      gStrip.classList.remove('pvp-my-turn', 'pvp-foe-turn');
+      if (bStage) bStage.classList.remove('pvp-turn-mine', 'pvp-turn-foe');
       const gView = getPrimaryGoalStatusView();
       if (gView) {
         gStrip.classList.add('show');
@@ -12191,9 +12256,10 @@ function renderGrid() {
   const owArchers = getActiveOverwatchArchers().map(a => ({ r: a.r, c: a.c, rng: getEffectiveStats(a).range }));
   const dangerSet = new Set();
   bossTelegraphs.forEach(bt => bt.tiles.forEach(pt => dangerSet.add(keyOf(pt.r, pt.c))));
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
-      const t = tileDomPool[r][c], k = keyOf(r, c);
+  for (let vr = 0; vr < GRID_SIZE; vr++) {
+    for (let vc = 0; vc < GRID_SIZE; vc++) {
+      const lp = fromViewPos(vr, vc), r = lp.r, c = lp.c;
+      const t = tileDomPool[vr][vc], k = keyOf(r, c);
       let cls = 'tile ' + (grid[r][c] === 1 ? 'wall' : grid[r][c] === 3 ? 'fence' : grid[r][c] === 2 ? 'water' : ((r + c) % 2 === 0 ? 'plain' : 'plain alt'));
       if (grid[r][c] !== 1 && grid[r][c] !== 3) {
         if (activeShields.some(s => manhattan(r, c, s.r, s.c) === 1)) cls += ' zoc-tile';
@@ -12223,7 +12289,8 @@ function renderGhost() {
   if (!pendingMove) return;
   const u = getUnitById(pendingMove.unitId); if (!u) return;
   const g = document.createElement('div'); g.className = 'move-ghost';
-  g.style.left = `${pendingMove.origC * TILE_PX}px`; g.style.top = `${pendingMove.origR * TILE_PX}px`;
+  const gvp = toViewPos(pendingMove.origR, pendingMove.origC);
+  g.style.left = `${gvp.c * TILE_PX}px`; g.style.top = `${gvp.r * TILE_PX}px`;
   g.innerHTML = `${u.char}<span>原位</span>`; layer.appendChild(g);
 }
 
@@ -12253,7 +12320,8 @@ function renderUnitCanvas(nowTs = performance.now()) {
   drawList.sort((a, b) => {
     const da = a.u.hp <= 0 ? 0 : 1, db = b.u.hp <= 0 ? 0 : 1;
     if (da !== db) return da - db;
-    if (a.u.r !== b.u.r) return a.u.r - b.u.r;
+    const ra = toViewPos(a.u.r, a.u.c).r, rb = toViewPos(b.u.r, b.u.c).r;
+    if (ra !== rb) return ra - rb;
     return (a.u.id === selectedUnitId ? 1 : 0) - (b.u.id === selectedUnitId ? 1 : 0);
   });
 
@@ -12266,17 +12334,19 @@ function renderUnitCanvas(nowTs = performance.now()) {
     const sy = Math.floor(frameIdx / 6) * 128;
 
     const shakeDx = (u.shakeUntil > nowTs) ? Math.sin(nowTs * 0.14) * 9 : 0;
-    const drawX = (u.visX !== undefined ? u.visX : u.c * TILE_PX) + (u.lungeX || 0) + shakeDx;
-    const drawY = (u.visY !== undefined ? u.visY : u.r * TILE_PX) - 10 + (u.lungeY || 0);
+    const uvp = toViewPos(u.r, u.c);
+    const drawX = (u.visX !== undefined ? u.visX : uvp.c * TILE_PX) + (u.lungeX || 0) + shakeDx;
+    const drawY = (u.visY !== undefined ? u.visY : uvp.r * TILE_PX) - 10 + (u.lungeY || 0);
     const scale = u.lungeScale || 1;
+    const visFaceLeft = isBoardFlipped() ? !u.facingLeft : u.facingLeft;
 
     ctx.save();
     if (isDead) ctx.globalAlpha = 0.54;
     else if (u.stealthTurns > 0) ctx.globalAlpha = 0.45;
-    else if (u.team === 'player' && u.ap <= 0 && !u.postMoveOnly) ctx.globalAlpha = 0.65;
+    else if (isHumanControlledTeam(u.team) && u.ap <= 0 && !u.postMoveOnly) ctx.globalAlpha = 0.65;
 
     ctx.translate(drawX + 64, drawY + 64);
-    if (u.facingLeft) ctx.scale(-scale, scale);
+    if (visFaceLeft) ctx.scale(-scale, scale);
     else if (scale !== 1) ctx.scale(scale, scale);
 
     ctx.drawImage(sheet, sx, sy, 128, 128, -64, -64, 128, 128);
@@ -12318,20 +12388,27 @@ function renderUnits() {
       uLayer.appendChild(anc);
       unitAncMap.set(u.id, anc);
     }
-    const tr = `translate3d(${u.c * TILE_PX}px, ${u.r * TILE_PX}px, 0)`;
+    const uvp = toViewPos(u.r, u.c);
+    const isFriendly = isMyFriendlyUnit(u);
+    const tr = `translate3d(${uvp.c * TILE_PX}px, ${uvp.r * TILE_PX}px, 0)`;
     if (anc._lastTr !== tr) { anc.style.transform = tr; anc._lastTr = tr; }
-    const zi = isDead ? '3' : String(10 + u.r * 2 + (u.id === selectedUnitId ? 1 : 0));
+    const zi = isDead ? '3' : String(10 + uvp.r * 2 + (u.id === selectedUnitId ? 1 : 0));
     if (anc.style.zIndex !== zi) anc.style.zIndex = zi;
+    const isPvpReady = Boolean(
+      isOnlinePvp() && gameState === STATE.PLAYER_TURN && isMyOnlineTurn() &&
+      isFriendly && !isDead && !u.isTower && !u.stunned && u.sleepTurns <= 0 && (u.ap > 0 || u.postMoveOnly)
+    );
     anc.classList.toggle('dead', isDead);
     anc.classList.toggle('selected', !isDead && u.id === selectedUnitId);
-    anc.classList.toggle('exhausted', !isDead && u.team === 'player' && u.ap <= 0 && !u.postMoveOnly);
+    anc.classList.toggle('pvp-ready', isPvpReady);
+    anc.classList.toggle('exhausted', !isDead && isHumanControlledTeam(u.team) && u.ap <= 0 && !u.postMoveOnly);
     anc.classList.toggle('invincible', !isDead && u.invincibleTurns > 0);
     anc.classList.toggle('lockhp', !isDead && u.lockHpTurns > 0);
     anc.classList.toggle('sleeping', !isDead && u.sleepTurns > 0);
     anc.classList.toggle('stealth', !isDead && u.stealthTurns > 0);
     anc.classList.toggle('frozen', !isDead && u.frozenTurns > 0);
     anc.classList.toggle('fortress', !isDead && u.fortressTurns > 0);
-    anc.classList.toggle('flip-left', u.facingLeft);
+    anc.classList.toggle('flip-left', isBoardFlipped() ? !u.facingLeft : u.facingLeft);
     updateUnitVisualFrame(u, anc);
 
     if (isDead) return;
@@ -12421,7 +12498,7 @@ function renderUnits() {
     if (eH.yy.textContent !== yyShort) eH.yy.textContent = yyShort;
     if (isHumanControlledTeam(u.team) && !u.isTower) {
       eH.ap.style.display = '';
-      eH.ap.className = 'hud-ap-circle' + (u.team === 'enemy' ? ' enemy-ap' : '');
+      eH.ap.className = 'hud-ap-circle' + (isFriendly ? '' : ' enemy-ap');
       const apTxt = u.postMoveOnly ? '退' : String(u.ap);
       if (eH.ap.textContent !== apTxt) eH.ap.textContent = apTxt;
     } else {
@@ -12433,12 +12510,12 @@ function renderUnits() {
     } else {
       eH.shBg.style.display = 'none';
     }
-    const hpCls = u.team === 'enemy' ? 'hp-bar-fill enemy' : 'hp-bar-fill';
+    const hpCls = isFriendly ? 'hp-bar-fill' : 'hp-bar-fill enemy';
     if (eH.hpFill.className !== hpCls) eH.hpFill.className = hpCls;
     eH.hpFill.style.width = `${hpPct}%`;
     if (!u.isTower) {
       eH.qiBg.style.display = '';
-      const qiCls = u.team === 'enemy' ? ('qi-bar-fill enemy' + (u.qi >= 100 ? ' full' : '')) : 'qi-bar-fill';
+      const qiCls = isFriendly ? 'qi-bar-fill' : ('qi-bar-fill enemy' + (!isPvpBattle() && u.qi >= 100 ? ' full' : ''));
       if (eH.qiFill.className !== qiCls) eH.qiFill.className = qiCls;
       eH.qiFill.style.width = `${qiPct}%`;
     } else {
@@ -12640,8 +12717,9 @@ function updateFloatingUiPosition() {
   const u = getUnitById(selectedUnitId);
   if (!u) return;
   const { w, h } = getViewportSize();
-  const unitLeft = camX + u.c * TILE_PX * camScale;
-  const unitTop = camY + u.r * TILE_PX * camScale;
+  const vp = toViewPos(u.r, u.c);
+  const unitLeft = camX + vp.c * TILE_PX * camScale;
+  const unitTop = camY + vp.r * TILE_PX * camScale;
   const unitSize = TILE_PX * camScale;
 
   if (cachedQuickPill) {
@@ -12795,10 +12873,11 @@ function renderThreatIndicators() {
 
   for (let i = 0; i < units.length; i++) {
     const e = units[i];
-    if (e.team !== 'enemy' || e.hp <= 0) continue;
+    if (isMyFriendlyUnit(e) || e.hp <= 0) continue;
     activeIds.add(e.id);
-    const sx = camX + (e.c + 0.5) * TILE_PX * camScale;
-    const sy = camY + (e.r + 0.5) * TILE_PX * camScale;
+    const evp = toViewPos(e.r, e.c);
+    const sx = camX + (evp.c + 0.5) * TILE_PX * camScale;
+    const sy = camY + (evp.r + 0.5) * TILE_PX * camScale;
     let el = threatNodePool.get(e.id);
 
     if (sx >= 14 && sx <= w - 14 && sy >= 14 && sy <= h - 14) {
@@ -12823,7 +12902,7 @@ function renderThreatIndicators() {
     if (Math.abs(dx) > Math.abs(dy)) arrow = dx < 0 ? '◀' : '▶';
     else arrow = dy < 0 ? '▲' : '▼';
 
-    const dist = Math.max(1, Math.round(Math.hypot(e.r - centerR, e.c - centerC)));
+    const dist = Math.max(1, Math.round(Math.hypot(evp.r - centerR, evp.c - centerC)));
     const px = Math.max(36, Math.min(w - 36, sx));
     const py = Math.max(20, Math.min(h - 20, sy));
     const txt = `${e.char} ${arrow}${dist}格`;
@@ -12840,8 +12919,9 @@ function renderThreatIndicators() {
 
 function spawnFloatText(r, c, text, type = 'dmg') {
   const fx = document.getElementById('fxLayer'), el = document.createElement('div');
+  const vp = toViewPos(r, c);
   el.className = `float-text ${type}`; el.textContent = text;
-  el.style.left = `${c * TILE_PX + TILE_PX / 2}px`; el.style.top = `${r * TILE_PX + 16}px`;
+  el.style.left = `${vp.c * TILE_PX + TILE_PX / 2}px`; el.style.top = `${vp.r * TILE_PX + 16}px`;
   fx.appendChild(el); setTimeout(() => el.remove(), type === 'taiji' ? 1350 : 950);
 }
 function addLog(msg, cls = '') {
