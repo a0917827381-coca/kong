@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v1.36 — 暗黑水墨・跨機斷線重連與在線偵測版</title>
+<title>《論語戰棋》v1.37 — 暗黑水墨・演武選角履歷與 PvP 玉簡重做版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
@@ -2580,6 +2580,21 @@
     font-size: 0.56rem; font-weight: 800; color: var(--gold-bright);
   }
   .pvp-pick-name { font-family: var(--font-serif); font-size: 0.76rem; font-weight: 900; }
+  .pvp-pick-stats {
+    font-size: 0.56rem; color: #b5ded8; line-height: 1.25;
+    background: rgba(12, 14, 15, 0.78); border: 1px solid #353027;
+    border-radius: 4px; padding: 2px 3px; width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pvp-info-btn {
+    position: absolute; bottom: 24px; right: 4px;
+    width: 20px; height: 20px; border-radius: 999px;
+    background: rgba(24, 22, 18, 0.94); border: 1px solid #8c6d3b;
+    color: var(--gold-bright); font-size: 0.66rem; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 2; padding: 0;
+  }
+  .pvp-info-btn:active { transform: scale(0.9); background: #4a3518; }
   .pvp-pick-sub { font-size: 0.58rem; color: #9a9284; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
   .tile.goal-tile.reached::after {
@@ -3975,6 +3990,85 @@ function openEnemyDetail(unitId) {
   });
 }
 
+function getJadePvpCopy(j) {
+  if (!j) return { baseDesc: '', awakenDesc: '' };
+  if (j.id === 'jade_minxing') {
+    return {
+      baseDesc: '【演武重做】無視坎卦積水減速，且主動攻擊時令對手該次反擊傷害 -35%。',
+      awakenDesc: j.awakenDesc
+    };
+  }
+  if (j.id === 'jade_zhishan') {
+    return {
+      baseDesc: j.baseDesc,
+      awakenDesc: '【本命艮・演武重做】大回合結束時若身處【杏壇十字區】，立即獲得 +25 氣與 45 護盾。'
+    };
+  }
+  if (j.id === 'jade_fuqiu') {
+    return {
+      baseDesc: '【演武補強】防禦 +15%，擊殺或觸發太極合擊時額外 +100 兩軍資金並為自身回復 +15 浩然氣。',
+      awakenDesc: j.awakenDesc
+    };
+  }
+  return { baseDesc: j.baseDesc, awakenDesc: j.awakenDesc };
+}
+
+function getPvpHeroStatSummary(heroId) {
+  const tpl = DATA_UNITS[heroId];
+  const prog = getFairPvpProgForHero(heroId);
+  const inner = prog.inner;
+  const lvB = prog.lv - 1;
+  const eqB = getEquipStatBonus(prog.equip);
+  const jb = getUnitJadeSlotBonuses(prog);
+  const slotStatM = 1 + jb.statPct;
+  const jades = (prog.jadeSlots || []).filter(jid => jid && jid !== 'none');
+  const fuqiuDefM = jades.includes('jade_fuqiu') ? 1.15 : 1.0;
+  const minxingBonus = (jades.includes('jade_minxing') && tpl.trigram === 'xun') ? 1 : 0;
+  const hp = tpl.maxHp + lvB * 10 + (inner.li || 0) * 18 + jb.hpBonus;
+  const atk = Math.round((tpl.baseAtk + lvB * 3 + (inner.she || 0) * 5 + eqB.atk) * slotStatM);
+  const def = Math.round((tpl.baseDef + lvB * 2 + (inner.shu || 0) * 3) * slotStatM * fuqiuDefM);
+  const move = tpl.baseMove + (inner.yu || 0) + minxingBonus;
+  const baseRange = tpl.range || (tpl.basicId ? DATA_SKILLS[tpl.basicId].range : 1);
+  const range = baseRange + (prog.equip.weapon === 'ex_zixia' ? 1 : 0) + minxingBonus;
+  const critPct = Math.round(((inner.num || 0) * 0.08 + eqB.crit) * 100);
+  const startQi = Math.min(100, 50 + (inner.yue || 0) * 15 + eqB.qi);
+  return { hp, atk, def, move, range, critPct, startQi, prog, jades };
+}
+
+function openPvpHeroPreview(heroId) {
+  const tpl = DATA_UNITS[heroId];
+  if (!tpl) return;
+  const st = getPvpHeroStatSummary(heroId);
+  const wEq = DATA_EQUIPS[st.prog.equip.weapon];
+  const jList = st.jades.map(jid => DATA_JADE_SLIPS[jid]).filter(Boolean);
+  const jHtml = jList.map(j => {
+    const c = getJadePvpCopy(j);
+    return `<div style="background:#1c1711; border:1px solid #8c6d3b; border-radius:5px; padding:5px 8px; font-size:0.72rem; margin-bottom:4px;"><strong style="color:#ecd29b;">【${TRIGRAM_LABELS[j.trigram]}・${j.name}】</strong>${c.baseDesc} <span style="color:#79c997;">${c.awakenDesc}</span></div>`;
+  }).join('');
+  const isPicked = pvpState.p1Picks.includes(heroId);
+  showInkDialog({
+    seal: tpl.char,
+    sealTone: 'info',
+    title: `${tpl.name}（演武 Lv.15 滿配履歷）`,
+    bodyHtml: `
+      <div class="detail-hero-row">
+        ${buildAvatarHtml(heroId, 'md', false)}
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:900; color:#ecd29b;">${tpl.role}｜${tpl.yinYang}・本命${TRIGRAM_LABELS[tpl.trigram]}卦</div>
+          <div style="font-size:0.73rem; color:#cfc7b8; margin-top:3px;">血 <strong>${st.hp}</strong>｜攻 <strong>${st.atk}</strong>｜防 <strong>${st.def}</strong></div>
+          <div style="font-size:0.72rem; color:#8ec9c2; margin-top:2px;">移 ${st.move}格｜程 ${st.range}格｜暴 +${st.critPct}%｜開局氣 ${st.startQi}</div>
+        </div>
+      </div>
+      ${wEq ? `<div style="font-size:0.72rem; color:#d6cebf; margin-bottom:6px;"><strong>專武【${wEq.name}】：</strong>${wEq.shortDesc}</div>` : ''}
+      ${jHtml}
+      <div class="ink-icon-grid cols-4" style="margin-top:6px;">${buildSkillIconGridHtml(heroId)}</div>`,
+    actions: [
+      { label: '關閉', cls: '' },
+      { label: isPicked ? '移出出戰名單' : '加入出戰名單', cls: isPicked ? 'danger' : 'primary', onClick: () => togglePvpHeroPick(heroId) }
+    ]
+  });
+}
+
 function openPvpUnitDetail(unitId) {
   const u = getUnitById(unitId);
   if (!u) return;
@@ -3982,7 +4076,10 @@ function openPvpUnitDetail(unitId) {
   if (!tpl) return;
   const wEq = DATA_EQUIPS[u.equip?.weapon];
   const jList = (u.jadeSlips || []).map(jid => DATA_JADE_SLIPS[jid]).filter(Boolean);
-  const jHtml = jList.map(j => `<div style="background:#1c1711; border:1px solid #8c6d3b; border-radius:5px; padding:5px 8px; font-size:0.72rem; margin-bottom:4px;"><strong style="color:#ecd29b;">【${TRIGRAM_LABELS[j.trigram]}・${j.name}】</strong>${j.baseDesc} <span style="color:#79c997;">${j.awakenDesc}</span></div>`).join('');
+  const jHtml = jList.map(j => {
+    const c = getJadePvpCopy(j);
+    return `<div style="background:#1c1711; border:1px solid #8c6d3b; border-radius:5px; padding:5px 8px; font-size:0.72rem; margin-bottom:4px;"><strong style="color:#ecd29b;">【${TRIGRAM_LABELS[j.trigram]}・${j.name}】</strong>${c.baseDesc} <span style="color:#79c997;">${c.awakenDesc}</span></div>`;
+  }).join('');
   showInkDialog({
     seal: u.team === 'player' ? '甲' : '乙',
     sealTone: u.team === 'player' ? 'info' : 'warn',
@@ -7400,18 +7497,21 @@ function renderPvpSetupModal() {
   gridEl.innerHTML = '';
   ALL_PLAYER_IDS.forEach(hid => {
     const tpl = DATA_UNITS[hid];
+    const st = getPvpHeroStatSummary(hid);
     const exEq = Object.values(DATA_EQUIPS).find(e => e.exclusiveFor === hid);
     const pickIdx = arr.indexOf(hid);
     const isPicked = pickIdx >= 0;
-    const card = document.createElement('button');
+    const card = document.createElement('div');
     card.className = 'pvp-pick-card' + (isPicked ? ' picked-p1' : '');
     card.onclick = () => togglePvpHeroPick(hid);
     card.innerHTML = `
       ${isPicked ? `<span class="pvp-pick-num">#${pickIdx + 1}</span>` : ''}
       <span class="pvp-pick-yy">${tpl.yinYang === '陽/陰' ? '陰陽' : tpl.yinYang}・${TRIGRAM_LABELS[tpl.trigram]}</span>
       ${buildAvatarHtml(hid, 'sm', false)}
+      <button type="button" class="pvp-info-btn" title="查看滿配履歷" onclick="event.stopPropagation(); openPvpHeroPreview('${hid}')">i</button>
       <div class="pvp-pick-name">${tpl.name}</div>
-      <div class="pvp-pick-sub">${exEq ? exEq.name : tpl.role.slice(0, 6)}</div>`;
+      <div class="pvp-pick-sub">${exEq ? exEq.name : tpl.role.slice(0, 6)}</div>
+      <div class="pvp-pick-stats">血${st.hp} 攻${st.atk} 移${st.move} 程${st.range}</div>`;
     gridEl.appendChild(card);
   });
   refreshAllSpriteCanvases();
@@ -7605,6 +7705,11 @@ async function endPvpBigRound() {
       a.shield = (a.shield || 0) + 25;
       spawnFloatText(a.r, a.c, '富而+25盾', 'heal');
     });
+  });
+  units.filter(p => p.hp > 0 && !p.isTower && isJadeAwakened(p, 'jade_zhishan') && PVP_ALTAR_SET.has(keyOf(p.r, p.c))).forEach(p => {
+    p.qi = Math.min(100, (p.qi || 0) + 25);
+    p.shield = (p.shield || 0) + 45;
+    spawnFloatText(p.r, p.c, '至善杏壇+25氣/45盾', 'taiji');
   });
   for (const tower of units.filter(u => u.isTower && u.hp > 0)) {
     const twRange = tower.range || 3;
@@ -9290,7 +9395,7 @@ function getActiveOverwatchArchers() {
 function computeReachable(unit) {
   const maxMove = getEffectiveStats(unit).move, dist = new Map(), parent = new Map(), pq = [{ r: unit.r, c: unit.c, cost: 0 }];
   dist.set(keyOf(unit.r, unit.c), 0);
-  const ignoreWater = (unit.equip && unit.equip.book === 'qian_zaodu') || hasJade(unit, 'jade_shizhe');
+  const ignoreWater = (unit.equip && unit.equip.book === 'qian_zaodu') || hasJade(unit, 'jade_shizhe') || (isPvpBattle() && hasJade(unit, 'jade_minxing'));
   while (pq.length) {
     pq.sort((a, b) => a.cost - b.cost); const cur = pq.shift();
     if (cur.cost > dist.get(keyOf(cur.r, cur.c))) continue;
@@ -9876,6 +9981,10 @@ async function executePlayerCounter(defender, attacker, choice) {
       const isCrit = forceCrit || (combatRandom() < critChance);
       let dmg = calcDamage(stats.atk * mult * elemM, getEffectiveStats(attacker).def * (1 - pen), isCrit, attacker);
       if (hasActiveAffix('no_impose')) dmg = Math.round(dmg * 1.3);
+      if (isPvpBattle() && hasJade(attacker, 'jade_minxing')) {
+        dmg = Math.max(1, Math.round(dmg * 0.65));
+        spawnFloatText(attacker.r, attacker.c, '敏於行・反傷-35%', 'info');
+      }
       await playAttackVfx(defender, attacker); if (isCrit) triggerHitstop(60);
       await applyDamage(attacker, dmg, isCrit, false, defender);
       if (hasJade(defender, 'jade_budong')) defender.defStanceTurns = Math.max(defender.defStanceTurns, 1);
@@ -9915,7 +10024,11 @@ async function executePlayerCounter(defender, attacker, choice) {
       spawnVfx(attacker.r, attacker.c, true, '反擊・' + sk.name);
       if (sk.type === 'charge_stun') {
         defender.defBreakTurns = 2; triggerCameraShake(5, 180);
-        const dmg = calcDamage(stats.atk * sk.mult * hex.yangBoost, getEffectiveStats(attacker).def * 0.7, combatRandom() < (hex.critRate + 0.1), attacker);
+        let dmg = calcDamage(stats.atk * sk.mult * hex.yangBoost, getEffectiveStats(attacker).def * 0.7, combatRandom() < (hex.critRate + 0.1), attacker);
+        if (isPvpBattle() && hasJade(attacker, 'jade_minxing')) {
+          dmg = Math.max(1, Math.round(dmg * 0.65));
+          spawnFloatText(attacker.r, attacker.c, '敏於行・反傷-35%', 'info');
+        }
         await applyDamage(attacker, dmg, false, false, null);
         if (attacker.hp > 0) { attacker.stunned = true; spawnFloatText(attacker.r, attacker.c, '暈眩！', 'info'); }
       } else if (sk.type === 'bribe') {
@@ -10849,7 +10962,13 @@ async function checkTaijiCombo(currUnit, targetEnemy) {
     }
     if (hasJade(prev, 'jade_fuqiu') || hasJade(currUnit, 'jade_fuqiu')) {
       addTeamGold(allyT, 100);
-      spawnFloatText(currUnit.r, currUnit.c, '富而可求+100兩', 'taiji');
+      if (isPvpBattle()) {
+        if (hasJade(prev, 'jade_fuqiu')) prev.qi = Math.min(100, prev.qi + 15);
+        if (hasJade(currUnit, 'jade_fuqiu')) currUnit.qi = Math.min(100, currUnit.qi + 15);
+        spawnFloatText(currUnit.r, currUnit.c, '富而+100兩/+15氣', 'taiji');
+      } else {
+        spawnFloatText(currUnit.r, currUnit.c, '富而可求+100兩', 'taiji');
+      }
     }
     addLog(`★ 【太極合擊】(${prev.name}×${currUnit.name}) 追加 ${dmg} 真傷並回血+12、回氣+15！`, 'taiji');
   }
@@ -11063,7 +11182,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
       finalDmg = Math.round(finalDmg * 1.2); // 1.5x -> 1.8x 暴傷
     }
   }
-  if (target.team === 'player' && hasJade(target, 'jade_zhishan') && !target.moved) {
+  if (isHumanControlledTeam(target.team) && hasJade(target, 'jade_zhishan') && !target.moved) {
     finalDmg = Math.max(1, Math.round(finalDmg * 0.8));
   }
   if (target.team === 'player' && target.firstTurnGuardTurns > 0 && !isTrue) {
@@ -11163,7 +11282,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   if (isHumanControlledTeam(target.team)) target.qi = Math.min(100, target.qi + 15);
   else if (target.team === 'enemy' && finalDmg > 0) gainEnemyShaQi(target, target.enemyType === 'boss' ? 6 : 5);
   // 《逝者如斯》20% 吸血（本命坎覺醒：溢出轉護盾上限 35% HP）
-  if (attacker && attacker.team === 'player' && attacker.hp > 0 && finalDmg > 0 && hasJade(attacker, 'jade_shizhe')) {
+  if (attacker && isHumanControlledTeam(attacker.team) && attacker.hp > 0 && finalDmg > 0 && hasJade(attacker, 'jade_shizhe')) {
     const drain = Math.max(4, Math.round(finalDmg * 0.20 * (attacker.grievousTurns > 0 ? 0.5 : 1)));
     const missing = attacker.maxHp - attacker.hp;
     const realHeal = Math.min(missing, drain);
@@ -11276,14 +11395,19 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     }
     spawnFloatText(target.r, target.c, '擊破！', 'info');
     // v1.27 玉簡擊殺觸發（《見義勇為》覺醒《富而可求》《雷厲風行》）
-    if (target.team === 'enemy' && attacker && attacker.team === 'player' && attacker.hp > 0) {
+    if (attacker && isHumanControlledTeam(attacker.team) && target.team !== attacker.team && attacker.hp > 0) {
       if (isJadeAwakened(attacker, 'jade_jianyi')) {
         attacker.qi = Math.min(100, attacker.qi + 25);
         spawnFloatText(attacker.r, attacker.c, '見義+25氣', 'taiji');
       }
       if (hasJade(attacker, 'jade_fuqiu')) {
-        saveData.gold += 100; persistSave();
-        spawnFloatText(attacker.r, attacker.c, '富而可求+100兩', 'taiji');
+        addTeamGold(attacker.team, 100);
+        if (isPvpBattle()) {
+          attacker.qi = Math.min(100, attacker.qi + 15);
+          spawnFloatText(attacker.r, attacker.c, '富而+100兩/+15氣', 'taiji');
+        } else {
+          spawnFloatText(attacker.r, attacker.c, '富而可求+100兩', 'taiji');
+        }
       }
       if (hasJade(attacker, 'jade_leili')) {
         attacker._leiliKillTrigger = true;
