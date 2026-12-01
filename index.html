@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v1.39 — 暗黑水墨・天道15層宗師鏡像演武版</title>
+<title>《論語戰棋》v1.41 — 暗黑水墨・韋編三絕兩段隨機控場版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
@@ -3638,9 +3638,9 @@ const DATA_EQUIPS = {
 const DATA_HEXAGRAMS = [
   { id: 'qian', name: '乾卦', opposite: 'kun',  desc: '天行健：攻擊+25%、暴擊+30%',       warcryDesc: '戰吼：全軍立即 +25 氣並攻防+20%(1回合)', atkMult: 1.25, defMult: 1.0, moveMod: 0,  critRate: 0.30, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
   { id: 'kun',  name: '坤卦', opposite: 'qian', desc: '厚德載物：防禦+50%、移動-1',       warcryDesc: '戰吼：全軍獲得 +40 護盾並淨化負面狀態',    atkMult: 1.0,  defMult: 1.5, moveMod: -1, critRate: 0.05, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
-  { id: 'kan',  name: '坎卦', opposite: 'li',   desc: '習坎重險：場地積水(耗2)、陰招+25%', warcryDesc: '戰吼：澤水困敵，全體敵軍凍結 1 回合',     atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: true,  yangBoost: 1.0,  yinBoost: 1.25, rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
+  { id: 'kan',  name: '坎卦', opposite: 'li',   desc: '習坎重險：場地積水(耗2)、陰招+25%', warcryDesc: '戰吼：澤水困敵，隨機凍結 2 敵（優先未動，已動延至下回合）',     atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: true,  yangBoost: 1.0,  yinBoost: 1.25, rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
   { id: 'li',   name: '離卦', opposite: 'kan',  desc: '麗乎明：陽招+25%、普攻附灼燒',     warcryDesc: '戰吼：天火焚陣，全敵受 25 真傷＋灼燒 2 回合', atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.15, waterMap: false, yangBoost: 1.25, yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, burnOnHit: true },
-  { id: 'zhen', name: '震卦', opposite: 'xun',  desc: '驚雷百里：移動+1、攻擊+15%',       warcryDesc: '戰吼：全軍移+2暴+20%，震暈孔子3格內敵軍', atkMult: 1.15, defMult: 1.0, moveMod: 1,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
+  { id: 'zhen', name: '震卦', opposite: 'xun',  desc: '驚雷百里：移動+1、攻擊+15%',       warcryDesc: '戰吼：全軍移+2暴+20%，隨機震暈 2 敵（優先未動，已動延暈）', atkMult: 1.15, defMult: 1.0, moveMod: 1,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
   { id: 'xun',  name: '巽卦', opposite: 'zhen', desc: '隨風無孔：射程+1、行動+10氣',     warcryDesc: '戰吼：全軍 +15 氣，已耗盡行動友軍 +1 AP',   atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 1, healMult: 1.0, taijiBonus: 0, bonusQi: 10 },
   { id: 'gen',  name: '艮卦', opposite: 'dui',  desc: '止如山嶽：未移動減傷30%、防禦+20%', warcryDesc: '戰吼：全軍防禦姿態(減傷25%)＋獲得 30 護盾', atkMult: 1.0,  defMult: 1.2, moveMod: 0,  critRate: 0.05, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, stillDmgRed: 0.30 },
   { id: 'dui',  name: '兌卦', opposite: 'gen',  desc: '麗澤相悅：治療+30%、太極合擊+20傷', warcryDesc: '戰吼：甘霖潤澤，全軍回血 25%（豁免禁補）＋15氣', atkMult: 1.0, defMult: 1.0, moveMod: 0, critRate: 0.10, waterMap: false, yangBoost: 1.0, yinBoost: 1.0, rangeMod: 0, healMult: 1.3, taijiBonus: 20 }
@@ -7590,6 +7590,7 @@ function launchPvpStage(stageObj, presetDivRes = null) {
   pvpState.hexFlipUsedThisTurn = { player: false, enemy: false };
   pvpState.xinzhaiTurns = { player: 0, enemy: 0 };
   pvpState.lastActionByTeam = { player: null, enemy: null };
+  aiPvpThinking = false;
   selectedUnitId = null; actionMode = 'move'; activeComboDef = null; pendingMove = null;
   activeSkillPen40 = false; activeUltOrCombo = false; ultAlertPendingIds.clear(); reinforcementWaveIdx = 0; bossTelegraphs = [];
   reachableTiles.clear(); targetableTiles.clear(); lastPlayerAction = null;
@@ -7840,6 +7841,11 @@ async function endPvpBigRound() {
     u.ap = u.isTower ? 0 : u.maxAp; u.moved = false; u.acted = false; u.hasActedThisTurn = false;
     u.postMoveOnly = false; u.moveDistThisTurn = 0; u.leiliDodgeBoost = false;
     if (u.stunned) u.stunned = false;
+    if (u.delayedStun) {
+      u.delayedStun = false;
+      u.stunned = true;
+      spawnFloatText(u.r, u.c, '延暈發作！', 'info');
+    }
     ['sleepTurns','confusedTurns','buffTurns','hasteBuffTurns','defBreakTurns','invincibleTurns','lockHpTurns','vulnerableTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns','grievousTurns','slowMoveTurns','reflectTurns','defStanceTurns','fortressTurns','armorBrokenTurns','tauntTurns','dodgeTurns','dodgeCounterTurns','stealthTurns','linkTurns'].forEach(k => {
       if (u[k] > 0) u[k]--;
     });
@@ -7856,8 +7862,10 @@ async function endPvpBigRound() {
     if (!u.isTower && hasJade(u, 'jade_keji')) {
       const hh = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * 0.08));
       if (hh > 0) u.hp += hh;
-      const debuffKeys = ['defBreakTurns','burnTurns','internalBleedTurns','vulnerableTurns','confusedTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns'];
-      for (const dk of debuffKeys) { if (u[dk] > 0) { u[dk] = 0; break; } }
+      if (u.stunned) { u.stunned = false; } else if (u.delayedStun) { u.delayedStun = false; } else {
+        const debuffKeys = ['defBreakTurns','burnTurns','internalBleedTurns','vulnerableTurns','confusedTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns'];
+        for (const dk of debuffKeys) { if (u[dk] > 0) { u[dk] = 0; break; } }
+      }
     }
   });
   pvpState.activeTeam = pvpState.firstTeam;
@@ -9661,7 +9669,7 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
     basicId: tpl.basicId || null, skillId: tpl.skillId || null, ultId: tpl.ultId || null,
     ap: tpl.isTower ? 0 : 1, maxAp: tpl.isTower ? 0 : 1, moved: false, acted: Boolean(tpl.isTower), hasActedThisTurn: false, chunqiuPendingExtra: false, postMoveOnly: false, overwatch: false,
     isTower: Boolean(tpl.isTower),
-    stunned: false, sleepTurns: 0, defBreakTurns: 0, burnTurns: 0,
+    stunned: false, delayedStun: false, sleepTurns: 0, defBreakTurns: 0, burnTurns: 0,
     internalBleedTurns: 0, vulnerableTurns: 0, confusedTurns: 0, frozenTurns: 0,
     silenceTurns: 0, harshTaxTurns: 0, shakenTurns: 0, doubtTurns: 0, grievousTurns: 0, slowMoveTurns: 0, reflectTurns: 0, firstTurnGuardTurns: 0,
     enemyTraits, cicadaReady: enemyTraits.includes('cicada'), vengefulStacks: 0,
@@ -9680,11 +9688,13 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
   };
 }
 function retreatToMap() {
+  aiPvpThinking = false;
   if (isOnlinePvp() && gameState !== STATE.GAME_OVER) {
     sendOnlinePvpEvent({ type: 'forfeit' });
   }
   cleanupOnlinePvpListeners(false);
-  switchScene('map');
+  if (activeStage && activeStage.isTowerFloor) switchScene('tower');
+  else switchScene('map');
 }
 
 function getEffectiveYinYang(u) { return (u.equip && (u.equip.book === 'lianshan' || u.equip.weapon === 'tai_chu_sword')) ? '陽/陰' : u.yinYang; }
@@ -10271,6 +10281,7 @@ async function moveUnitSmooth(unit, path, isPlayer) {
 function countUnitDebuffs(u) {
   let n = 0;
   if (u.stunned) n++;
+  if (u.delayedStun) n++;
   if (u.sleepTurns > 0) n++;
   if (u.defBreakTurns > 0) n++;
   if (u.burnTurns > 0) n++;
@@ -10285,7 +10296,7 @@ function countUnitDebuffs(u) {
   return n;
 }
 function clearUnitDebuffs(u) {
-  u.stunned = false; u.sleepTurns = 0; u.defBreakTurns = 0; u.burnTurns = 0;
+  u.stunned = false; u.delayedStun = false; u.sleepTurns = 0; u.defBreakTurns = 0; u.burnTurns = 0;
   u.internalBleedTurns = 0; u.vulnerableTurns = 0; u.confusedTurns = 0; u.frozenTurns = 0;
   u.silenceTurns = 0; u.shakenTurns = 0; u.doubtTurns = 0; u.grievousTurns = 0;
 }
@@ -10848,7 +10859,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         AudioManager.play('guqin');
         const ziyouEx = Boolean(unit.equip && unit.equip.weapon === 'ex_ziyou');
         units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower && manhattan(unit.r, unit.c, a.r, a.c) <= 3).forEach(a => {
-          a.hasteBuffTurns = 2; a.confusedTurns = 0; a.stunned = false;
+          a.hasteBuffTurns = 2; a.confusedTurns = 0; a.stunned = false; a.delayedStun = false;
           if (ziyouEx) a.qi = Math.min(100, a.qi + 15);
           if (qiaoSh > 0) a.shield = (a.shield || 0) + qiaoSh;
           spawnFloatText(a.r, a.c, `${ziyouEx ? '移+2 暴+20% +15氣' : '移+2 暴+20%'}${qiaoSh ? ` 盾+${qiaoSh}` : ''}`, 'heal');
@@ -12753,18 +12764,21 @@ function triggerBattleDefeat(titleText, subtitleHtml) {
 }
 
 function checkVictoryOrDefeat() {
+  if (gameState === STATE.GAME_OVER) return true;
   if (isPvpBattle()) {
     const p1Alive = units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower).length;
     const p2Alive = units.filter(u => u.team === 'enemy' && u.hp > 0 && !u.isTower).length;
     let winner = null, reason = '';
-    if (p2Alive === 0) { winner = 'player'; reason = '全滅乙方(北軍)！'; }
-    else if (p1Alive === 0) { winner = 'enemy'; reason = '全滅甲方(南軍)！'; }
+    const isMirror = isAiPvpBattle();
+    if (p2Alive === 0) { winner = 'player'; reason = isMirror ? '全滅心魔鏡像！' : '全滅乙方(北軍)！'; }
+    else if (p1Alive === 0) { winner = 'enemy'; reason = isMirror ? '我方全軍覆沒！' : '全滅甲方(南軍)！'; }
     else if (pvpState.scores.player >= 3) { winner = 'player'; reason = `率先佔領杏壇達 ${pvpState.scores.player} 分！`; }
     else if (pvpState.scores.enemy >= 3) { winner = 'enemy'; reason = `率先佔領杏壇達 ${pvpState.scores.enemy} 分！`; }
     if (winner) {
-      if (isAiPvpBattle() && activeStage.isTowerFloor) {
+      aiPvpThinking = false;
+      if (isMirror && activeStage.isTowerFloor) {
         if (winner === 'player') {
-          handleVictory();
+          triggerBattleVictory();
         } else {
           triggerBattleDefeat('心魔鏡像獲勝', `${reason}<br>最終杏壇積分：<strong>我方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 心魔</strong>（共 ${turnNumber} 大回合）<br>可調整營地出戰前 5 人陣容後再戰！`);
         }
@@ -13057,6 +13071,44 @@ function openHexModal() {
   document.getElementById('hexModal').classList.add('show');
 }
 
+function pickWeibianControlTargets(enemies, ccType, maxCount = 2) {
+  const shuffleDet = arr => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(combatRandom() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const valid = enemies.filter(e => e && e.hp > 0 && !e.isTower);
+  const alreadyHas = e => ccType === 'freeze'
+    ? (e.frozenTurns > 0)
+    : (e.stunned || e.delayedStun || e.sleepTurns > 0);
+  const isUnacted = e => !isPvpBattle() || (e.ap > 0 && !e.acted);
+
+  // 第一段：優先從「尚未行動且未受控」的敵軍中隨機抽選
+  const tier1 = shuffleDet(valid.filter(e => isUnacted(e) && !alreadyHas(e)));
+  // 第二段（名額不足時）：從「已行動但未受控」的敵軍補抽並標記為延遲生效
+  const tier2 = shuffleDet(valid.filter(e => !isUnacted(e) && !alreadyHas(e)));
+  // 保底：若全場都已有控場，才從剩餘未動/已動中補滿
+  const tier3 = shuffleDet(valid.filter(e => alreadyHas(e)));
+
+  const res = [];
+  const used = new Set();
+  const takeFrom = (pool, delayedFlag) => {
+    for (const u of pool) {
+      if (res.length >= maxCount) break;
+      if (used.has(u.id)) continue;
+      used.add(u.id);
+      res.push({ unit: u, delayed: delayedFlag === 'auto' ? !isUnacted(u) : delayedFlag });
+    }
+  };
+  takeFrom(tier1, false);
+  takeFrom(tier2, true);
+  takeFrom(tier3, 'auto');
+  return res;
+}
+
 async function executeWeibianSanzhuo(idx) {
   const actTeam = getActiveControlTeam();
   const kong = getTeamUnitByHero(actTeam, 'p_kong');
@@ -13106,10 +13158,16 @@ async function executeWeibianSanzhuo(idx) {
         spawnFloatText(p.r, p.c, '淨化+40盾', 'heal');
       });
     } else if (hex.id === 'kan') {
-      enemies.forEach(e => {
-        e.frozenTurns = Math.max(e.frozenTurns, 1);
+      const picked = pickWeibianControlTargets(enemies, 'freeze', 2);
+      picked.forEach(({ unit: e, delayed }) => {
         VfxEngine.spawnRipple(e.r, e.c, '#8ec9c2', 2, false);
-        spawnFloatText(e.r, e.c, '澤水凍結！', 'info');
+        if (delayed) {
+          e.frozenTurns = Math.max(e.frozenTurns, 2);
+          spawnFloatText(e.r, e.c, '澤水延凍！', 'info');
+        } else {
+          e.frozenTurns = Math.max(e.frozenTurns, 1);
+          spawnFloatText(e.r, e.c, '澤水凍結！', 'info');
+        }
       });
     } else if (hex.id === 'li') {
       for (const e of enemies) {
@@ -13123,9 +13181,17 @@ async function executeWeibianSanzhuo(idx) {
         p.hasteBuffTurns = Math.max(p.hasteBuffTurns, 2);
         spawnFloatText(p.r, p.c, '移+2 暴+20%', 'taiji');
       });
-      enemies.filter(e => manhattan(kong.r, kong.c, e.r, e.c) <= 3).forEach(e => {
-        if (hasActiveAffix('stoic_wood') || e.ultAlert) spawnFloatText(e.r, e.c, e.ultAlert ? '警覺免暈！' : '剛毅免疫！', 'info');
-        else { e.stunned = true; spawnFloatText(e.r, e.c, '驚雷暈眩！', 'info'); }
+      const picked = pickWeibianControlTargets(enemies, 'stun', 2);
+      picked.forEach(({ unit: e, delayed }) => {
+        if (hasActiveAffix('stoic_wood') || e.ultAlert) {
+          spawnFloatText(e.r, e.c, e.ultAlert ? '警覺免暈！' : '剛毅免疫！', 'info');
+        } else if (delayed) {
+          e.delayedStun = true;
+          spawnFloatText(e.r, e.c, '驚雷延暈！', 'info');
+        } else {
+          e.stunned = true;
+          spawnFloatText(e.r, e.c, '驚雷暈眩！', 'info');
+        }
       });
     } else if (hex.id === 'xun') {
       allies.forEach(p => {
@@ -13513,6 +13579,7 @@ function renderUnits() {
     if (u.lockHpTurns > 0) flags.push('鎖血');
     if (u.fatalShield) flags.push('齋');
     if (u.stunned) flags.push('暈');
+    if (u.delayedStun) flags.push('延暈');
     if (u.sleepTurns > 0) flags.push('眠');
     if (u.defBreakTurns > 0 || u.shakenTurns > 0) flags.push('破');
     if (u.vulnerableTurns > 0) flags.push('易傷');
