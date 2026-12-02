@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v1.42 — 暗黑水墨・演武防禦大改與主帥光環版</title>
+<title>《論語戰棋》v2.0 — 暗黑水墨・名將道館與中立靈獸版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
@@ -497,7 +497,7 @@
 
   /* 底部導覽列（暗墨卷軸條） */
   .bottom-nav {
-    display: grid; grid-template-columns: repeat(4, 1fr);
+    display: grid; grid-template-columns: repeat(3, 1fr);
     background: linear-gradient(180deg, #141413 0%, #0a0b0c 100%);
     border-top: 1.5px solid #453c2e;
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 4px; flex-shrink: 0;
@@ -882,6 +882,24 @@
   }
   .hp-bar-fill { height: 100%; background: linear-gradient(90deg, #3c7a56, #74bd90); transition: width 0.2s; }
   .hp-bar-fill.enemy { background: linear-gradient(90deg, #8c231e, #d9524a); }
+  .hp-bar-fill.neutral { background: linear-gradient(90deg, #9a6b1f, #f0c25d); }
+  .screen-ink-wash {
+    position: absolute; inset: 0; pointer-events: none; z-index: 94;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 50%, rgba(236, 210, 155, 0.28) 0%, rgba(12, 11, 10, 0.62) 75%);
+    animation: screenInkWashAnim 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .screen-ink-wash-glyph {
+    font-family: var(--font-serif); font-size: 9.5rem; font-weight: 900;
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.95);
+    animation: cutinGlyphPop 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes screenInkWashAnim {
+    0% { opacity: 0; }
+    20% { opacity: 1; }
+    75% { opacity: 0.85; }
+    100% { opacity: 0; }
+  }
   .qi-bar-bg {
     height: 4px; background: rgba(0, 0, 0, 0.88); border: 1px solid rgba(58, 53, 44, 0.95);
     border-radius: 2px; overflow: hidden;
@@ -2762,8 +2780,8 @@
   <div class="top-header">
     <div class="brand-title">論語戰棋・墨韻<span class="title-seal-badge" id="grandTitleSeal">萬世師表</span></div>
     <div class="res-pills">
-      <span class="pill gold" id="navGold">1000兩</span>
-      <span class="pill" id="navSuxiu">束脩:2</span>
+      <span class="pill gold" id="navGold">收徒:3/15</span>
+      <span class="pill" id="navSuxiu">通關:0/15</span>
       <button class="icon-btn" id="btnSound" onclick="toggleSound()">🔊</button>
       <button class="icon-btn" onclick="openSaveModal()" title="存檔/讀檔碼">💾</button>
     </div>
@@ -2913,9 +2931,8 @@
   <!-- ==================== 場景 2：孔門營地 (Master-Detail 聚焦重構) ==================== -->
   <div class="scene" id="sceneCamp">
     <div class="camp-wrap">
-      <!-- 頂部主分頁：弟子養成 vs 束脩羈絆 -->
-      <div class="camp-mode-bar">
-        <button class="btn sm active" id="campModeBtn_char" onclick="switchCampMode('char')">👥 弟子養成</button>
+      <div class="camp-mode-bar" style="display:none;">
+        <button class="btn sm active" id="campModeBtn_char" onclick="switchCampMode('char')">👥 名將圖鑑</button>
         <button class="btn sm" id="campModeBtn_forge" onclick="switchCampMode('forge')">🔨 器作鍛造</button>
         <button class="btn sm" id="campModeBtn_bond" onclick="switchCampMode('bond')">🤝 束脩羈絆</button>
       </div>
@@ -2937,7 +2954,7 @@
         <div class="focus-char-card" id="focusCharCard">
           <div id="focusCharHeader"></div>
 
-          <div class="focus-subtab-bar">
+          <div class="focus-subtab-bar" style="display:none;">
             <button class="focus-subtab-btn active" id="focusTab_profile" onclick="switchFocusSubTab('profile')">📜 履歷招式</button>
             <button class="focus-subtab-btn" id="focusTab_equip" onclick="switchFocusSubTab('equip')">⚔️ 裝備配戴</button>
             <button class="focus-subtab-btn" id="focusTab_talent" onclick="switchFocusSubTab('talent')">✨ 天賦盤</button>
@@ -3118,12 +3135,11 @@
     </div>
   </div>
 
-  <!-- 底部 App 導覽列 -->
+  <!-- 底部 App 導覽列 (v2.0 精簡純戰棋 3 頁) -->
   <div class="bottom-nav" id="bottomNav">
     <button class="nav-tab active" id="navMap" onclick="switchScene('map')"><span>🗺️</span><span>春秋輿圖</span></button>
-    <button class="nav-tab" id="navCamp" onclick="switchScene('camp')"><span>🏕️</span><span>孔門營地</span></button>
-    <button class="nav-tab" id="navShop" onclick="switchScene('shop')"><span>🏪</span><span>列國市集</span></button>
-    <button class="nav-tab" onclick="openSaveModal()"><span>💾</span><span>存檔管理</span></button>
+    <button class="nav-tab" id="navCamp" onclick="switchScene('camp')"><span>📜</span><span>名將圖鑑</span></button>
+    <button class="nav-tab" id="navShop" onclick="openPvpSetupModal('online')"><span>⚔️</span><span>跨機演武</span></button>
   </div>
 </div>
 
@@ -3143,8 +3159,8 @@
     <div class="briefing-meta" id="briefMeta"></div>
     <div class="briefing-actions-v15" style="margin-top:4px;">
       <button class="btn" id="btnReplayStory" onclick="closeModal('stageBriefingModal'); replaySelectedStageStory()" title="重溫本關劇情">📜 劇情</button>
-      <button class="btn gold" onclick="closeModal('stageBriefingModal'); switchScene('camp')">🏕 營地整備</button>
-      <button class="btn primary" id="btnEnterBattle" onclick="closeModal('stageBriefingModal'); startSelectedStage()">⚔ 帶隊出征</button>
+      <button class="btn gold" onclick="closeModal('stageBriefingModal'); switchScene('camp')">📜 名將圖鑑</button>
+      <button class="btn primary" id="btnEnterBattle" onclick="closeModal('stageBriefingModal'); startSelectedStage()">⚔ 排陣迎戰</button>
     </div>
   </div>
 </div>
@@ -3163,6 +3179,7 @@
       • <strong>交替單隻行動</strong>：開局卜陰陽定先手（純粹互補制），<strong>#1 順位即為主帥</strong>提供全隊光環。<br>
       • <strong>雙重勝利</strong>：全滅對手，或大回合結束佔領中央<strong>【杏壇十字 5 格】</strong>先滿 <strong>3 分</strong>勝。
     </div>
+    <div id="pvpEnemyIntelBox" style="display:none; font-size:0.7rem; line-height:1.45; background:#211112; border:1px solid #a8352e; border-radius:6px; padding:6px 8px; color:#ffd6d2;"></div>
     <div id="pvpCommanderPreview" style="font-size:0.7rem; line-height:1.45; background:#181410; border:1px solid #8c6d3b; border-radius:6px; padding:6px 8px; color:#ecd29b;"></div>
     <div id="pvpOnlinePickHead" style="display:flex; font-size:0.76rem; color:#ecd29b; font-weight:800; justify-content:space-between; align-items:center;">
       <span id="pvpOnlinePickCount">請挑選你的出戰 5 人 (5/5)</span>
@@ -3172,6 +3189,10 @@
     <div id="pvpTower15Panel" class="pvp-online-box" style="display:none;">
       <button class="btn primary" id="btnStartTower15Mirror" style="width:100%;" onclick="startTower15MirrorMatch()">⚔ 迎戰心魔鏡像（滿配 5v5）</button>
       <div style="font-size:0.71rem; color:#9a9284; text-align:center;">對面 5 名心魔將 100% 複製你的出戰陣容、主帥光環與奇兵紅利！</div>
+    </div>
+    <div id="pvpCampaignPanel" class="pvp-online-box" style="display:none;">
+      <button class="btn primary" id="btnStartCampaignDojo" style="width:100%;" onclick="confirmStartCampaignDojo()">⚔ 開戰！攻克城池</button>
+      <div id="pvpCampaignHint" style="font-size:0.71rem; color:#9a9284; text-align:center;">全角皆以滿配專屬神兵＋雙本命天賦出戰，看穿敵陣軟克制即可破局！</div>
     </div>
     <div id="pvpOnlinePanel" class="pvp-online-box">
       <div id="pvpOnlineIdleView" style="display:flex; flex-direction:column; gap:7px;">
@@ -3749,6 +3770,11 @@ const DATA_UNITS = {
   p_agu:       { id: 'p_agu',       char: '谷', name: '阿谷處女', role: '高閃武僧・機鋒反擊', team: 'player', color: '#0ea5e9', yinYang: '陽', trigram: 'xun',  maxHp: 115, baseAtk: 38, baseDef: 11, baseMove: 4, basicId: 'agu_basic',     skillId: 'agu_skill',     ultId: 'agu_ult',     spriteSheetKey: 'assets/sprites/agu.png' },
   p_yanzhengzai:{ id: 'p_yanzhengzai', char: '徵', name: '顏徵在', role: '英靈守護・復活淨化', team: 'player', color: '#d97706', yinYang: '陰', trigram: 'kun',  maxHp: 125, baseAtk: 31, baseDef: 16, baseMove: 3, basicId: 'yan_basic',     skillId: 'yan_skill',     ultId: 'yan_ult',     spriteSheetKey: 'assets/sprites/yanzhengzai.png' },
 
+  // ---- v2.0 第三方中立靈獸（東西翼對稱爭奪） ----
+  neutral_turtle: { id: 'neutral_turtle', char: '龜', name: '洛水靈龜', role: '中立靈獸・擊殺全軍回血+50盾', team: 'neutral', isNeutral: true, neutralKind: 'turtle', color: '#0f766e', yinYang: '陰', trigram: 'kan', maxHp: 260, baseAtk: 44, baseDef: 48, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/soldier.png' },
+  neutral_tiger:  { id: 'neutral_tiger',  char: '虎', name: '泰山白虎', role: '中立靈獸・擊殺全軍攻+20%/尾刀滿氣穿防', team: 'neutral', isNeutral: true, neutralKind: 'tiger',  color: '#b45309', yinYang: '陽', trigram: 'li',  maxHp: 220, baseAtk: 74, baseDef: 24, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/cavalry.png' },
+  neutral_qilin:  { id: 'neutral_qilin',  char: '麟', name: '西狩麒麟', role: '中立聖獸・擊殺+1杏壇分+無敵', team: 'neutral', isNeutral: true, neutralKind: 'qilin',  color: '#9333ea', yinYang: '陽/陰', trigram: 'qian', maxHp: 320, baseAtk: 64, baseDef: 40, baseMove: 0, range: 2, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/boss.png' },
+
   // ---- 召喚單位與敵軍 ----
   chariot:     { id: 'chariot', char: '車', name: '僱傭戰車', role: '召喚單位・近戰衝撞', team: 'player', color: '#b45309', yinYang: '陽', trigram: 'zhen', maxHp: 115, baseAtk: 38, baseDef: 16, baseMove: 4, basicId: 'kong_basic', skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/chariot.png' },
   arrow_tower: { id: 'arrow_tower', char: '塔', name: '瞭望箭塔', role: '工兵建築・自動射擊', team: 'player', isTower: true, color: '#92400e', yinYang: '無', trigram: 'gen', maxHp: 90, baseAtk: 30, baseDef: 18, baseMove: 0, range: 3, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/tower.png' },
@@ -3764,6 +3790,26 @@ const ALL_PLAYER_IDS = [
   'p_kong','p_lu','p_hui','p_gong','p_wo','p_min','p_boniu','p_zhonggong',
   'p_ranyou','p_ziyou','p_zixia','p_nanzi','p_taishan','p_agu','p_yanzhengzai'
 ];
+
+// v2.0 春秋 15 關名將道館固定陣容（非鏡像・軟克制流派・3v3→4v4→5v5）
+const DATA_DOJO_CONFIG = {
+  lu_kuang:       { size: 3, aiTier: 'novice', startHex: 'qian', enemyPicks: ['p_gong', 'p_ranyou', 'p_zhonggong'], style: '貨殖搶壇流', tip: '善用孔子切卦破防、子路貫穿繞開仲弓擋刀，或先搶東翼白虎拿穿防！' },
+  wei_nanzi:      { size: 4, aiTier: 'novice', startHex: 'kun',  enemyPicks: ['p_wo', 'p_nanzi', 'p_gong', 'p_zhonggong'], style: '化氣控場流', tip: '宰我會抽孔子浩然氣，剛收服的子貢【以財易卦】可不耗氣強翻天時！' },
+  song_huan:      { size: 5, aiTier: 'adept',  startHex: 'gen',  enemyPicks: ['p_zhonggong', 'p_min', 'p_yanzhengzai', 'p_zixia', 'p_lu'], style: '泰山鐵桶防反流', tip: '用宰我沉默／睡眠斷掉雙坦擋刀，子路衝鋒貼臉進子夏 1 格盲區！' },
+  lu_wucheng:     { size: 5, aiTier: 'adept',  startHex: 'xun',  enemyPicks: ['p_ziyou', 'p_zixia', 'p_ranyou', 'p_agu', 'p_hui'], style: '弦歌高速風箏流', tip: '讓仲弓當 #1 主帥開啟泰山之固，直接站死中央杏壇逼對面來撞！' },
+  wei_xihe:       { size: 5, aiTier: 'adept',  startHex: 'li',   enemyPicks: ['p_zixia', 'p_ziyou', 'p_nanzi', 'p_zhonggong', 'p_gong'], style: '遠程穿甲點殺流', tip: '子游開【武城弦歌】加速減傷，帶近戰衝進子夏 1 格盲區直接收割！' },
+  chencai:        { size: 5, aiTier: 'master', startHex: 'kan',  enemyPicks: ['p_yanzhengzai', 'p_hui', 'p_min', 'p_boniu', 'p_zhonggong'], style: '護盾復活續航流', tip: '對面防線極厚，建議帶泰山婦人竊盾破陣或搶東翼白虎 25% 穿防！' },
+  chu_boss:       { size: 5, aiTier: 'master', startHex: 'kan',  enemyPicks: ['p_boniu', 'p_taishan', 'p_wo', 'p_nanzi', 'p_min'], style: '反控厄運反彈流', tip: '冉伯牛會吸收 2 格內首發硬控，改以直接爆發與克己防禦穩步推進！' },
+  qi_jiagu:       { size: 5, aiTier: 'master', startHex: 'zhen', enemyPicks: ['p_lu', 'p_ranyou', 'p_agu', 'p_taishan', 'p_kong'], style: '極致近戰猛攻流', tip: '善用【克己防禦】擋掉暴虎衝鋒暈眩並反賺浩然氣，再以雙坦反打！' },
+  lu_sandu:       { size: 5, aiTier: 'master', startHex: 'dui',  enemyPicks: ['p_hui', 'p_yanzhengzai', 'p_zhonggong', 'p_lu', 'p_zixia'], style: '心齋再動耗血流', tip: '優先集火壓制顏回或靠宰我／南子化氣斷掉心齋領域與復活節奏！' },
+  taishan_huolin: { size: 5, aiTier: 'master', startHex: 'qian', enemyPicks: ['p_kong', 'p_hui', 'p_lu', 'p_zixia', 'p_zhonggong'], style: '孔門宗師完全體', tip: '終極 5v5 綜合大考！靈活切換主帥、爭奪中立靈獸與中央杏壇決一勝負！' },
+  ex_xingtan:     { size: 5, aiTier: 'adept',  startHex: 'gen',  enemyPicks: ['p_min', 'p_zhonggong', 'p_yanzhengzai', 'p_ziyou', 'p_gong'], style: '殘血反盾守護流', tip: '對面血量過半會觸發蘆衣護心 65 盾，建議以沉默與高穿甲逐個擊破！' },
+  ex_weimu:       { size: 5, aiTier: 'adept',  startHex: 'dui',  enemyPicks: ['p_nanzi', 'p_agu', 'p_taishan', 'p_yanzhengzai', 'p_wo'], style: '四女角暗殺閃避流', tip: 'AOE、真傷與子夏【切問易傷】完全無視閃避與隱身！' },
+  ex_taishan:     { size: 5, aiTier: 'master', startHex: 'li',   enemyPicks: ['p_taishan', 'p_boniu', 'p_lu', 'p_wo', 'p_nanzi'], style: '破盾苛政咒殺流', tip: '泰山婦人專剋護盾隊，多利用顏回／子游淨化苛政並貼臉速戰！' },
+  ex_feiyi:       { size: 5, aiTier: 'master', startHex: 'zhen', enemyPicks: ['p_ranyou', 'p_zixia', 'p_gong', 'p_agu', 'p_zhonggong'], style: '箭塔工兵游擊流', tip: '留意冉有打帶跑與箭塔射程，搶下西翼洛水靈龜可大幅提升續航！' },
+  ex_agu:         { size: 5, aiTier: 'master', startHex: 'xun',  enemyPicks: ['p_agu', 'p_nanzi', 'p_lu', 'p_ranyou', 'p_ziyou'], style: '高閃機鋒反擊流', tip: '避免普攻硬撞開了【贈佩試心】的阿谷，改以 AOE 與大絕直接無視閃避！' }
+};
+const AI_TIER_LABELS = { novice: '門徒級 AI', adept: '大夫級 AI', master: '宗師級 AI' };
 
 const TALENTS_INNER = [
   { id: 'li',  name: '禮・護體', maxLv: 3, desc: '最大HP +18/級' },
@@ -4885,8 +4931,10 @@ function switchScene(scene) {
   updateGlobalNav();
 }
 function updateGlobalNav() {
-  document.getElementById('navGold').textContent = `${saveData.gold}兩`;
-  document.getElementById('navSuxiu').textContent = `束脩:${saveData.items.suxiu}`;
+  const recCnt = Object.keys(saveData.roster || {}).length;
+  const clrCnt = (saveData.clearedStages || []).length;
+  document.getElementById('navGold').textContent = `收徒:${recCnt}/15`;
+  document.getElementById('navSuxiu').textContent = `通關:${clrCnt}/15`;
   const seal = document.getElementById('grandTitleSeal');
   if (seal) seal.classList.toggle('show', Boolean(saveData.tower && saveData.tower.titleUnlocked));
   const tBtn = document.getElementById('btnOpenTower');
@@ -5137,19 +5185,24 @@ function populateStageBriefing(stageId) {
     const hasJ = Boolean(saveData.jadeSlips && saveData.jadeSlips[stJade.id]);
     dropLine += `<br><span style="color:#dfc7ed;">☯ 首通掉落玉簡：<strong>【${TRIGRAM_LABELS[stJade.trigram]}・${stJade.name}】</strong>（${stJade.shortBase}）${hasJ ? '【已收藏】' : '【未取得】'}</span>`;
   }
-  const startHexObj = DATA_HEXAGRAMS.find(h => h.id === (sel.modifiers.lockHexagram || sel.startHex || 'qian')) || DATA_HEXAGRAMS[0];
-  const scalePct = Math.round((sel.enemyScale || 1) * 100);
-  const goalSummaryHtml = sel.primaryGoal
-    ? `強制雙條件：<strong style="color:#ecd29b;">①【${sel.primaryGoal.title}】${sel.primaryGoal.desc}</strong> ＋ <strong>② 敵軍全滅</strong>`
-    : `勝利條件：<strong>${sel.victoryType === 'survive' ? `生存 ${sel.surviveTurns} 回合` : '全滅敵軍'}</strong>`;
-  const reinfLine = (sel.reinforcements && sel.reinforcements.length)
-    ? `<br><span style="color:#f0a45d;">⚠ 伏兵增援：殘敵 ≤2 或首領半血時，第二波伏兵 ×${sel.reinforcements.length} 兩翼殺出</span>`
-    : '';
+  const dojo = DATA_DOJO_CONFIG[sel.id] || { size: 5, aiTier: 'master', startHex: 'qian', enemyPicks: ['p_kong','p_lu','p_hui','p_zixia','p_zhonggong'], style: '名將對決', tip: '' };
+  const startHexObj = DATA_HEXAGRAMS.find(h => h.id === (dojo.startHex || 'qian')) || DATA_HEXAGRAMS[0];
+  const eCmdId = dojo.enemyPicks[0];
+  const eCmdName = DATA_UNITS[eCmdId]?.name || '';
+  const eAura = DATA_COMMANDER_AURAS[eCmdId];
+  const eRosterStr = dojo.enemyPicks.map((id, i) => i === 0 ? `👑${DATA_UNITS[id]?.name}` : DATA_UNITS[id]?.name).join('、');
+  let recLine = '';
+  if (sel.firstClearRecruit && DATA_UNITS[sel.firstClearRecruit]) {
+    const rec = DATA_UNITS[sel.firstClearRecruit];
+    const joined = Boolean(saveData.roster[sel.firstClearRecruit]);
+    recLine = `<br><span style="color:#8ec9a4;">👤 首通收徒：<strong>${rec.name}</strong>（${rec.role}）${joined ? '【已入隊】' : '【可招募】'}</span>`;
+  }
   document.getElementById('briefMeta').innerHTML =
-    `${goalSummaryHtml}｜出戰：${saveData.deployedIds.length}/6 人<br>` +
-    `敵軍強度：<strong style="color:#e86b64;">${scalePct}%</strong>｜開局天時：<strong style="color:#ecd29b;">${startHexObj.name}${sel.modifiers.lockHexagram ? '（鎖卦）' : ''}</strong><br>` +
-    `戰利品：${sel.rewardGold} 兩軍資金 / ${sel.rewardExp} EXP${dropLine}${reinfLine}` +
-    (sel.modifiers.starvationPct ? '<br><span style="color:#e86b64;">⚠ 特殊規則：每回合飢餓 -15% HP・鎖坎卦・禁一般傷藥</span>' : '');
+    `道館規模：<strong style="color:#ecd29b;">${dojo.size}v${dojo.size} 交替演武</strong>（${AI_TIER_LABELS[dojo.aiTier]}）｜開局：<strong style="color:#8ec9c2;">${startHexObj.name}</strong><br>` +
+    `敵方流派：<strong style="color:#ff9bb3;">【${dojo.style}】</strong><br>` +
+    `敵方陣容：<strong>${eRosterStr}</strong><br>` +
+    `敵方主帥光環：<span style="color:#ecd29b;">【${eCmdName}・${eAura?.name || ''}】${eAura?.desc || ''}</span><br>` +
+    `<span style="color:#b5ded8;">💡 破陣思路：${dojo.tip}</span>${recLine}`;
 }
 
 function openStageBriefingModal(stageId) {
@@ -5876,64 +5929,53 @@ function selectCampChar(uid) {
 }
 
 function renderCampScene() {
-  const allIds = Object.keys(saveData.roster);
-  const orderedIds = [
-    ...saveData.deployedIds.filter(id => saveData.roster[id]),
-    ...allIds.filter(id => !saveData.deployedIds.includes(id))
-  ];
+  const recSet = new Set(Object.keys(saveData.roster || {}));
   const visibleIds = (campRosterFilter === 'deployed')
-    ? orderedIds.filter(id => saveData.deployedIds.includes(id))
-    : orderedIds;
+    ? ALL_PLAYER_IDS.filter(id => recSet.has(id))
+    : ALL_PLAYER_IDS;
 
   if (!visibleIds.includes(campTalentCharId)) {
-    campTalentCharId = visibleIds[0] || allIds[0];
+    campTalentCharId = visibleIds[0] || 'p_kong';
   }
 
-  document.getElementById('campDeploySummary').textContent = `出戰編制：${saveData.deployedIds.length} / 6 人（橫滑選角）`;
+  document.getElementById('campDeploySummary').textContent = `孔門名將錄：已收服 ${recSet.size} / 15 位（零養成・全角滿配專武與本命天賦）`;
+  const fbAll = document.getElementById('filterBtn_all');
+  const fbDep = document.getElementById('filterBtn_deployed');
+  if (fbAll) fbAll.textContent = '全15名將';
+  if (fbDep) fbDep.textContent = '已收服';
 
-  // 1. 頂部橫向頭像列（含 3 顆裝備狀態點）
   const carousel = document.getElementById('campRosterCarousel');
   carousel.innerHTML = '';
   visibleIds.forEach(id => {
-    const tpl = DATA_UNITS[id], prog = saveData.roster[id];
-    const depIdx = saveData.deployedIds.indexOf(id), deployed = depIdx >= 0;
+    const tpl = DATA_UNITS[id];
+    const owned = recSet.has(id);
     const isSel = (id === campTalentCharId);
-    const eq = prog.equip || {};
-    const dotsHtml = ['weapon', 'ritual', 'book'].map(sl => {
-      const hasEq = Boolean(eq[sl] && eq[sl] !== 'none');
-      return `<span class="eq-dot ${hasEq ? 'on' : ''}" title="${SLOT_LABELS[sl]}"></span>`;
-    }).join('');
-
     const tile = document.createElement('button');
-    tile.className = 'roster-tile' + (deployed ? ' deployed' : '') + (isSel ? ' selected' : '');
+    tile.className = 'roster-tile' + (owned ? ' deployed' : '') + (isSel ? ' selected' : '');
+    if (!owned) tile.style.opacity = '0.58';
     tile.onclick = () => selectCampChar(id);
     tile.innerHTML = `
-      ${deployed ? `<span class="roster-tile-order">#${depIdx + 1}</span>` : ''}
-      <span class="roster-tile-lv">Lv${prog.lv}</span>
+      <span class="roster-tile-order" style="background:${owned ? '#246b45' : '#4a453c'}; border-color:${owned ? '#79c997' : '#6b6458'};">${owned ? '已收' : '未收'}</span>
+      <span class="roster-tile-lv">${TRIGRAM_LABELS[tpl.trigram]}</span>
       ${buildAvatarHtml(id, 'md', false)}
-      <span class="roster-tile-name">${tpl.name}</span>
-      <div class="eq-dots-row">${dotsHtml}</div>`;
+      <span class="roster-tile-name">${tpl.name}</span>`;
     carousel.appendChild(tile);
   });
 
-  // 2. 單一弟子聚焦儀表板
   const uid = campTalentCharId;
-  const tpl = DATA_UNITS[uid], prog = saveData.roster[uid];
-  if (tpl && prog) {
-    const depIdx = saveData.deployedIds.indexOf(uid), deployed = depIdx >= 0;
-    const lvB = prog.lv - 1, inner = prog.inner || {};
-    const eqB = getEquipStatBonus(prog.equip);
-    const hpBonus = lvB * 10 + (inner.li || 0) * 18;
-    const atkBonus = lvB * 3 + (inner.she || 0) * 5 + eqB.atk;
-    const defBonus = lvB * 2 + (inner.shu || 0) * 3;
-    const moveBonus = (inner.yu || 0);
-    const startQi = Math.min(100, 50 + (inner.yue || 0) * 15 + eqB.qi);
-    const critBonus = Math.round(((inner.num || 0) * 0.08 + eqB.crit) * 100);
-    const basicSk = DATA_SKILLS[tpl.basicId];
-    const skillSk = tpl.skillId ? DATA_SKILLS[tpl.skillId] : null;
-    const ultSk = tpl.ultId ? DATA_SKILLS[tpl.ultId] : null;
+  const tpl = DATA_UNITS[uid];
+  if (tpl) {
+    const owned = recSet.has(uid);
+    const st = getPvpHeroStatSummary(uid);
+    const prog = st.prog;
+    const wEq = DATA_EQUIPS[prog.equip.weapon];
+    const aura = DATA_COMMANDER_AURAS[uid];
     const trigramName = DATA_HEXAGRAMS.find(h => h.id === tpl.trigram)?.name || '乾卦';
-    const effYY = (prog.equip.book === 'lianshan' || prog.equip.weapon === 'tai_chu_sword') ? '陽/陰（神兵雙全）' : tpl.yinYang;
+    const jList = st.jades.map(jid => DATA_JADE_SLIPS[jid]).filter(Boolean);
+    const jHtml = jList.map(j => {
+      const c = getJadePvpCopy(j);
+      return `<div style="background:#181410; border:1px solid #6e5938; border-radius:5px; padding:6px 8px; font-size:0.72rem; line-height:1.45;"><strong style="color:#ecd29b;">【固有天賦・${j.name}】</strong>${c.baseDesc} <span style="color:#79c997;">${c.awakenDesc}</span></div>`;
+    }).join('');
 
     document.getElementById('focusCharHeader').innerHTML = `
       <div class="row-between">
@@ -5941,19 +5983,17 @@ function renderCampScene() {
           ${buildAvatarHtml(uid, 'lg', true)}
           <div style="min-width:0;">
             <div style="font-size:0.95rem; font-weight:900; color:#fff;">
-              ${tpl.name} <span style="color:#ecd29b; font-size:0.8rem;">Lv.${prog.lv}</span>
-              <span class="pill" style="font-size:0.64rem;">${effYY}</span>
+              ${tpl.name} <span class="pill ${owned ? 'green' : ''}" style="font-size:0.64rem;">${owned ? '✓ 已拜入孔門' : '🔒 通關收服'}</span>
+              <span class="pill" style="font-size:0.64rem;">${tpl.yinYang}</span>
             </div>
-            <div style="font-size:0.72rem; color:#8ec9c2;">${tpl.role}｜本命：${trigramName}｜開局氣 ${startQi}</div>
+            <div style="font-size:0.72rem; color:#8ec9c2;">${tpl.role}｜本命：${trigramName}｜開局氣 ${st.startQi}</div>
           </div>
         </div>
-        <div style="display:flex; gap:4px; flex-shrink:0;">
-          ${deployed && depIdx > 0 ? `<button class="btn sm" onclick="moveDeployOrder('${uid}',-1)" title="出戰順位提前">↑</button>` : ''}
-          <button class="btn sm ${deployed ? 'danger' : 'primary'}" onclick="toggleDeploy('${uid}')">${deployed ? `#${depIdx + 1} 撤下` : '加入出戰'}</button>
-        </div>
-      </div>`;
+      </div>
+      ${aura ? `<div style="margin-top:6px; background:#231b10; border:1px solid #d4af6a; border-radius:6px; padding:6px 8px; font-size:0.73rem; color:#ffe7b3;">👑 <strong>#1 主帥光環【${aura.name}】</strong>：${aura.desc}</div>` : ''}
+      ${wEq ? `<div style="margin-top:5px; background:#14171a; border:1px solid #4a5568; border-radius:6px; padding:6px 8px; font-size:0.72rem; color:#d6cebf;">⚔ <strong>內建神兵【${wEq.name}】</strong>：${wEq.shortDesc}</div>` : ''}
+      <div style="display:flex; flex-direction:column; gap:5px; margin-top:5px;">${jHtml}</div>`;
 
-    // 子頁 1：履歷招式（精簡屬性條 + 水墨圖示招式格）
     document.getElementById('focusStatsGrid').innerHTML = buildCompactStatsHtml(tpl, prog);
     document.getElementById('focusSkillsList').innerHTML = buildSkillIconGridHtml(uid);
 
@@ -7592,10 +7632,30 @@ function getFairPvpProgForHero(heroId) {
     jadeSlotLvs: [3, 3, 3]
   };
 }
-function openPvpSetupModal(context = 'online') {
+function getCurrentPvpPickLimit() {
+  if (pvpModalContext === 'campaign') {
+    const d = DATA_DOJO_CONFIG[activeCampaignDojoId];
+    const req = d ? d.size : 5;
+    const recCnt = Object.keys(saveData.roster || {}).length;
+    return Math.max(1, Math.min(req, recCnt));
+  }
+  return 5;
+}
+function openPvpSetupModal(context = 'online', stageId = null) {
   pvpModalContext = context;
+  if (stageId) activeCampaignDojoId = stageId;
   pvpState.pickingSide = 'player';
-  if (context === 'tower15') {
+  const lim = getCurrentPvpPickLimit();
+  if (context === 'campaign') {
+    const owned = ALL_PLAYER_IDS.filter(id => saveData.roster[id]);
+    const prevValid = (pvpState.p1Picks || []).filter(id => owned.includes(id));
+    const picks = [...prevValid].slice(0, lim);
+    for (const id of owned) {
+      if (picks.length >= lim) break;
+      if (!picks.includes(id)) picks.push(id);
+    }
+    pvpState.p1Picks = picks;
+  } else if (context === 'tower15') {
     const picks = [...saveData.deployedIds.filter(id => DATA_UNITS[id])].slice(0, 5);
     for (const id of Object.keys(saveData.roster)) {
       if (picks.length >= 5) break;
@@ -7606,9 +7666,41 @@ function openPvpSetupModal(context = 'online') {
       if (!picks.includes(id)) picks.push(id);
     }
     pvpState.p1Picks = [...picks];
+  } else if (pvpState.p1Picks.length !== 5) {
+    const picks = [...pvpState.p1Picks].slice(0, 5);
+    for (const id of ALL_PLAYER_IDS) {
+      if (picks.length >= 5) break;
+      if (!picks.includes(id)) picks.push(id);
+    }
+    pvpState.p1Picks = picks;
   }
   renderPvpSetupModal();
   document.getElementById('pvpSetupModal').classList.add('show');
+}
+async function confirmStartCampaignDojo() {
+  const lim = getCurrentPvpPickLimit();
+  if (pvpState.p1Picks.length !== lim) return;
+  const baseSt = DATA_STAGES.find(s => s.id === activeCampaignDojoId) || DATA_STAGES[0];
+  const dojo = DATA_DOJO_CONFIG[baseSt.id] || { size: 5, aiTier: 'master', startHex: 'qian', enemyPicks: ['p_kong','p_lu','p_hui','p_zixia','p_zhonggong'], style: '名將對決' };
+  cleanupOnlinePvpListeners(false);
+  closeModal('pvpSetupModal');
+  const stStory = typeof DATA_STORIES !== 'undefined' && DATA_STORIES[baseSt.id]?.preBattle;
+  if (stStory && !(saveData.seenStories || []).includes(baseSt.id + '_pre')) {
+    await StoryEngine.play(stStory, baseSt.id + '_pre', true);
+  }
+  pvpState.p2Picks = [...dojo.enemyPicks];
+  const dojoStage = Object.assign({}, baseSt, {
+    isPvp: true,
+    isAiPvp: true,
+    isCampaignDojo: true,
+    aiTier: dojo.aiTier,
+    teamSize: dojo.size,
+    startHex: dojo.startHex || 'qian',
+    victoryType: 'pvp',
+    obstacles: [[2, 2], [2, 6], [6, 2], [6, 6]],
+    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false }
+  });
+  launchPvpStage(dojoStage);
 }
 function startTower15MirrorMatch() {
   if (pvpState.p1Picks.length !== 5) return;
@@ -7646,13 +7738,18 @@ function switchPvpPickSide(side) {
   renderPvpSetupModal();
 }
 function togglePvpHeroPick(heroId) {
+  if (pvpModalContext === 'campaign' && !saveData.roster[heroId]) {
+    AudioManager.play('bell');
+    return;
+  }
   const arr = pvpState.pickingSide === 'player' ? pvpState.p1Picks : pvpState.p2Picks;
+  const lim = getCurrentPvpPickLimit();
   const idx = arr.indexOf(heroId);
   if (idx >= 0) {
     arr.splice(idx, 1);
     AudioManager.play('undo');
   } else {
-    if (arr.length >= 5) {
+    if (arr.length >= lim) {
       AudioManager.play('bell');
       return;
     }
@@ -7662,12 +7759,15 @@ function togglePvpHeroPick(heroId) {
   renderPvpSetupModal();
 }
 function randomizePvpSide() {
-  const pool = [...ALL_PLAYER_IDS];
+  const lim = getCurrentPvpPickLimit();
+  const pool = pvpModalContext === 'campaign'
+    ? ALL_PLAYER_IDS.filter(id => saveData.roster[id])
+    : [...ALL_PLAYER_IDS];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  const picks = pool.slice(0, 5);
+  const picks = pool.slice(0, lim);
   if (pvpState.pickingSide === 'player') pvpState.p1Picks = picks;
   else pvpState.p2Picks = picks;
   AudioManager.play('guqin');
@@ -7677,25 +7777,49 @@ function renderPvpSetupModal() {
   pvpState.pickingSide = 'player';
   const arr = pvpState.p1Picks;
   const isT15 = (pvpModalContext === 'tower15');
+  const isCamp = (pvpModalContext === 'campaign');
+  const lim = getCurrentPvpPickLimit();
   const subEl = document.getElementById('pvpModalSub');
   const titEl = document.getElementById('pvpModalTitle');
   const onlPanel = document.getElementById('pvpOnlinePanel');
   const t15Panel = document.getElementById('pvpTower15Panel');
-  if (subEl) subEl.textContent = isT15
-    ? '天道之塔 15F・宗師鏡像演武（全角 Lv.15＋專武＋本命雙玉簡）'
-    : '5v5 跨機連線公平競技（全角 Lv.15＋專武＋本命雙玉簡）';
-  if (titEl) titEl.textContent = isT15 ? '🗼 15F・孔門心魔鏡像選陣' : '⚔ 杏壇演武・跨機連線';
-  if (onlPanel) onlPanel.style.display = isT15 ? 'none' : 'flex';
+  const campPanel = document.getElementById('pvpCampaignPanel');
+  const intelBox = document.getElementById('pvpEnemyIntelBox');
+  const stObj = isCamp ? (DATA_STAGES.find(s => s.id === activeCampaignDojoId) || DATA_STAGES[0]) : null;
+  const dojo = isCamp && stObj ? DATA_DOJO_CONFIG[stObj.id] : null;
+
+  if (subEl) subEl.textContent = isCamp && dojo
+    ? `${stObj.region}・${dojo.size}v${dojo.size} 名將道館（${AI_TIER_LABELS[dojo.aiTier]}）`
+    : (isT15 ? '天道之塔 15F・宗師鏡像演武（全角滿配）' : '5v5 跨機連線公平競技（全角滿配專武＋雙本命天賦）');
+  if (titEl) titEl.textContent = isCamp && stObj
+    ? `⚔ ${stObj.cityLabel}・${stObj.name}`
+    : (isT15 ? '🗼 15F・孔門心魔鏡像選陣' : '⚔ 杏壇演武・跨機連線');
+  if (onlPanel) onlPanel.style.display = (!isT15 && !isCamp) ? 'flex' : 'none';
   if (t15Panel) t15Panel.style.display = isT15 ? 'flex' : 'none';
+  if (campPanel) campPanel.style.display = isCamp ? 'flex' : 'none';
+  if (intelBox) {
+    if (isCamp && dojo) {
+      intelBox.style.display = 'block';
+      const eCmdId = dojo.enemyPicks[0];
+      const eAura = DATA_COMMANDER_AURAS[eCmdId];
+      const hName = DATA_HEXAGRAMS.find(h => h.id === dojo.startHex)?.name || '乾卦';
+      const eNames = dojo.enemyPicks.map((id, i) => i === 0 ? `👑${DATA_UNITS[id]?.name}` : DATA_UNITS[id]?.name).join('、');
+      intelBox.innerHTML = `<div>🚩 <strong>敵方【${dojo.style}】</strong>（開局${hName}）：${eNames}</div><div style="color:#ffb3c4; margin-top:2px;">敵主帥光環【${eAura?.name}】：${eAura?.desc}</div>`;
+    } else {
+      intelBox.style.display = 'none';
+    }
+  }
 
   const onlCnt = document.getElementById('pvpOnlinePickCount');
-  if (onlCnt) onlCnt.textContent = `請挑選你的出戰 5 人 (${arr.length}/5)｜#1 為主帥`;
+  if (onlCnt) onlCnt.textContent = `請挑選你的出戰 ${lim} 人 (${arr.length}/${lim})｜#1 為主帥`;
   const createBtn = document.getElementById('btnCreateOnlineRoom');
   const joinBtn = document.getElementById('btnJoinOnlineRoom');
   const t15Btn = document.getElementById('btnStartTower15Mirror');
+  const campBtn = document.getElementById('btnStartCampaignDojo');
   if (createBtn) createBtn.disabled = (arr.length !== 5);
   if (joinBtn) joinBtn.disabled = (arr.length !== 5);
   if (t15Btn) t15Btn.disabled = (arr.length !== 5);
+  if (campBtn) campBtn.disabled = (arr.length !== lim);
 
   const cmdBox = document.getElementById('pvpCommanderPreview');
   if (cmdBox) {
@@ -7720,10 +7844,12 @@ function renderPvpSetupModal() {
     const tpl = DATA_UNITS[hid];
     const st = getPvpHeroStatSummary(hid);
     const exEq = Object.values(DATA_EQUIPS).find(e => e.exclusiveFor === hid);
+    const lockedCamp = (pvpModalContext === 'campaign' && !saveData.roster[hid]);
     const pickIdx = arr.indexOf(hid);
     const isPicked = pickIdx >= 0;
     const card = document.createElement('div');
     card.className = 'pvp-pick-card' + (isPicked ? ' picked-p1' : '');
+    if (lockedCamp) card.style.opacity = '0.38';
     card.onclick = () => togglePvpHeroPick(hid);
     card.innerHTML = `
       ${isPicked ? `<span class="pvp-pick-num">${pickIdx === 0 ? '👑帥' : `#${pickIdx + 1}`}</span>` : ''}
@@ -7763,8 +7889,11 @@ function launchPvpStage(stageObj, presetDivRes = null) {
   document.getElementById('endOverlay').classList.remove('show');
   switchScene('battle');
   turnNumber = 1;
-  hexIndex = 0; hexLockedByStage = false; hexCountdown = 2;
-  hexFlipRemaining = 3; hexFlipUsedThisTurn = false; forecastVisible = false; xinzhaiDomainTurns = 0;
+  const stHexIdx = DATA_HEXAGRAMS.findIndex(h => h.id === (activeStage.startHex || 'qian'));
+  hexIndex = stHexIdx >= 0 ? stHexIdx : 0;
+  hexLockedByStage = false; hexCountdown = 2;
+  const maxFlips = (pvpState.p1Picks.length <= 3) ? 1 : 2;
+  hexFlipRemaining = maxFlips; hexFlipUsedThisTurn = false; forecastVisible = false; xinzhaiDomainTurns = 0;
   pvpState.scores = { player: 0, enemy: 0 };
   pvpState.commanders = { player: pvpState.p1Picks[0] || 'p_kong', enemy: pvpState.p2Picks[0] || 'p_kong' };
   pvpState.qibingLevel = {
@@ -7775,7 +7904,7 @@ function launchPvpStage(stageObj, presetDivRes = null) {
     player: 1000 + (pvpState.commanders.player === 'p_gong' ? 400 : 0),
     enemy: 1000 + (pvpState.commanders.enemy === 'p_gong' ? 400 : 0)
   };
-  pvpState.hexFlipRemaining = { player: 3, enemy: 3 };
+  pvpState.hexFlipRemaining = { player: maxFlips, enemy: maxFlips };
   pvpState.hexFlipUsedThisTurn = { player: false, enemy: false };
   pvpState.gongHexFlipRemaining = { player: 1, enemy: 1 };
   pvpState.xinzhaiTurns = { player: 0, enemy: 0 };
@@ -7790,9 +7919,15 @@ function launchPvpStage(stageObj, presetDivRes = null) {
   applyHexagramTerrain();
 
   units = []; fallenAllies = [];
-  const p1Slots = [[7, 2], [7, 3], [7, 4], [7, 5], [7, 6]];
-  const p2Slots = [[1, 2], [1, 3], [1, 4], [1, 5], [1, 6]];
+  const getSymSlots = (row, cnt) => {
+    if (cnt <= 3) return [[row, 3], [row, 4], [row, 5]];
+    if (cnt === 4) return [[row, 2], [row, 3], [row, 5], [row, 6]];
+    return [[row, 2], [row, 3], [row, 4], [row, 5], [row, 6]];
+  };
+  const p1Slots = getSymSlots(7, pvpState.p1Picks.length);
+  const p2Slots = getSymSlots(1, pvpState.p2Picks.length);
   const aiMirror = isAiPvpBattle();
+  const isDojo = Boolean(activeStage && activeStage.isCampaignDojo);
   const applyPvpTeamStartBonuses = (u, teamKey) => {
     const cmd = pvpState.commanders[teamKey];
     const qb = pvpState.qibingLevel[teamKey] || 0;
@@ -7826,11 +7961,24 @@ function launchPvpStage(stageObj, presetDivRes = null) {
     const slot = p2Slots[idx];
     const prog = getFairPvpProgForHero(hid);
     const u = instantiateUnit(DATA_UNITS[hid], slot[0], slot[1], `p2_${hid}_${idx}`, prog);
-    u.team = 'enemy'; u.baseHeroId = hid; u.name = aiMirror ? ('心魔·' + DATA_UNITS[hid].name) : ('乙·' + DATA_UNITS[hid].name); u.facingLeft = true;
+    u.team = 'enemy'; u.baseHeroId = hid; u.name = isDojo ? ('敵·' + DATA_UNITS[hid].name) : (aiMirror ? ('心魔·' + DATA_UNITS[hid].name) : ('乙·' + DATA_UNITS[hid].name)); u.facingLeft = true;
     const vp0 = toViewPos(u.r, u.c); u.visX = vp0.c * TILE_PX; u.visY = vp0.r * TILE_PX;
     applyPvpTeamStartBonuses(u, 'enemy');
     units.push(u);
   });
+  // v2.0 東西翼對稱中立靈獸：(4,1) 洛水靈龜 ＋ (4,7) 泰山白虎
+  const spawnNeutralBeast = (tplKey, r, c, uid) => {
+    const tpl = DATA_UNITS[tplKey];
+    if (!tpl || getUnitAt(r, c)) return null;
+    const nu = instantiateUnit(tpl, r, c, uid, null, 1.0);
+    nu.team = 'neutral'; nu.isNeutral = true; nu.neutralKind = tpl.neutralKind;
+    nu.ap = 0; nu.maxAp = 0; nu.acted = true;
+    const vpn = toViewPos(r, c); nu.visX = vpn.c * TILE_PX; nu.visY = vpn.r * TILE_PX;
+    units.push(nu);
+    return nu;
+  };
+  spawnNeutralBeast('neutral_turtle', 4, 1, 'n_turtle_1');
+  spawnNeutralBeast('neutral_tiger',  4, 7, 'n_tiger_1');
 
   document.getElementById('logBox').innerHTML = ''; document.getElementById('unitLayer').innerHTML = '';
   document.getElementById('hudLayer').innerHTML = ''; document.getElementById('ghostLayer').innerHTML = '';
@@ -7989,6 +8137,24 @@ async function endPvpBigRound() {
     p.shield = (p.shield || 0) + 45;
     spawnFloatText(p.r, p.c, '至善杏壇+25氣/45盾', 'taiji');
   });
+  // v2.0 尾刀洛水靈龜永久【龜甲】：每大回合 +35 護盾
+  units.filter(u => u.hp > 0 && u.hasTurtleShell).forEach(u => {
+    u.shield = (u.shield || 0) + 35;
+    spawnFloatText(u.r, u.c, '龜甲+35盾', 'heal');
+  });
+  // v2.0 守土型中立靈獸大回合結算：拍擊相鄰 1 格內的武將
+  for (const beast of units.filter(u => u.isNeutral && u.hp > 0 && !u.stunned && u.sleepTurns <= 0)) {
+    const adj = units.filter(x => x.team !== 'neutral' && x.hp > 0 && !x.isTower && manhattan(beast.r, beast.c, x.r, x.c) <= (beast.range || 1)).sort((a, b) => a.hp - b.hp)[0];
+    if (adj) {
+      focusCameraOn(beast.r, beast.c);
+      await sleep(120);
+      spawnFloatText(beast.r, beast.c, `${beast.name}守土拍擊！`, 'dmg');
+      await playLunge(beast, adj.r, adj.c);
+      const bDmg = calcDamage(getEffectiveStats(beast).atk, getEffectiveStats(adj).def, false, adj, beast);
+      await applyDamage(adj, bDmg, false, false, beast);
+      if (checkVictoryOrDefeat()) return;
+    }
+  }
   for (const tower of units.filter(u => u.isTower && u.hp > 0)) {
     const twRange = tower.range || 3;
     const nearFoe = units.filter(e => e.team !== tower.team && e.hp > 0 && manhattan(tower.r, tower.c, e.r, e.c) <= twRange).sort((a, b) => a.hp - b.hp)[0];
@@ -8042,6 +8208,21 @@ async function endPvpBigRound() {
   if (checkVictoryOrDefeat()) return;
 
   turnNumber++;
+  // 第 4 大回合若東西兩翼中立靈獸皆已清空，刷新中立聖獸【西狩麒麟】
+  if (turnNumber === 4 && !units.some(u => u.isNeutral && u.hp > 0)) {
+    const spot = !getUnitAt(4, 1) ? [4, 1] : (!getUnitAt(4, 7) ? [4, 7] : null);
+    if (spot) {
+      const qTpl = DATA_UNITS.neutral_qilin;
+      const qu = instantiateUnit(qTpl, spot[0], spot[1], 'n_qilin_1', null, 1.0);
+      qu.team = 'neutral'; qu.isNeutral = true; qu.neutralKind = 'qilin';
+      qu.ap = 0; qu.maxAp = 0; qu.acted = true;
+      const vpq = toViewPos(spot[0], spot[1]); qu.visX = vpq.c * TILE_PX; qu.visY = vpq.r * TILE_PX;
+      units.push(qu);
+      focusCameraOn(spot[0], spot[1]);
+      spawnVfx(spot[0], spot[1], true, '🦄 西狩麒麟降臨！', 'domain', '#c792d4');
+      addLog('🦄 第 4 大回合中立聖獸【西狩麒麟】現身戰場！尾刀擊破直接 +1 杏壇積分！', 'ult');
+    }
+  }
   pvpState.hexFlipUsedThisTurn = { player: false, enemy: false };
   pvpState.lastActionByTeam = { player: null, enemy: null };
   if (pvpState.xinzhaiTurns.player > 0) pvpState.xinzhaiTurns.player--;
@@ -8057,7 +8238,7 @@ async function endPvpBigRound() {
     if (u.hp <= 0) return;
     u.ap = u.isTower ? 0 : u.maxAp; u.moved = false; u.acted = false; u.hasActedThisTurn = false;
     u.postMoveOnly = false; u.moveDistThisTurn = 0; u.leiliDodgeBoost = false;
-    u.unactedGuardUsed = false; u.guqiongUsedThisRound = false; u.guardCountThisRound = 0; u.boniuAbsorbUsedThisRound = false;
+    u.unactedGuardUsed = false; u.extraActUsedThisRound = false; u.guardCountThisRound = 0; u.boniuAbsorbUsedThisRound = false;
     if (u.stunned) u.stunned = false;
     if (u.delayedStun) {
       u.delayedStun = false;
@@ -8116,7 +8297,8 @@ function chooseAiPvpCounter(defender, attacker) {
   const estInDmg = calcDamage(aStats.atk * (bSk?.mult || 1.15), dStats.def, false, defender);
   const effHp = defender.hp + (defender.shield || 0);
   const dist = manhattan(defender.r, defender.c, attacker.r, attacker.c);
-  const canBasic = dist <= dStats.range;
+  const minAiDefR = (isPvpBattle() && getHeroKey(defender) === 'p_zixia') ? 2 : 1;
+  const canBasic = dist >= minAiDefR && dist <= dStats.range;
   const skElig = getCounterSkillEligibility(defender, attacker);
 
   const kejiMult = getKejiDefendMult(defender);
@@ -8235,7 +8417,14 @@ function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, alt
   }
 
   if (mode === 'basic') {
-    if (!target || target.team !== 'player') return -9999;
+    if (!target || (target.team !== 'player' && !target.isNeutral)) return -9999;
+    if (target.isNeutral) {
+      const sk = DATA_SKILLS[u.basicId];
+      const estD = calcDamage(stats.atk * (sk?.mult || 1.15), getEffectiveStats(target).def, false, target, u);
+      let nSc = basePosScore + estD * 0.75 + 22;
+      if (estD >= target.hp) nSc += (target.neutralKind === 'qilin' ? 240 : 165);
+      return nSc;
+    }
     const sk = DATA_SKILLS[u.basicId];
     const tStats = getEffectiveStats(target);
     let mult = sk?.mult || 1.15;
@@ -8379,7 +8568,8 @@ async function runAiPvpSingleTurn() {
     }
     if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy') return;
 
-    await considerAiKongHexFlip();
+    const aiTier = (activeStage && activeStage.aiTier) || 'master';
+    if (aiTier !== 'novice') await considerAiKongHexFlip();
     if (gameState === STATE.GAME_OVER) return;
 
     const readyUnits = getTeamActionableUnits('enemy');
@@ -9642,6 +9832,16 @@ function setUltSpotlight(on) {
   if (vp) vp.classList.toggle('ult-spotlight', Boolean(on));
 }
 
+function spawnScreenInkWash(glyph, color = '#ecd29b') {
+  const sLayer = document.getElementById('screenVfxLayer');
+  if (!sLayer) return;
+  const el = document.createElement('div');
+  el.className = 'screen-ink-wash';
+  el.innerHTML = `<div class="screen-ink-wash-glyph" style="color:${color};">${glyph}</div>`;
+  sLayer.appendChild(el);
+  setTimeout(() => el.remove(), 700);
+}
+
 function triggerImpactFrame() {
   const sLayer = document.getElementById('screenVfxLayer');
   if (!sLayer) return;
@@ -9701,9 +9901,10 @@ function hasActiveAffix(affixId) {
   return Boolean(activeStage && activeStage.affixes && activeStage.affixes.includes(affixId));
 }
 
+let activeCampaignDojoId = 'lu_kuang';
 function startSelectedStage() {
   const st = DATA_STAGES.find(s => s.id === saveData.selectedStageId) || DATA_STAGES[0];
-  launchStage(st);
+  openPvpSetupModal('campaign', st.id);
 }
 
 function retryActiveBattle() {
@@ -9971,8 +10172,9 @@ function getEffectiveStats(u) {
   const def = Math.round(u.baseDef * hex.defMult * slotStatM * fuqiuDefM * buffM * jadeM * defB * shakenM * fortM * armorZeroM * doubtM * vigorDefM * cmdDefM * altarZhongDefM);
   let move = Math.max(1, u.baseMove + mMod + vigorMoveB + minxingBonus + cmdT1Move + (u.buffTurns > 0 ? 1 : 0) + (u.hasteBuffTurns > 0 ? 2 : 0) - (u.slowMoveTurns > 0 ? 1 : 0));
   if (u.isTower || u.frozenTurns > 0 || u.fortressTurns > 0) move = 0;
+  const zixiaUnmovedBonus = (u.equip && u.equip.weapon === 'ex_zixia') ? (isPvpBattle() ? (!u.moved ? 1 : 0) : 1) : 0;
   return {
-    atk, def, move, range: u.range + hex.rangeMod + (u.equip && u.equip.weapon === 'ex_zixia' ? 1 : 0) + minxingBonus,
+    atk, def, move, range: u.range + hex.rangeMod + zixiaUnmovedBonus + minxingBonus,
     atkBuffed: atk > u.baseAtk, defBuffed: def > u.baseDef, defDebuffed: def < u.baseDef,
     moveBuffed: move > u.baseMove, moveDebuffed: move < u.baseMove
   };
@@ -10127,9 +10329,10 @@ function applyPvpTauntFilter(unit, targets) {
 function computeTargetable(unit, mode) {
   const targets = new Set(), s = getEffectiveStats(unit);
   if (mode === 'basic') {
+    const minR = (isPvpBattle() && getHeroKey(unit) === 'p_zixia') ? 2 : 1;
     for (let r = 0; r < GRID_SIZE; r++) for (let c = 0; c < GRID_SIZE; c++) {
       const d = manhattan(unit.r, unit.c, r, c);
-      if (d >= 1 && d <= s.range) { const occ = getUnitAt(r, c); if (occ && occ.team !== unit.team) targets.add(keyOf(r, c)); }
+      if (d >= minR && d <= s.range) { const occ = getUnitAt(r, c); if (occ && occ.team !== unit.team) targets.add(keyOf(r, c)); }
     }
     return applyPvpTauntFilter(unit, targets);
   }
@@ -10156,7 +10359,7 @@ function computeTargetable(unit, mode) {
       const nr = unit.r + dr * st, nc = unit.c + dc * st;
       if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) break;
       const occ = getUnitAt(nr, nc);
-      if (occ && occ.team === foeT) targets.add(keyOf(nr, nc));
+      if (occ && occ.team !== unit.team) targets.add(keyOf(nr, nc));
     }
   } else if (['heal_ap_aoe', 'link_guard', 'mother_shield'].includes(sk.type)) {
     units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower && (sk.type !== 'link_guard' || a.id !== unit.id) && manhattan(unit.r, unit.c, a.r, a.c) <= sk.range + rBonus)
@@ -10171,7 +10374,8 @@ function computeTargetable(unit, mode) {
         .forEach(e => targets.add(keyOf(e.r, e.c)));
     }
   } else if (['sleep', 'infight', 'mark_vuln', 'stealth_charm', 'three_tigers', 'agu_five_hits'].includes(sk.type)) {
-    units.filter(e => e.team === foeT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= sk.range + rBonus)
+    const minSkillR = (isPvpBattle() && sk.type === 'mark_vuln') ? 2 : 1;
+    units.filter(e => e.team !== unit.team && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) >= minSkillR && manhattan(unit.r, unit.c, e.r, e.c) <= sk.range + rBonus)
       .forEach(e => targets.add(keyOf(e.r, e.c)));
   } else if (sk.type === 'line_true' || sk.type === 'full_line_arrow') {
     const maxLen = sk.type === 'full_line_arrow' ? GRID_SIZE : sk.range;
@@ -10213,7 +10417,8 @@ function setState(st) {
 
 function canKongHexFlip(u) {
   if (!u || getHeroKey(u) !== 'p_kong' || u.team !== getActiveControlTeam()) return false;
-  return Boolean(getTeamHexFlipRemaining(u.team) > 0 && !isTeamHexFlipUsed(u.team) && !u.stunned && u.sleepTurns <= 0 && u.silenceTurns <= 0 && u.doubtTurns <= 0);
+  const qiNeed = isPvpBattle() ? 25 : 0;
+  return Boolean(getTeamHexFlipRemaining(u.team) > 0 && !isTeamHexFlipUsed(u.team) && (u.qi || 0) >= qiNeed && !u.stunned && u.sleepTurns <= 0 && u.silenceTurns <= 0 && u.doubtTurns <= 0);
 }
 function canGongHexFlip(u) {
   if (!isPvpBattle() || !u || getHeroKey(u) !== 'p_gong' || u.team !== getActiveControlTeam()) return false;
@@ -10573,7 +10778,8 @@ function promptPlayerCounter(attacker, defender, isCrush = false) {
 
     // 普攻反擊資格
     const basicSk = defender.basicId ? DATA_SKILLS[defender.basicId] : null;
-    const canBasic = Boolean(basicSk && dist >= 1 && dist <= dStats.range);
+    const minDefR = (isPvpBattle() && getHeroKey(defender) === 'p_zixia') ? 2 : 1;
+    const canBasic = Boolean(basicSk && dist >= minDefR && dist <= dStats.range);
     const hkDef = getHeroKey(defender);
     let estBasicDmg = 0;
     if (canBasic) {
@@ -10767,6 +10973,60 @@ async function executePlayerCounter(defender, attacker, choice) {
   }
 }
 
+
+async function handleNeutralBeastKilled(beast, killer) {
+  if (!beast || !beast.isNeutral || beast._rewardClaimed || !killer || killer.team === 'neutral') return;
+  beast._rewardClaimed = true;
+  const winT = killer.team;
+  const allies = units.filter(u => u.team === winT && u.hp > 0 && !u.isTower);
+  AudioManager.play('ult');
+  triggerImpactFrame();
+  triggerCameraShake(7, 240);
+  if (beast.neutralKind === 'turtle') {
+    allies.forEach(a => {
+      const h = applyHealAmount(a, Math.round(a.maxHp * 0.25));
+      a.shield = (a.shield || 0) + 50;
+      a.qi = Math.min(100, (a.qi || 0) + 20);
+      spawnFloatText(a.r, a.c, `靈龜+${h}血/+50盾/+20氣`, 'heal');
+    });
+    killer.hasTurtleShell = true;
+    spawnVfx(beast.r, beast.c, true, '擊殺洛水靈龜・龜甲加護！', 'domain', '#6ea8a1');
+    addLog(`🐢 【${killer.name}】尾刀擊破【洛水靈龜】！全軍回血 25%＋50 盾＋20 氣，${killer.name} 永久獲【龜甲（每回合+35盾）】！`, 'taiji');
+  } else if (beast.neutralKind === 'tiger') {
+    allies.forEach(a => {
+      a.buffTurns = Math.max(a.buffTurns || 0, 2);
+      spawnFloatText(a.r, a.c, '白虎攻+20%！', 'taiji');
+    });
+    killer.qi = 100;
+    killer.hasTigerPen = true;
+    spawnVfx(beast.r, beast.c, true, '擊殺泰山白虎・虎威破甲！', 'domain', '#f0a45d');
+    addLog(`🐯 【${killer.name}】尾刀擊破【泰山白虎】！全軍攻防+20%(2回合)，${killer.name} 瞬間滿氣並永久獲【虎威（穿防25%）】！`, 'taiji');
+  } else if (beast.neutralKind === 'qilin') {
+    pvpState.scores[winT] = (pvpState.scores[winT] || 0) + 1;
+    allies.forEach(a => {
+      clearUnitDebuffs(a);
+      a.invincibleTurns = Math.max(a.invincibleTurns || 0, 1);
+      spawnFloatText(a.r, a.c, '麒麟無敵+淨化！', 'taiji');
+    });
+    spawnVfx(beast.r, beast.c, true, '西狩獲麟・杏壇積分 +1！', 'domain', '#c792d4');
+    addLog(`🦄 【${killer.name}】尾刀擊破【西狩麒麟】！直接獲得 +1 杏壇積分（${pvpState.scores[winT]}/3）且全軍淨化無敵 1 回合！`, 'ult');
+  }
+  renderBattleTop();
+  renderUnits();
+}
+
+async function executeNeutralBeastCounter(beast, attacker) {
+  if (!beast || !beast.isNeutral || beast.hp <= 0 || !attacker || attacker.hp <= 0) return;
+  if (beast.stunned || beast.sleepTurns > 0) return;
+  const dist = manhattan(beast.r, beast.c, attacker.r, attacker.c);
+  if (dist > (beast.range || 1)) return;
+  await sleep(120);
+  spawnFloatText(beast.r, beast.c, `⚡ ${beast.name}反擊！`, 'dmg');
+  await playLunge(beast, attacker.r, attacker.c);
+  const cDmg = calcDamage(getEffectiveStats(beast).atk, getEffectiveStats(attacker).def, false, attacker, beast);
+  await applyDamage(attacker, cDmg, false, false, beast);
+}
+
 async function executeEnemyCounter(enemy, playerUnit) {
   if (!enemy || !playerUnit || enemy.hp <= 0 || playerUnit.hp <= 0) return;
   if (enemy.team !== 'enemy' || enemy.stunned || enemy.sleepTurns > 0 || playerUnit.stealthTurns > 0) return;
@@ -10839,7 +11099,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
     const enemy = getUnitAt(tr, tc);
     if (!enemy) return;
     primaryEnemy = enemy;
-    if (isPvpBattle() && !enemy.isTower && !enemy.stunned && enemy.sleepTurns <= 0) {
+    if (isPvpBattle() && !enemy.isTower && !enemy.isNeutral && !enemy.stunned && enemy.sleepTurns <= 0) {
       focusCameraOn(enemy.r, enemy.c);
       if (isOnlinePvp()) {
         const reqId = onlinePvp.activeRemoteEvent ? onlinePvp.activeRemoteEvent.reqId : null;
@@ -10991,8 +11251,20 @@ async function executePlayerAction(unit, mode, tr, tc) {
         units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower && manhattan(tr, tc, a.r, a.c) <= 1).forEach(a => {
           if (huiEx) clearUnitDebuffs(a);
           if (qiaoSh > 0) a.shield = (a.shield || 0) + qiaoSh;
-          const h = applyHealAmount(a, Math.round(45 * (huiEx ? 1.35 : 1) * multStarve * hex.yinBoost * hex.healMult)); a.ap = Math.min(2, a.ap + 1); a.acted = false; a.moved = false; a.postMoveOnly = false;
-          spawnFloatText(a.r, a.c, `${huiEx ? '淨化' : ''}+${h}HP/+1AP(共${a.ap})`, 'heal');
+          const h = applyHealAmount(a, Math.round(45 * (huiEx ? 1.35 : 1) * multStarve * hex.yinBoost * hex.healMult));
+          const isPrimary = (a.r === tr && a.c === tc);
+          let apMsg = '';
+          if (isPvpBattle()) {
+            if (isPrimary && !a.extraActUsedThisRound) {
+              a.ap = 1; a.acted = false; a.moved = false; a.postMoveOnly = false;
+              a.extraActUsedThisRound = true;
+              apMsg = '/再動!';
+            }
+          } else {
+            a.ap = Math.min(2, a.ap + 1); a.acted = false; a.moved = false; a.postMoveOnly = false;
+            apMsg = `/+1AP(共${a.ap})`;
+          }
+          spawnFloatText(a.r, a.c, `${huiEx ? '淨化' : ''}+${h}HP${apMsg}`, 'heal');
         });
       } else if (sk.type === 'charge_stun') {
         const e = getUnitAt(tr, tc); if (!e) return; primaryEnemy = e;
@@ -11430,14 +11702,12 @@ async function executePlayerAction(unit, mode, tr, tc) {
         }
         renderUnits();
       } else if (cdef.id === 'combo_kong_hui') {
-        const prevZoom = camZoomMode;
-        if (camZoomMode !== 'overview') toggleCameraZoom();
         const aliveAllies = units.filter(p => p.team === allyT && p.hp > 0 && !p.isTower);
         const aliveCnt = aliveAllies.length;
         AudioManager.play('taiji');
-        VfxEngine.spawnTaiji(4, 4);
-        VfxEngine.spawnDomain(4, 4, '#ecd29b', 4.4, true);
-        VfxEngine.spawnGroundScar(4, 4, 'bagua', '#ecd29b', 1.5);
+        spawnScreenInkWash('道', '#ecd29b');
+        VfxEngine.spawnTaiji(unit.r, unit.c);
+        VfxEngine.spawnDomain(unit.r, unit.c, '#ecd29b', 3.4, true);
         aliveAllies.forEach(p => {
           const isCaster = cdef.partners.includes(p);
           p.hp = p.maxHp;
@@ -11447,22 +11717,21 @@ async function executePlayerAction(unit, mode, tr, tc) {
           spawnFloatText(p.r, p.c, isCaster ? '滿血淨化！' : '滿血滿氣！', 'heal');
         });
         renderUnits();
-        await sleep(240);
-        // 全盤齊射貫天聖光審判（1.2秒內一次爆發）
+        await sleep(220);
         const targets = units.filter(x => x.team === foeT && x.hp > 0);
-        AudioManager.play('thunder');
-        triggerImpactFrame(); triggerHitstop(65); triggerCameraShake(9, 280);
-        targets.forEach(e => {
-          VfxEngine.spawnSkyPillar(e.r, e.c, '#ecd29b', false);
-          VfxEngine.spawnGroundScar(e.r, e.c, 'crack', '#ecd29b', 1.3);
-        });
+        window._activeAoeHit = true;
         for (const e of targets) {
           if (e.hp <= 0) continue;
+          focusCameraOn(e.r, e.c);
+          await sleep(120);
+          AudioManager.play('thunder');
+          triggerImpactFrame(); triggerCameraShake(7, 160);
+          VfxEngine.spawnSkyPillar(e.r, e.c, '#ecd29b', false);
+          VfxEngine.spawnGroundScar(e.r, e.c, 'crack', '#ecd29b', 1.3);
           primaryEnemy = e;
           await applyDamage(e, 50 + aliveCnt * 12, false, true, unit);
         }
-        await sleep(180);
-        if (prevZoom !== camZoomMode) toggleCameraZoom();
+        window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
       } else if (cdef.id === 'combo_kong_lu') {
         const kong = getTeamUnitByHero(allyT, 'p_kong'), lu = getTeamUnitByHero(allyT, 'p_lu'), enemy = getUnitAt(tr, tc); if (!enemy) return; primaryEnemy = enemy;
@@ -11494,13 +11763,14 @@ async function executePlayerAction(unit, mode, tr, tc) {
         await applyDamage(enemy, cut, false, true, unit);
         if (enemy.hp > 0) spawnFloatText(enemy.r, enemy.c, '懷疑人生3回合！', 'taiji');
       } else if (cdef.id === 'combo_ziyou_zixia') {
-        const prevZoom = camZoomMode;
-        if (camZoomMode !== 'overview') toggleCameraZoom();
         const enemies = units.filter(x => x.team === foeT && x.hp > 0);
         AudioManager.play('taiji');
-        VfxEngine.spawnDomain(4, 4, '#8ec9c2', 3.8, false);
+        spawnScreenInkWash('雅', '#8ec9c2');
+        focusCameraOn(4, 4);
+        VfxEngine.spawnDomain(4, 4, '#8ec9c2', 3.6, false);
         VfxEngine.spawnGroundScar(4, 4, 'bagua', '#8ec9c2', 1.4);
         for (const e of enemies) {
+          if (isImmuneToKnockback(e)) continue;
           const pullR = e.r + Math.sign(4 - e.r), pullC = e.c + Math.sign(4 - e.c);
           if (grid[pullR]?.[pullC] === 0 && !getUnitAt(pullR, pullC)) {
             VfxEngine.spawnDashTrail(e.r, e.c, pullR, pullC, '#8ec9c2');
@@ -11508,44 +11778,39 @@ async function executePlayerAction(unit, mode, tr, tc) {
           }
         }
         renderUnits();
-        await sleep(170);
-        VfxEngine.spawnArrowRain(4, 4, isEcoVfx() ? 18 : 34, '#8ec9c2');
-        await sleep(220);
-        AudioManager.play('thunder');
-        triggerImpactFrame(); triggerHitstop(65); triggerCameraShake(8, 260);
-        enemies.forEach(e => {
-          if (e.hp > 0) {
-            VfxEngine.spawnCrossSlash(e.r, e.c, '#8ec9c2', false);
-            VfxEngine.spawnGroundScar(e.r, e.c, 'crack', '#8ec9c2', 1.2);
-          }
-        });
+        await sleep(160);
+        VfxEngine.spawnArrowRain(4, 4, isEcoVfx() ? 18 : 30, '#8ec9c2');
+        window._activeAoeHit = true;
         for (const e of enemies) {
           if (e.hp <= 0) continue;
+          focusCameraOn(e.r, e.c);
+          await sleep(120);
+          AudioManager.play('thunder');
+          triggerImpactFrame(); triggerCameraShake(7, 160);
+          VfxEngine.spawnCrossSlash(e.r, e.c, '#8ec9c2', false);
+          VfxEngine.spawnGroundScar(e.r, e.c, 'crack', '#8ec9c2', 1.2);
           primaryEnemy = e;
-          await applyDamage(e, calcDamage(stats.atk * 1.9, getEffectiveStats(e).def * 0.6, true, e), true, false, unit);
+          await applyDamage(e, calcDamage(stats.atk * 1.9, getEffectiveStats(e).def * 0.6, true, e, unit), true, false, unit);
         }
-        await sleep(160);
-        if (prevZoom !== camZoomMode) toggleCameraZoom();
+        window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
       } else if (cdef.id === 'combo_kong_nanzi') {
-        const prevZoom = camZoomMode;
-        if (camZoomMode !== 'overview') toggleCameraZoom();
         const targets = units.filter(x => x.team === foeT && x.hp > 0);
-        AudioManager.play('thunder');
-        triggerImpactFrame(); triggerHitstop(65); triggerCameraShake(9, 280);
-        VfxEngine.spawnInkGlyph(4, 4, '天', '#e0827c', 0.8);
-        targets.forEach(e => {
+        spawnScreenInkWash('天', '#e0827c');
+        window._activeAoeHit = true;
+        for (const e of targets) {
+          if (e.hp <= 0) continue;
+          focusCameraOn(e.r, e.c);
+          await sleep(120);
+          AudioManager.play('thunder');
+          triggerImpactFrame(); triggerCameraShake(7, 170);
           e.confusedTurns = 1;
           VfxEngine.spawnSkyPillar(e.r, e.c, '#e0827c', true);
           VfxEngine.spawnGroundScar(e.r, e.c, 'crack', '#e0827c', 1.3);
-        });
-        for (const e of targets) {
-          if (e.hp <= 0) continue;
           primaryEnemy = e;
-          await applyDamage(e, calcDamage(stats.atk * 1.95, getEffectiveStats(e).def * 0.55, true, e), true, false, unit);
+          await applyDamage(e, calcDamage(stats.atk * 1.95, getEffectiveStats(e).def * 0.55, true, e, unit), true, false, unit);
         }
-        await sleep(180);
-        if (prevZoom !== camZoomMode) toggleCameraZoom();
+        window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
       } else if (cdef.id === 'combo_lu_taishan') {
         focusCameraOn(tr, tc); await sleep(150);
@@ -11587,7 +11852,9 @@ async function executePlayerAction(unit, mode, tr, tc) {
   activeUltOrCombo = false;
   await checkTaijiCombo(unit, primaryEnemy);
   if (isPvpBattle()) {
-    if ((pvpCounterChoice === 'basic' || pvpCounterChoice === 'skill') && primaryEnemy && primaryEnemy.hp > 0 && unit.hp > 0) {
+    if (primaryEnemy && primaryEnemy.isNeutral && primaryEnemy.hp > 0 && unit.hp > 0) {
+      await executeNeutralBeastCounter(primaryEnemy, unit);
+    } else if ((pvpCounterChoice === 'basic' || pvpCounterChoice === 'skill') && primaryEnemy && primaryEnemy.hp > 0 && unit.hp > 0) {
       await sleep(140);
       await executePlayerCounter(primaryEnemy, unit, pvpCounterChoice);
     }
@@ -11849,7 +12116,8 @@ async function checkAndSpawnReinforcements(forceTrigger = false, fromEnemyTurn =
   return true;
 }
 function calcDamage(atk, def, isCrit, target, attacker = null) {
-  const effDef = (activeSkillPen40 && target && target.team === 'enemy') ? def * 0.5 : def;
+  let effDef = (activeSkillPen40 && target && target.team === 'enemy') ? def * 0.5 : def;
+  if (attacker && attacker.hasTigerPen) effDef = effDef * 0.75;
   let raw = Math.max(8, Math.round(atk - effDef * 0.55));
   const motherCritImm = Boolean(target && target.shield > 0 && target.motherShieldActive);
   if (isCrit && !motherCritImm) {
@@ -11901,7 +12169,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   if (!isTrue && attacker && attacker.team !== target.team && isHumanControlledTeam(target.team) && !target._isGuardedHit && !target.isTower) {
     const zhong = units.find(z =>
       z.team === target.team && z.hp > 0 && !z.isTower && z.id !== target.id &&
-      getHeroKey(z) === 'p_zhonggong' && !z.stunned && z.sleepTurns <= 0 &&
+      getHeroKey(z) === 'p_zhonggong' && !z.stunned && z.sleepTurns <= 0 && z.silenceTurns <= 0 &&
       (z.fortressTurns > 0 || (z.guardCountThisRound || 0) < 2) &&
       manhattan(z.r, z.c, target.r, target.c) <= (z.fortressTurns > 0 ? 2 : 1)
     );
@@ -11920,8 +12188,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     }
   }
 
-  // 阿谷處女／《雷厲風行》／阿谷主帥光環閃避與機鋒反擊判定（易傷狀態下無法閃避）
-  if (!isTrue && attacker && target.vulnerableTurns <= 0) {
+  // 阿谷處女／《雷厲風行》／阿谷主帥光環閃避與機鋒反擊判定（AOE／真傷／易傷完全無視閃避）
+  if (!isTrue && !activeUltOrCombo && !window._activeAoeHit && attacker && target.vulnerableTurns <= 0) {
     const aguPassive = (target.equip && target.equip.weapon === 'ex_agu') ? 0.20 : 0;
     const aguCmdDodge = (isPvpBattle() && getTeamCommander(target.team) === 'p_agu') ? 0.12 : 0;
     const leiliDodge = (target.dodgeTurns > 0 && target.leiliDodgeBoost) ? 0.35 : 0;
@@ -12053,7 +12321,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   } else if (!isTrue && isHumanControlledTeam(target.team) && !target.isTower && attacker && attacker.team !== target.team && !target._minShared) {
     const minU = units.find(m =>
       m.team === target.team && m.hp > 0 && !m.isTower && m.id !== target.id &&
-      getHeroKey(m) === 'p_min' && !m.stunned && m.sleepTurns <= 0 &&
+      getHeroKey(m) === 'p_min' && !m.stunned && m.sleepTurns <= 0 && m.silenceTurns <= 0 &&
       manhattan(m.r, m.c, target.r, target.c) <= 2
     );
     if (minU) {
@@ -12174,6 +12442,16 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   if (isPvpBattle() && attacker && attacker.hp > 0 && attacker.team !== target.team && getTeamCommander(attacker.team) === 'p_ranyou' && (target.hp <= 0 || brokeShieldNow)) {
     attacker.shield = (attacker.shield || 0) + 25;
     spawnFloatText(attacker.r, attacker.c, '足兵+25盾', 'heal');
+  }
+  // v2.0 洛水靈龜受擊反傷 25% ＋ 中立靈獸擊殺尾刀獎勵
+  if (target.isNeutral && target.neutralKind === 'turtle' && !isTrue && attacker && attacker.hp > 0 && attacker.team !== 'neutral' && finalDmg > 0) {
+    const refT = Math.max(8, Math.round(finalDmg * 0.25));
+    spawnFloatText(attacker.r, attacker.c, `龜甲反傷-${refT}`, 'dmg');
+    attacker.hp = Math.max(0, attacker.hp - refT);
+    if (attacker.hp <= 0) { attacker.animState = 'die'; attacker.animFrame = 0; }
+  }
+  if (target.isNeutral && target.hp <= 0) {
+    await handleNeutralBeastKilled(target, attacker);
   }
   VfxEngine.spawnHitSparks(target.r, target.c, isCrit || woke);
   if (isCrit || woke) { triggerHitstop(60); triggerCameraShake(4, 150); }
@@ -13134,11 +13412,12 @@ function checkVictoryOrDefeat() {
     else if (pvpState.scores.enemy >= 3) { winner = 'enemy'; reason = `率先佔領杏壇達 ${pvpState.scores.enemy} 分！`; }
     if (winner) {
       aiPvpThinking = false;
-      if (isMirror && activeStage.isTowerFloor) {
+      if (isMirror && (activeStage.isTowerFloor || activeStage.isCampaignDojo)) {
         if (winner === 'player') {
           triggerBattleVictory();
         } else {
-          triggerBattleDefeat('心魔鏡像獲勝', `${reason}<br>最終杏壇積分：<strong>我方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 心魔</strong>（共 ${turnNumber} 大回合）<br>可調整營地出戰前 5 人陣容後再戰！`);
+          const foeLbl = activeStage.isCampaignDojo ? '敵方道館' : '心魔鏡像';
+          triggerBattleDefeat(`${foeLbl}獲勝`, `${reason}<br>最終杏壇積分：<strong>我方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 敵方</strong>（共 ${turnNumber} 大回合）<br>建議調整 #1 主帥光環與克制人選後再戰！`);
         }
         return true;
       }
@@ -13518,6 +13797,7 @@ async function executeWeibianSanzhuo(idx) {
   setState(STATE.ANIMATION_BUSY);
   try {
     if (isPvpBattle()) {
+      kong.qi = Math.max(0, (kong.qi || 0) - 25);
       pvpState.hexFlipRemaining[actTeam]--;
       pvpState.hexFlipUsedThisTurn[actTeam] = true;
     } else {
@@ -14024,7 +14304,7 @@ function renderUnits() {
     } else {
       eH.shBg.style.display = 'none';
     }
-    const hpCls = isFriendly ? 'hp-bar-fill' : 'hp-bar-fill enemy';
+    const hpCls = u.isNeutral ? 'hp-bar-fill neutral' : (isFriendly ? 'hp-bar-fill' : 'hp-bar-fill enemy');
     if (eH.hpFill.className !== hpCls) eH.hpFill.className = hpCls;
     eH.hpFill.style.width = `${hpPct}%`;
     if (!u.isTower) {
@@ -14208,7 +14488,7 @@ function renderFloatingUi() {
 
     if (canKongHexFlip(u)) {
       htmlStr += `<button class="cmd-btn hexflip" onclick="showCmdPopover=false; renderFloatingUi(); openHexModal('kong');">
-        <div class="cmd-btn-top"><span>☯ 韋編三絕</span><span style="font-size:0.68rem;">0AP・剩${getTeamHexFlipRemaining(u.team)}次</span></div>
+        <div class="cmd-btn-top"><span>☯ 韋編三絕</span><span style="font-size:0.68rem;">${isPvpBattle() ? '0AP/25氣' : '0AP'}・剩${getTeamHexFlipRemaining(u.team)}次</span></div>
         <div class="cmd-btn-sub">任選八純卦＋全軍戰吼</div>
       </button>`;
     }
