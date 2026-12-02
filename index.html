@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v2.2 — 暗黑水墨・戰情透明化與新版兵法版</title>
+<title>《論語戰棋》v2.3 — 暗黑水墨・主線殘局勝率平衡版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
@@ -3310,7 +3310,7 @@
 <div class="modal-backdrop" id="guideModal" onclick="if(event.target===this) closeModal('guideModal')">
   <div class="modal-sheet">
     <div class="row-between">
-      <h3>📖 孔門兵法・v2.2 戰棋手冊</h3>
+      <h3>📖 孔門兵法・v2.3 戰棋手冊</h3>
       <button class="btn sm" onclick="closeModal('guideModal')">關閉</button>
     </div>
     <div class="guide-tabs">
@@ -3347,7 +3347,7 @@
       </div>
       <div class="guide-block">
         <div class="g-head">二、無聖紅利【奇兵不器】</div>
-        若陣容未同時攜帶「孔子」與「顏回」，系統自動賦予體質補償，讓冷門流派同樣具備抗衡實力：<br>
+        若陣容未同時攜帶「孔子」與「顏回」，系統自動賦予體質補償（主線固定殘局僅我方享有，跨機演武與天道 15F 雙方公平適用）：<br>
         • <strong>奇兵 Lv.1（缺孔或顏其一）</strong>：全隊最大生命 <strong>+12%</strong>、開局全軍 <strong>+45 護盾</strong>。<br>
         • <strong>奇兵 Lv.2（孔顏皆不帶）</strong>：全隊最大生命 <strong>+25%</strong>、開局全軍 <strong>+70 護盾</strong>，且每人附帶 1 次<strong>【浩然護體】</strong>（免疫首發硬控並反賺 +20 氣）！
       </div>
@@ -3807,10 +3807,10 @@ const DATA_DOJO_CONFIG = {
   lu_wucheng:     { size: 5, aiTier: 'adept',  startHex: 'xun',  playerStyle: '禮樂文士', playerPicks: ['p_ziyou', 'p_zixia', 'p_hui', 'p_kong', 'p_gong'], style: '高速切後', enemyPicks: ['p_agu', 'p_lu', 'p_ranyou', 'p_nanzi', 'p_taishan'], tip: '敵方近戰直衝子夏 1 格盲區；靠子游加速拉扯＋孔子切坎卦延凍斷衝鋒！' },
   wei_xihe:       { size: 5, aiTier: 'adept',  startHex: 'li',   playerStyle: '遠程狙擊', playerPicks: ['p_zixia', 'p_ziyou', 'p_ranyou', 'p_gong', 'p_nanzi'], style: '雙坦反打', enemyPicks: ['p_min', 'p_zhonggong', 'p_yanzhengzai', 'p_boniu', 'p_hui'], tip: '雙坦擋刀＋殘血反盾；靠子夏易傷破甲＋冉有箭塔壓血，搶東翼白虎集火！' },
   chencai:        { size: 5, aiTier: 'master', startHex: 'kan',  playerStyle: '德行續航', playerPicks: ['p_hui', 'p_min', 'p_boniu', 'p_yanzhengzai', 'p_zhonggong'], style: '化氣爆發', enemyPicks: ['p_nanzi', 'p_wo', 'p_taishan', 'p_lu', 'p_zixia'], tip: '對面狂化氣＋竊盾阻止開領域；靠冉伯牛【斯疾我承】吸控反賺 35 氣翻盤！' },
-  chu_boss:       { size: 5, aiTier: 'master', startHex: 'kan',  playerStyle: '厄運巫祝', playerPicks: ['p_boniu', 'p_taishan', 'p_wo', 'p_nanzi', 'p_gong'], style: '清控聖光', enemyPicks: ['p_yanzhengzai', 'p_hui', 'p_ziyou', 'p_kong', 'p_min'], tip: '對面全員淨化＋護盾免控；先用泰山婦人竊盾＋宰我反唇沉默斷顏徵在！' },
+  chu_boss:       { size: 5, aiTier: 'master', startHex: 'kan',  playerStyle: '厄運巫祝', playerPicks: ['p_boniu', 'p_taishan', 'p_wo', 'p_nanzi', 'p_gong'], style: '清控聖光', enemyPicks: ['p_yanzhengzai', 'p_hui', 'p_ziyou', 'p_kong', 'p_min'], tip: '對面全員淨化＋護盾免控；善用子貢×宰我合體奧義【端木賜問】清氣禁技直接廢掉顏徵在，並搶東翼白虎破陣！' },
   qi_jiagu:       { size: 5, aiTier: 'master', startHex: 'zhen', playerStyle: '舌戰會盟', playerPicks: ['p_wo', 'p_lu', 'p_ranyou', 'p_agu', 'p_zhonggong'], style: '控場防反', enemyPicks: ['p_kong', 'p_zhonggong', 'p_min', 'p_wo', 'p_yanzhengzai'], tip: '宰我主帥全隊普攻化氣 8 點壓制孔子切卦！避開仲弓 1 格擋刀，分兵搶中立靈獸！' },
   lu_sandu:       { size: 5, aiTier: 'master', startHex: 'dui',  playerStyle: '奇兵工兵', playerPicks: ['p_ranyou', 'p_gong', 'p_wo', 'p_taishan', 'p_agu'], style: '宗師全能', enemyPicks: ['p_kong', 'p_hui', 'p_lu', 'p_zixia', 'p_zhonggong'], tip: '雙無聖觸發【奇兵不器 Lv.2】（血+25%＋70盾＋首發免控），靠體質硬拆！' },
-  taishan_huolin: { size: 5, aiTier: 'master', startHex: 'qian', playerStyle: '孔門五聖', playerPicks: ['p_kong', 'p_hui', 'p_lu', 'p_gong', 'p_zixia'], style: '無聖奇兵', enemyPicks: ['p_zhonggong', 'p_min', 'p_boniu', 'p_taishan', 'p_yanzhengzai'], tip: '敵方吃滿奇兵紅利＋全坦輔鐵桶；終極考驗走位、合體奧義與搶西狩麒麟！' },
+  taishan_huolin: { size: 5, aiTier: 'master', startHex: 'qian', playerStyle: '孔門五聖', playerPicks: ['p_kong', 'p_hui', 'p_lu', 'p_gong', 'p_zixia'], style: '無聖鐵壁', enemyPicks: ['p_zhonggong', 'p_min', 'p_boniu', 'p_taishan', 'p_yanzhengzai'], tip: '敵方全坦輔鐵桶防反陣；終極考驗走位、合體奧義與第 4 回合搶西狩麒麟！' },
   ex_xingtan:     { size: 5, aiTier: 'adept',  startHex: 'gen',  playerStyle: '孝悌守護', playerPicks: ['p_min', 'p_zhonggong', 'p_lu', 'p_hui', 'p_ziyou'], style: '穿甲咒殺', enemyPicks: ['p_zixia', 'p_taishan', 'p_nanzi', 'p_wo', 'p_ranyou'], tip: '敵方專破高防；善用閔子騫援護盾擊降攻 20%，壓制子夏與泰山婦人！' },
   ex_weimu:       { size: 5, aiTier: 'adept',  startHex: 'dui',  playerStyle: '春秋女傑', playerPicks: ['p_nanzi', 'p_agu', 'p_taishan', 'p_yanzhengzai', 'p_ziyou'], style: '必中轟炸', enemyPicks: ['p_zixia', 'p_ranyou', 'p_kong', 'p_zhonggong', 'p_boniu'], tip: '對面 AOE 與易傷無視閃避；靠顏徵在群盾免暴＋南子隱身切子夏盲區！' },
   ex_taishan:     { size: 5, aiTier: 'master', startHex: 'li',   playerStyle: '苛政反擊', playerPicks: ['p_taishan', 'p_agu', 'p_lu', 'p_boniu', 'p_wo'], style: '純盾復活', enemyPicks: ['p_yanzhengzai', 'p_zhonggong', 'p_min', 'p_gong', 'p_hui'], tip: '我方高攻低防；靠泰山婦人竊盾＋阿谷閃反拉扯，切勿硬吃仲弓震退反傷！' },
@@ -5352,7 +5352,7 @@ function populateStageBriefing(stageId) {
   const eCmdId = dojo.enemyPicks[0];
   const eCmdName = DATA_UNITS[eCmdId]?.name || '';
   const eAura = DATA_COMMANDER_AURAS[eCmdId];
-  const eQb = getQibingLevelForPicks(dojo.enemyPicks);
+  const eQb = 0;
   const eRosterStr = dojo.enemyPicks.map((id, i) => i === 0 ? `👑${DATA_UNITS[id]?.name}` : DATA_UNITS[id]?.name).join('、');
   let recLine = '';
   if (sel.firstClearRecruit && DATA_UNITS[sel.firstClearRecruit]) {
@@ -8066,9 +8066,10 @@ function launchPvpStage(stageObj, presetDivRes = null) {
   hexFlipRemaining = maxFlips; hexFlipUsedThisTurn = false; forecastVisible = false; xinzhaiDomainTurns = 0;
   pvpState.scores = { player: 0, enemy: 0 };
   pvpState.commanders = { player: pvpState.p1Picks[0] || 'p_kong', enemy: pvpState.p2Picks[0] || 'p_kong' };
+  const isDojoNoEnemyQb = Boolean(activeStage && activeStage.isCampaignDojo);
   pvpState.qibingLevel = {
     player: getQibingLevelForPicks(pvpState.p1Picks),
-    enemy: getQibingLevelForPicks(pvpState.p2Picks)
+    enemy: isDojoNoEnemyQb ? 0 : getQibingLevelForPicks(pvpState.p2Picks)
   };
   pvpState.gold = {
     player: 1000 + (pvpState.commanders.player === 'p_gong' ? 400 : 0),
