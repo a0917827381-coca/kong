@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v2.0 — 暗黑水墨・名將道館與中立靈獸版</title>
+<title>《論語戰棋》v2.1 — 暗黑水墨・固定殘局軟克制與靈獸專圖版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
@@ -3160,7 +3160,7 @@
     <div class="briefing-actions-v15" style="margin-top:4px;">
       <button class="btn" id="btnReplayStory" onclick="closeModal('stageBriefingModal'); replaySelectedStageStory()" title="重溫本關劇情">📜 劇情</button>
       <button class="btn gold" onclick="closeModal('stageBriefingModal'); switchScene('camp')">📜 名將圖鑑</button>
-      <button class="btn primary" id="btnEnterBattle" onclick="closeModal('stageBriefingModal'); startSelectedStage()">⚔ 排陣迎戰</button>
+      <button class="btn primary" id="btnEnterBattle" onclick="closeModal('stageBriefingModal'); startSelectedStage()">⚔ 直接開戰</button>
     </div>
   </div>
 </div>
@@ -3771,9 +3771,9 @@ const DATA_UNITS = {
   p_yanzhengzai:{ id: 'p_yanzhengzai', char: '徵', name: '顏徵在', role: '英靈守護・復活淨化', team: 'player', color: '#d97706', yinYang: '陰', trigram: 'kun',  maxHp: 125, baseAtk: 31, baseDef: 16, baseMove: 3, basicId: 'yan_basic',     skillId: 'yan_skill',     ultId: 'yan_ult',     spriteSheetKey: 'assets/sprites/yanzhengzai.png' },
 
   // ---- v2.0 第三方中立靈獸（東西翼對稱爭奪） ----
-  neutral_turtle: { id: 'neutral_turtle', char: '龜', name: '洛水靈龜', role: '中立靈獸・擊殺全軍回血+50盾', team: 'neutral', isNeutral: true, neutralKind: 'turtle', color: '#0f766e', yinYang: '陰', trigram: 'kan', maxHp: 260, baseAtk: 44, baseDef: 48, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/soldier.png' },
-  neutral_tiger:  { id: 'neutral_tiger',  char: '虎', name: '泰山白虎', role: '中立靈獸・擊殺全軍攻+20%/尾刀滿氣穿防', team: 'neutral', isNeutral: true, neutralKind: 'tiger',  color: '#b45309', yinYang: '陽', trigram: 'li',  maxHp: 220, baseAtk: 74, baseDef: 24, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/cavalry.png' },
-  neutral_qilin:  { id: 'neutral_qilin',  char: '麟', name: '西狩麒麟', role: '中立聖獸・擊殺+1杏壇分+無敵', team: 'neutral', isNeutral: true, neutralKind: 'qilin',  color: '#9333ea', yinYang: '陽/陰', trigram: 'qian', maxHp: 320, baseAtk: 64, baseDef: 40, baseMove: 0, range: 2, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/boss.png' },
+  neutral_turtle: { id: 'neutral_turtle', char: '龜', name: '洛水靈龜', role: '中立靈獸・擊殺全軍回血+50盾', team: 'neutral', isNeutral: true, neutralKind: 'turtle', color: '#0f766e', yinYang: '陰', trigram: 'kan', maxHp: 260, baseAtk: 44, baseDef: 48, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/turtle.png' },
+  neutral_tiger:  { id: 'neutral_tiger',  char: '虎', name: '泰山白虎', role: '中立靈獸・擊殺全軍攻+20%/尾刀滿氣穿防', team: 'neutral', isNeutral: true, neutralKind: 'tiger',  color: '#b45309', yinYang: '陽', trigram: 'li',  maxHp: 220, baseAtk: 74, baseDef: 24, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/tiger.png' },
+  neutral_qilin:  { id: 'neutral_qilin',  char: '麟', name: '西狩麒麟', role: '中立聖獸・擊殺+1杏壇分+無敵', team: 'neutral', isNeutral: true, neutralKind: 'qilin',  color: '#9333ea', yinYang: '陽/陰', trigram: 'qian', maxHp: 320, baseAtk: 64, baseDef: 40, baseMove: 0, range: 2, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/qilin.png' },
 
   // ---- 召喚單位與敵軍 ----
   chariot:     { id: 'chariot', char: '車', name: '僱傭戰車', role: '召喚單位・近戰衝撞', team: 'player', color: '#b45309', yinYang: '陽', trigram: 'zhen', maxHp: 115, baseAtk: 38, baseDef: 16, baseMove: 4, basicId: 'kong_basic', skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/chariot.png' },
@@ -3791,23 +3791,23 @@ const ALL_PLAYER_IDS = [
   'p_ranyou','p_ziyou','p_zixia','p_nanzi','p_taishan','p_agu','p_yanzhengzai'
 ];
 
-// v2.0 春秋 15 關名將道館固定陣容（非鏡像・軟克制流派・3v3→4v4→5v5）
+// v2.1 春秋 15 關固定劇本殘局（我方固定系列組合 vs 敵方軟克制陣容・全 15 角輪流當主帥）
 const DATA_DOJO_CONFIG = {
-  lu_kuang:       { size: 3, aiTier: 'novice', startHex: 'qian', enemyPicks: ['p_gong', 'p_ranyou', 'p_zhonggong'], style: '貨殖搶壇流', tip: '善用孔子切卦破防、子路貫穿繞開仲弓擋刀，或先搶東翼白虎拿穿防！' },
-  wei_nanzi:      { size: 4, aiTier: 'novice', startHex: 'kun',  enemyPicks: ['p_wo', 'p_nanzi', 'p_gong', 'p_zhonggong'], style: '化氣控場流', tip: '宰我會抽孔子浩然氣，剛收服的子貢【以財易卦】可不耗氣強翻天時！' },
-  song_huan:      { size: 5, aiTier: 'adept',  startHex: 'gen',  enemyPicks: ['p_zhonggong', 'p_min', 'p_yanzhengzai', 'p_zixia', 'p_lu'], style: '泰山鐵桶防反流', tip: '用宰我沉默／睡眠斷掉雙坦擋刀，子路衝鋒貼臉進子夏 1 格盲區！' },
-  lu_wucheng:     { size: 5, aiTier: 'adept',  startHex: 'xun',  enemyPicks: ['p_ziyou', 'p_zixia', 'p_ranyou', 'p_agu', 'p_hui'], style: '弦歌高速風箏流', tip: '讓仲弓當 #1 主帥開啟泰山之固，直接站死中央杏壇逼對面來撞！' },
-  wei_xihe:       { size: 5, aiTier: 'adept',  startHex: 'li',   enemyPicks: ['p_zixia', 'p_ziyou', 'p_nanzi', 'p_zhonggong', 'p_gong'], style: '遠程穿甲點殺流', tip: '子游開【武城弦歌】加速減傷，帶近戰衝進子夏 1 格盲區直接收割！' },
-  chencai:        { size: 5, aiTier: 'master', startHex: 'kan',  enemyPicks: ['p_yanzhengzai', 'p_hui', 'p_min', 'p_boniu', 'p_zhonggong'], style: '護盾復活續航流', tip: '對面防線極厚，建議帶泰山婦人竊盾破陣或搶東翼白虎 25% 穿防！' },
-  chu_boss:       { size: 5, aiTier: 'master', startHex: 'kan',  enemyPicks: ['p_boniu', 'p_taishan', 'p_wo', 'p_nanzi', 'p_min'], style: '反控厄運反彈流', tip: '冉伯牛會吸收 2 格內首發硬控，改以直接爆發與克己防禦穩步推進！' },
-  qi_jiagu:       { size: 5, aiTier: 'master', startHex: 'zhen', enemyPicks: ['p_lu', 'p_ranyou', 'p_agu', 'p_taishan', 'p_kong'], style: '極致近戰猛攻流', tip: '善用【克己防禦】擋掉暴虎衝鋒暈眩並反賺浩然氣，再以雙坦反打！' },
-  lu_sandu:       { size: 5, aiTier: 'master', startHex: 'dui',  enemyPicks: ['p_hui', 'p_yanzhengzai', 'p_zhonggong', 'p_lu', 'p_zixia'], style: '心齋再動耗血流', tip: '優先集火壓制顏回或靠宰我／南子化氣斷掉心齋領域與復活節奏！' },
-  taishan_huolin: { size: 5, aiTier: 'master', startHex: 'qian', enemyPicks: ['p_kong', 'p_hui', 'p_lu', 'p_zixia', 'p_zhonggong'], style: '孔門宗師完全體', tip: '終極 5v5 綜合大考！靈活切換主帥、爭奪中立靈獸與中央杏壇決一勝負！' },
-  ex_xingtan:     { size: 5, aiTier: 'adept',  startHex: 'gen',  enemyPicks: ['p_min', 'p_zhonggong', 'p_yanzhengzai', 'p_ziyou', 'p_gong'], style: '殘血反盾守護流', tip: '對面血量過半會觸發蘆衣護心 65 盾，建議以沉默與高穿甲逐個擊破！' },
-  ex_weimu:       { size: 5, aiTier: 'adept',  startHex: 'dui',  enemyPicks: ['p_nanzi', 'p_agu', 'p_taishan', 'p_yanzhengzai', 'p_wo'], style: '四女角暗殺閃避流', tip: 'AOE、真傷與子夏【切問易傷】完全無視閃避與隱身！' },
-  ex_taishan:     { size: 5, aiTier: 'master', startHex: 'li',   enemyPicks: ['p_taishan', 'p_boniu', 'p_lu', 'p_wo', 'p_nanzi'], style: '破盾苛政咒殺流', tip: '泰山婦人專剋護盾隊，多利用顏回／子游淨化苛政並貼臉速戰！' },
-  ex_feiyi:       { size: 5, aiTier: 'master', startHex: 'zhen', enemyPicks: ['p_ranyou', 'p_zixia', 'p_gong', 'p_agu', 'p_zhonggong'], style: '箭塔工兵游擊流', tip: '留意冉有打帶跑與箭塔射程，搶下西翼洛水靈龜可大幅提升續航！' },
-  ex_agu:         { size: 5, aiTier: 'master', startHex: 'xun',  enemyPicks: ['p_agu', 'p_nanzi', 'p_lu', 'p_ranyou', 'p_ziyou'], style: '高閃機鋒反擊流', tip: '避免普攻硬撞開了【贈佩試心】的阿谷，改以 AOE 與大絕直接無視閃避！' }
+  lu_kuang:       { size: 3, aiTier: 'novice', startHex: 'qian', playerStyle: '匡城突圍', playerPicks: ['p_lu', 'p_kong', 'p_hui'], style: '化氣鐵桶', enemyPicks: ['p_wo', 'p_zhonggong', 'p_gong'], tip: '子路當主帥近戰穿防 15% 開路！宰我會抽孔子氣卡切卦，搶東翼泰山白虎破仲弓！' },
+  wei_nanzi:      { size: 4, aiTier: 'novice', startHex: 'kun',  playerStyle: '政事財經', playerPicks: ['p_gong', 'p_ranyou', 'p_wo', 'p_zhonggong'], style: '突進破盾', enemyPicks: ['p_lu', 'p_agu', 'p_taishan', 'p_nanzi'], tip: '泰山婦人剋護盾、阿谷閃反；善用子貢【以財易卦】切坤／艮卦穩住反打！' },
+  song_huan:      { size: 5, aiTier: 'adept',  startHex: 'gen',  playerStyle: '泰山鐵桶', playerPicks: ['p_zhonggong', 'p_min', 'p_yanzhengzai', 'p_hui', 'p_ziyou'], style: '破盾穿甲', enemyPicks: ['p_taishan', 'p_zixia', 'p_wo', 'p_nanzi', 'p_boniu'], tip: '對面專拆護盾＋沉默斷擋刀；用子游清控加速，搶西翼靈龜硬站杏壇 3 分！' },
+  lu_wucheng:     { size: 5, aiTier: 'adept',  startHex: 'xun',  playerStyle: '禮樂文士', playerPicks: ['p_ziyou', 'p_zixia', 'p_hui', 'p_kong', 'p_gong'], style: '高速切後', enemyPicks: ['p_agu', 'p_lu', 'p_ranyou', 'p_nanzi', 'p_taishan'], tip: '敵方近戰直衝子夏 1 格盲區；靠子游加速拉扯＋孔子切坎卦延凍斷衝鋒！' },
+  wei_xihe:       { size: 5, aiTier: 'adept',  startHex: 'li',   playerStyle: '遠程狙擊', playerPicks: ['p_zixia', 'p_ziyou', 'p_ranyou', 'p_gong', 'p_nanzi'], style: '雙坦反打', enemyPicks: ['p_min', 'p_zhonggong', 'p_yanzhengzai', 'p_boniu', 'p_hui'], tip: '雙坦擋刀＋殘血反盾；靠子夏易傷破甲＋冉有箭塔壓血，搶東翼白虎集火！' },
+  chencai:        { size: 5, aiTier: 'master', startHex: 'kan',  playerStyle: '德行續航', playerPicks: ['p_hui', 'p_min', 'p_boniu', 'p_yanzhengzai', 'p_zhonggong'], style: '化氣爆發', enemyPicks: ['p_nanzi', 'p_wo', 'p_taishan', 'p_lu', 'p_zixia'], tip: '對面狂化氣＋竊盾阻止開領域；靠冉伯牛【斯疾我承】吸控反賺 35 氣翻盤！' },
+  chu_boss:       { size: 5, aiTier: 'master', startHex: 'kan',  playerStyle: '厄運巫祝', playerPicks: ['p_boniu', 'p_taishan', 'p_wo', 'p_nanzi', 'p_gong'], style: '清控聖光', enemyPicks: ['p_yanzhengzai', 'p_hui', 'p_ziyou', 'p_kong', 'p_min'], tip: '對面全員淨化＋護盾免控；先用泰山婦人竊盾＋宰我反唇沉默斷顏徵在！' },
+  qi_jiagu:       { size: 5, aiTier: 'master', startHex: 'zhen', playerStyle: '舌戰會盟', playerPicks: ['p_wo', 'p_lu', 'p_ranyou', 'p_agu', 'p_zhonggong'], style: '控場防反', enemyPicks: ['p_kong', 'p_zhonggong', 'p_min', 'p_wo', 'p_yanzhengzai'], tip: '宰我主帥全隊普攻化氣 8 點壓制孔子切卦！避開仲弓 1 格擋刀，分兵搶中立靈獸！' },
+  lu_sandu:       { size: 5, aiTier: 'master', startHex: 'dui',  playerStyle: '奇兵工兵', playerPicks: ['p_ranyou', 'p_gong', 'p_wo', 'p_taishan', 'p_agu'], style: '宗師全能', enemyPicks: ['p_kong', 'p_hui', 'p_lu', 'p_zixia', 'p_zhonggong'], tip: '雙無聖觸發【奇兵不器 Lv.2】（血+25%＋70盾＋首發免控），靠體質硬拆！' },
+  taishan_huolin: { size: 5, aiTier: 'master', startHex: 'qian', playerStyle: '孔門五聖', playerPicks: ['p_kong', 'p_hui', 'p_lu', 'p_gong', 'p_zixia'], style: '無聖奇兵', enemyPicks: ['p_zhonggong', 'p_min', 'p_boniu', 'p_taishan', 'p_yanzhengzai'], tip: '敵方吃滿奇兵紅利＋全坦輔鐵桶；終極考驗走位、合體奧義與搶西狩麒麟！' },
+  ex_xingtan:     { size: 5, aiTier: 'adept',  startHex: 'gen',  playerStyle: '孝悌守護', playerPicks: ['p_min', 'p_zhonggong', 'p_lu', 'p_hui', 'p_ziyou'], style: '穿甲咒殺', enemyPicks: ['p_zixia', 'p_taishan', 'p_nanzi', 'p_wo', 'p_ranyou'], tip: '敵方專破高防；善用閔子騫援護盾擊降攻 20%，壓制子夏與泰山婦人！' },
+  ex_weimu:       { size: 5, aiTier: 'adept',  startHex: 'dui',  playerStyle: '春秋女傑', playerPicks: ['p_nanzi', 'p_agu', 'p_taishan', 'p_yanzhengzai', 'p_ziyou'], style: '必中轟炸', enemyPicks: ['p_zixia', 'p_ranyou', 'p_kong', 'p_zhonggong', 'p_boniu'], tip: '對面 AOE 與易傷無視閃避；靠顏徵在群盾免暴＋南子隱身切子夏盲區！' },
+  ex_taishan:     { size: 5, aiTier: 'master', startHex: 'li',   playerStyle: '苛政反擊', playerPicks: ['p_taishan', 'p_agu', 'p_lu', 'p_boniu', 'p_wo'], style: '純盾復活', enemyPicks: ['p_yanzhengzai', 'p_zhonggong', 'p_min', 'p_gong', 'p_hui'], tip: '我方高攻低防；靠泰山婦人竊盾＋阿谷閃反拉扯，切勿硬吃仲弓震退反傷！' },
+  ex_feiyi:       { size: 5, aiTier: 'master', startHex: 'zhen', playerStyle: '靈巧游擊', playerPicks: ['p_agu', 'p_ranyou', 'p_nanzi', 'p_zixia', 'p_gong'], style: '鐵壁強控', enemyPicks: ['p_zhonggong', 'p_kong', 'p_wo', 'p_min', 'p_lu'], tip: '敵方重控＋擋刀；利用打帶跑風箏仲弓，先控東翼白虎再回頭圍剿！' },
+  ex_agu:         { size: 5, aiTier: 'master', startHex: 'xun',  playerStyle: '母儀天下', playerPicks: ['p_yanzhengzai', 'p_kong', 'p_hui', 'p_ziyou', 'p_min'], style: '極速斬首', enemyPicks: ['p_lu', 'p_nanzi', 'p_taishan', 'p_zixia', 'p_ranyou'], tip: '敵方火力極猛專殺後排；靠顏徵在群盾免暴＋復活減傷 50% 拖進殘局反勝！' }
 };
 const AI_TIER_LABELS = { novice: '門徒級 AI', adept: '大夫級 AI', master: '宗師級 AI' };
 
@@ -5185,24 +5185,37 @@ function populateStageBriefing(stageId) {
     const hasJ = Boolean(saveData.jadeSlips && saveData.jadeSlips[stJade.id]);
     dropLine += `<br><span style="color:#dfc7ed;">☯ 首通掉落玉簡：<strong>【${TRIGRAM_LABELS[stJade.trigram]}・${stJade.name}】</strong>（${stJade.shortBase}）${hasJ ? '【已收藏】' : '【未取得】'}</span>`;
   }
-  const dojo = DATA_DOJO_CONFIG[sel.id] || { size: 5, aiTier: 'master', startHex: 'qian', enemyPicks: ['p_kong','p_lu','p_hui','p_zixia','p_zhonggong'], style: '名將對決', tip: '' };
+  const dojo = DATA_DOJO_CONFIG[sel.id] || { size: 5, aiTier: 'master', startHex: 'qian', playerStyle: '孔門精銳', playerPicks: ['p_kong','p_lu','p_hui','p_zixia','p_zhonggong'], enemyPicks: ['p_kong','p_lu','p_hui','p_zixia','p_zhonggong'], style: '名將對決', tip: '' };
   const startHexObj = DATA_HEXAGRAMS.find(h => h.id === (dojo.startHex || 'qian')) || DATA_HEXAGRAMS[0];
+  const pCmdId = dojo.playerPicks[0];
+  const pCmdName = DATA_UNITS[pCmdId]?.name || '';
+  const pAura = DATA_COMMANDER_AURAS[pCmdId];
+  const pQb = getQibingLevelForPicks(dojo.playerPicks);
+  const pRosterStr = dojo.playerPicks.map((id, i) => i === 0 ? `👑${DATA_UNITS[id]?.name}` : DATA_UNITS[id]?.name).join('、');
   const eCmdId = dojo.enemyPicks[0];
   const eCmdName = DATA_UNITS[eCmdId]?.name || '';
   const eAura = DATA_COMMANDER_AURAS[eCmdId];
+  const eQb = getQibingLevelForPicks(dojo.enemyPicks);
   const eRosterStr = dojo.enemyPicks.map((id, i) => i === 0 ? `👑${DATA_UNITS[id]?.name}` : DATA_UNITS[id]?.name).join('、');
   let recLine = '';
   if (sel.firstClearRecruit && DATA_UNITS[sel.firstClearRecruit]) {
     const rec = DATA_UNITS[sel.firstClearRecruit];
     const joined = Boolean(saveData.roster[sel.firstClearRecruit]);
-    recLine = `<br><span style="color:#8ec9a4;">👤 首通收徒：<strong>${rec.name}</strong>（${rec.role}）${joined ? '【已入隊】' : '【可招募】'}</span>`;
+    recLine = `<div style="margin-top:5px; color:#8ec9a4;">👤 首通解鎖圖鑑：<strong>${rec.name}</strong>（${rec.role}）${joined ? '【已收錄】' : '【未收錄】'}</div>`;
   }
   document.getElementById('briefMeta').innerHTML =
-    `道館規模：<strong style="color:#ecd29b;">${dojo.size}v${dojo.size} 交替演武</strong>（${AI_TIER_LABELS[dojo.aiTier]}）｜開局：<strong style="color:#8ec9c2;">${startHexObj.name}</strong><br>` +
-    `敵方流派：<strong style="color:#ff9bb3;">【${dojo.style}】</strong><br>` +
-    `敵方陣容：<strong>${eRosterStr}</strong><br>` +
-    `敵方主帥光環：<span style="color:#ecd29b;">【${eCmdName}・${eAura?.name || ''}】${eAura?.desc || ''}</span><br>` +
-    `<span style="color:#b5ded8;">💡 破陣思路：${dojo.tip}</span>${recLine}`;
+    `<div style="margin-bottom:6px;">殘局規模：<strong style="color:#ecd29b;">${dojo.size}v${dojo.size} 固定陣容</strong>（${AI_TIER_LABELS[dojo.aiTier]}）｜開局：<strong style="color:#8ec9c2;">${startHexObj.name}</strong></div>` +
+    `<div style="background:#10211f; border:1px solid #3f756e; border-radius:6px; padding:6px 8px; margin-bottom:5px;">` +
+      `<div style="color:#9dd4cc; font-weight:900;">🔵 我方固定【${dojo.playerStyle}】${pQb ? ` <span style="color:#79c997;">[奇兵Lv.${pQb}]</span>` : ''}</div>` +
+      `<div>${pRosterStr}</div>` +
+      `<div style="font-size:0.72rem; color:#ecd29b; margin-top:2px;">主帥【${pCmdName}・${pAura?.name || ''}】：${pAura?.desc || ''}</div>` +
+    `</div>` +
+    `<div style="background:#261213; border:1px solid #8f2b26; border-radius:6px; padding:6px 8px; margin-bottom:5px;">` +
+      `<div style="color:#ffb3c4; font-weight:900;">🔴 敵方軟克制【${dojo.style}】${eQb ? ` <span style="color:#f0a45d;">[奇兵Lv.${eQb}]</span>` : ''}</div>` +
+      `<div>${eRosterStr}</div>` +
+      `<div style="font-size:0.72rem; color:#f0c29b; margin-top:2px;">敵帥【${eCmdName}・${eAura?.name || ''}】：${eAura?.desc || ''}</div>` +
+    `</div>` +
+    `<div style="color:#b5ded8; font-size:0.75rem;">💡 逆克制破局：${dojo.tip}</div>${recLine}`;
 }
 
 function openStageBriefingModal(stageId) {
@@ -9902,9 +9915,37 @@ function hasActiveAffix(affixId) {
 }
 
 let activeCampaignDojoId = 'lu_kuang';
-function startSelectedStage() {
+async function startSelectedStage() {
   const st = DATA_STAGES.find(s => s.id === saveData.selectedStageId) || DATA_STAGES[0];
-  openPvpSetupModal('campaign', st.id);
+  activeCampaignDojoId = st.id;
+  await launchFixedCampaignDojo(st.id);
+}
+async function launchFixedCampaignDojo(stageId) {
+  const baseSt = DATA_STAGES.find(s => s.id === stageId) || DATA_STAGES[0];
+  const dojo = DATA_DOJO_CONFIG[baseSt.id] || {
+    size: 5, aiTier: 'master', startHex: 'qian',
+    playerStyle: '孔門精銳', playerPicks: ['p_kong','p_lu','p_hui','p_zixia','p_zhonggong'],
+    style: '名將對決', enemyPicks: ['p_zhonggong','p_min','p_boniu','p_taishan','p_yanzhengzai']
+  };
+  cleanupOnlinePvpListeners(false);
+  const stStory = typeof DATA_STORIES !== 'undefined' && DATA_STORIES[baseSt.id]?.preBattle;
+  if (stStory && !(saveData.seenStories || []).includes(baseSt.id + '_pre')) {
+    await StoryEngine.play(stStory, baseSt.id + '_pre', true);
+  }
+  pvpState.p1Picks = [...dojo.playerPicks];
+  pvpState.p2Picks = [...dojo.enemyPicks];
+  const dojoStage = Object.assign({}, baseSt, {
+    isPvp: true,
+    isAiPvp: true,
+    isCampaignDojo: true,
+    aiTier: dojo.aiTier,
+    teamSize: dojo.size,
+    startHex: dojo.startHex || 'qian',
+    victoryType: 'pvp',
+    obstacles: [[2, 2], [2, 6], [6, 2], [6, 6]],
+    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false }
+  });
+  launchPvpStage(dojoStage);
 }
 
 function retryActiveBattle() {
@@ -13417,7 +13458,10 @@ function checkVictoryOrDefeat() {
           triggerBattleVictory();
         } else {
           const foeLbl = activeStage.isCampaignDojo ? '敵方道館' : '心魔鏡像';
-          triggerBattleDefeat(`${foeLbl}獲勝`, `${reason}<br>最終杏壇積分：<strong>我方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 敵方</strong>（共 ${turnNumber} 大回合）<br>建議調整 #1 主帥光環與克制人選後再戰！`);
+          const retryHint = activeStage.isCampaignDojo
+            ? '善用【克己防禦】、走位搶佔中央杏壇，並爭奪東西翼中立靈獸逆轉劣勢！'
+            : '可重新挑選 5 人陣容與 #1 主帥光環後再戰！';
+          triggerBattleDefeat(`${foeLbl}獲勝`, `${reason}<br>最終杏壇積分：<strong>我方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 敵方</strong>（共 ${turnNumber} 大回合）<br>${retryHint}`);
         }
         return true;
       }
