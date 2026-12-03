@@ -2784,3 +2784,319 @@
     min-height: 18px;
   }
 
+
+
+/* ==================== v2.5.1 名將本命神龕（三爻啟卦＋五德拱門陣列） ==================== */
+.filter-pill.combo-btn {
+  border-color: #8c65ad;
+  color: #e9c8ff;
+  background: rgba(88, 52, 120, 0.25);
+}
+.filter-pill.combo-btn:hover {
+  background: rgba(118, 72, 160, 0.42);
+}
+.ink-tile.skill-combo {
+  border-color: #8f63b8;
+  background: linear-gradient(180deg, rgba(66, 38, 92, 0.48), rgba(20, 14, 28, 0.85));
+}
+.ink-tile.skill-combo .tile-badge-tr {
+  color: #e9c8ff;
+}
+
+.hero-altar-stage {
+  position: relative;
+  border-radius: 12px;
+  padding: 14px 12px 12px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 24%, rgba(212, 175, 106, 0.14) 0%, rgba(20, 18, 16, 0.94) 68%, #0e0e0f 100%);
+  border: 1px solid rgba(212, 175, 106, 0.34);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
+  animation: altarFadeIn 0.26s ease-out;
+}
+@keyframes altarFadeIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.hero-altar-stage.layer-1 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.hero-altar-portrait-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+.hero-altar-halo {
+  position: absolute;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 175, 106, 0.28) 0%, rgba(110, 168, 161, 0.08) 52%, transparent 72%);
+  pointer-events: none;
+}
+.hero-altar-avatar .sprite-avatar-frame.lg {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 2.5px solid #e2c280;
+  box-shadow: 0 0 20px rgba(212, 175, 106, 0.32), inset 0 0 16px rgba(0, 0, 0, 0.8);
+}
+.hero-altar-yy-badge {
+  position: absolute;
+  right: -6px;
+  bottom: 2px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 900;
+  color: #ffe7b3;
+  background: linear-gradient(180deg, #2a241b, #14120f);
+  border: 1.5px solid #d4af6a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+.hero-altar-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.hero-altar-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.hero-altar-name {
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  font-weight: 900;
+  color: #fff8ea;
+  letter-spacing: 2px;
+}
+.hero-altar-role {
+  font-size: 0.72rem;
+  color: #8ec9c2;
+}
+
+.hero-trigram-portal {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 12px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 175, 106, 0.45);
+  background: radial-gradient(circle at 50% 35%, rgba(212, 175, 106, 0.12) 0%, rgba(14, 13, 12, 0.86) 80%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: inherit;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: 0 0 16px rgba(212, 175, 106, 0.12);
+}
+.hero-trigram-portal:active {
+  transform: scale(0.97);
+}
+.hero-trigram-portal:hover {
+  border-color: #f0d290;
+  box-shadow: 0 0 22px rgba(212, 175, 106, 0.28);
+}
+.trigram-yao-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 84px;
+  padding: 4px 0;
+}
+.yao-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 9px;
+}
+.yao-row.yang .yao-bar {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #a67f3d 0%, #f5dfa6 50%, #a67f3d 100%);
+  box-shadow: 0 0 8px rgba(236, 210, 155, 0.45);
+}
+.yao-row.yin .yao-bar {
+  width: 42%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #8e6c33 0%, #ecd29b 50%, #8e6c33 100%);
+  box-shadow: 0 0 7px rgba(236, 210, 155, 0.35);
+}
+.hero-trigram-title {
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #f3d796;
+  letter-spacing: 1px;
+}
+.hero-trigram-desc {
+  font-size: 0.72rem;
+  color: #cfc7b8;
+  line-height: 1.4;
+  max-width: 94%;
+}
+.hero-trigram-cta {
+  margin-top: 2px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #8ec9c2;
+  letter-spacing: 1.5px;
+  animation: ctaPulse 2.2s ease-in-out infinite;
+}
+@keyframes ctaPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+.hero-altar-stage.layer-2 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 248px;
+}
+.hero-altar-bg-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0.08;
+}
+.trigram-yao-stack.watermark {
+  width: 170px;
+  gap: 16px;
+}
+.trigram-yao-stack.watermark .yao-row {
+  height: 16px;
+}
+.hero-altar-l2-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hero-altar-l2-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hero-altar-back-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 106, 0.55);
+  background: rgba(24, 20, 15, 0.85);
+  color: #f0d394;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.hero-altar-back-btn:active {
+  transform: scale(0.95);
+}
+
+.hero-arch-grid {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0 8px;
+}
+.hero-arch-row {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+}
+.hero-arch-row.top-row {
+  gap: 34px;
+}
+.hero-arch-row.bottom-row {
+  gap: 16px;
+}
+.hero-orb-node {
+  position: relative;
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 84px;
+  cursor: pointer;
+  color: inherit;
+  transition: transform 0.16s ease;
+}
+.hero-orb-node:active {
+  transform: scale(0.92);
+}
+.orb-medallion {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 38% 32%, #2c261d 0%, #141312 75%, #0a0a0b 100%);
+  border: 2px solid #d4af6a;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), inset 0 0 12px rgba(212, 175, 106, 0.18);
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.orb-medallion svg {
+  width: 34px;
+  height: 34px;
+}
+.hero-orb-node.tone-cyan .orb-medallion {
+  border-color: #5ea8a0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), 0 0 12px rgba(94, 168, 160, 0.22);
+}
+.hero-orb-node.tone-amber .orb-medallion {
+  border-color: #e69d53;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), 0 0 12px rgba(230, 157, 83, 0.22);
+}
+.hero-orb-node.tone-jade .orb-medallion {
+  border-color: #6bb586;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), 0 0 12px rgba(107, 181, 134, 0.22);
+}
+.orb-tag {
+  position: absolute;
+  top: -5px;
+  right: 4px;
+  z-index: 3;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.58rem;
+  font-weight: 900;
+  background: #171410;
+  color: #ecd29b;
+  border: 1px solid rgba(212, 175, 106, 0.65);
+}
+.hero-orb-node.tone-cyan .orb-tag { color: #9ad8d1; border-color: #5ea8a0; }
+.hero-orb-node.tone-amber .orb-tag { color: #f6bd7f; border-color: #e69d53; }
+.hero-orb-node.tone-jade .orb-tag { color: #94e0b1; border-color: #6bb586; }
+.orb-label {
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #f1e9d8;
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}

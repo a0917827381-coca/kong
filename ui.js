@@ -822,6 +822,12 @@ function getInkSvgIcon(kind, tone = '#ecd29b') {
       return s(`<path d="M24 7 C29 14 35 19 35 27 C35 34 30 40 24 40 C18 40 13 34 13 27 C13 19 19 14 24 7 Z" fill="rgba(200,62,55,0.28)" stroke="#f0a45d" stroke-width="2.6"/><path d="M24 16 C27 21 29 24 29 29 C29 33 27 36 24 36 C21 36 19 33 19 29 C19 24 21 21 24 16 Z" fill="#ecd29b" fill-opacity="0.75"/>`);
     case 'sk_hex':
       return s(`<circle cx="24" cy="24" r="16" stroke="#dfc7ed" stroke-width="2.4"/><path d="M24 8 A8 8 0 0 1 24 24 A8 8 0 0 0 24 40 A16 16 0 0 1 24 8 Z" fill="#dfc7ed" fill-opacity="0.72"/><circle cx="24" cy="16" r="2.6" fill="#18121f"/><circle cx="24" cy="32" r="2.6" fill="#dfc7ed"/>`);
+    case 'sk_combo':
+      return s(`<circle cx="19" cy="24" r="11" stroke="${tone}" stroke-width="2.2" fill="${tone}" fill-opacity="0.14"/><circle cx="29" cy="24" r="11" stroke="#ecd29b" stroke-width="2.2" fill="#ecd29b" fill-opacity="0.14"/><circle cx="24" cy="24" r="3.2" fill="#fff5dc"/>`);
+    case 'cmd_seal':
+      return s(`<path d="M11 32 L14 16 L24 23 L34 16 L37 32 Z" fill="${tone}" fill-opacity="0.22" stroke="${tone}" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 37 H36" stroke="${tone}" stroke-width="2.8" stroke-linecap="round"/><circle cx="24" cy="12" r="2.6" fill="${tone}"/>`);
+    case 'hero_trait':
+      return s(`<path d="M24 7 L28.2 19.8 L41 24 L28.2 28.2 L24 41 L19.8 28.2 L7 24 L19.8 19.8 Z" fill="${tone}" fill-opacity="0.22" stroke="${tone}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="24" r="3.4" fill="#fff5dc"/>`);
     case 'sword':
       return s(`<path d="M12 36 L34 14 L38 10 L34 10 L30 14 L12 36 Z" fill="${tone}" fill-opacity="0.22" stroke="${tone}" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 28 L20 34 M9 39 L14 34" stroke="#eae3d5" stroke-width="3" stroke-linecap="round"/>`);
     case 'greatsword':
@@ -931,6 +937,24 @@ function buildSkillIconGridHtml(uid) {
         <div class="ink-tile-svg">${getInkSvgIcon('sk_hex', '#dfc7ed')}</div>
         <div class="ink-tile-name">韋編三絕</div>
       </button>`);
+  } else if (uid === 'p_gong') {
+    tiles.push(`
+      <button class="ink-tile skill-hex" onclick="showSkillDetailDialog('${uid}','gong_hex')">
+        <span class="tile-badge-tl">天時</span>
+        <span class="tile-badge-tr">0AP</span>
+        <div class="ink-tile-svg">${getInkSvgIcon('sk_hex', '#ecd29b')}</div>
+        <div class="ink-tile-name">以財易卦</div>
+      </button>`);
+  }
+  const heroCombos = getHeroComboPairs(uid);
+  if (heroCombos.length > 0) {
+    tiles.push(`
+      <button class="ink-tile skill-combo" onclick="showSkillDetailDialog('${uid}','combo')">
+        <span class="tile-badge-tl">合體</span>
+        <span class="tile-badge-tr">${heroCombos.length}招</span>
+        <div class="ink-tile-svg">${getInkSvgIcon('sk_combo', '#e0a8ff')}</div>
+        <div class="ink-tile-name">${heroCombos.length === 1 ? heroCombos[0].comboName : '合體奧義'}</div>
+      </button>`);
   }
   return tiles.join('');
 }
@@ -939,7 +963,6 @@ function showSkillDetailDialog(uid, slotType) {
   const tpl = DATA_UNITS[uid];
   if (!tpl) return;
   if (slotType === 'hex') {
-    const uses = (saveData.roster.p_kong?.equip?.weapon === 'ex_kong') ? 3 : 2;
     showInkDialog({
       seal: '卦',
       sealTone: 'info',
@@ -949,11 +972,48 @@ function showSkillDetailDialog(uid, slotType) {
           <div class="detail-hero-icon" style="border-color:#9370a8;">${getInkSvgIcon('sk_hex', '#dfc7ed')}</div>
           <div>
             <div style="font-weight:900; color:#dfc7ed;">孔子專屬・不耗行動點</div>
-            <div style="font-size:0.74rem; color:#8ec9c2; margin-top:2px;">0 AP｜每回合限 1 次｜每場限 ${uses} 次</div>
+            <div style="font-size:0.74rem; color:#8ec9c2; margin-top:2px;">0 AP｜耗 40 浩然氣｜5v5 限 2 次 / 3v3 限 1 次</div>
           </div>
         </div>
-        <div>竹簡翻斷三次，隨心改寫天象！可從八純卦中<strong>任選一卦</strong>（強行改寫關卡鎖卦並重置倒數為 2 回合），同時立即觸發對應<strong>全軍戰吼</strong>！</div>`,
+        <div>竹簡翻斷三次，隨心改寫天象！可從八純卦中<strong>任選一卦</strong>（重置倒數為 2 回合），同時立即觸發對應<strong>全軍戰吼</strong>並刷新戰場卦印！</div>`,
       actions: [{ label: '明白了', cls: 'primary' }]
+    });
+    return;
+  }
+  if (slotType === 'gong_hex') {
+    showInkDialog({
+      seal: '財',
+      sealTone: 'info',
+      title: '【專屬天時技】以財易卦',
+      bodyHtml: `
+        <div class="detail-hero-row">
+          <div class="detail-hero-icon" style="border-color:#d4af6a;">${getInkSvgIcon('sk_hex', '#ecd29b')}</div>
+          <div>
+            <div style="font-weight:900; color:#ecd29b;">子貢專屬・不耗行動點</div>
+            <div style="font-size:0.74rem; color:#8ec9c2; margin-top:2px;">0 AP｜消耗 300 兩｜每場限 1 次</div>
+          </div>
+        </div>
+        <div>以雄厚資財通神易象！消耗 300 兩直接從八純卦中<strong>任選一卦改寫天時</strong>（無戰吼效果，立即刷新該卦之戰場卦印），是拆解對手主場卦象的絕佳王牌。</div>`,
+      actions: [{ label: '明白了', cls: 'primary' }]
+    });
+    return;
+  }
+  if (slotType === 'combo') {
+    const combos = getHeroComboPairs(uid);
+    const listHtml = combos.map(bp => `
+      <div style="background:#17131c; border:1px solid #7c5998; border-radius:7px; padding:8px 10px; margin-bottom:7px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <strong style="color:#e9c8ff; font-size:0.84rem;">☯【${bp.comboName}】</strong>
+          <span style="font-size:0.68rem; color:#d4af6a;">${bp.name}</span>
+        </div>
+        <div style="font-size:0.74rem; color:#dcd4c6; margin-top:4px; line-height:1.45;">${bp.desc}</div>
+      </div>`).join('');
+    showInkDialog({
+      seal: '合',
+      sealTone: 'info',
+      title: `${tpl.name}・《論語》合體奧義`,
+      bodyHtml: `<div style="font-size:0.72rem; color:#9a9284; margin-bottom:8px;">演武與名將道館中所有合體奧義<strong>皆已自動解鎖</strong>，滿足站位與氣條條件即可發動：</div>${listHtml}`,
+      actions: [{ label: '查看全部 7 組', cls: '', onClick: () => openAllCombosDialog() }, { label: '知道了', cls: 'primary' }]
     });
     return;
   }
@@ -963,16 +1023,16 @@ function showSkillDetailDialog(uid, slotType) {
   const labelMap = { basic: '普攻', skill: '絕招', ult: '無雙大絕' };
   const iconKind = slotType === 'basic' ? 'sk_basic' : (slotType === 'skill' ? 'sk_skill' : 'sk_ult');
   const tone = slotType === 'basic' ? '#8ec9c2' : (slotType === 'skill' ? '#ecd29b' : '#f0a45d');
-  const inPvpCtx = Boolean(isPvpBattle() || document.getElementById('pvpSetupModal')?.classList.contains('show'));
+  const inPvpCtx = Boolean(isPvpBattle() || currentScene === 'camp' || document.getElementById('pvpSetupModal')?.classList.contains('show'));
   let dispDesc = sk.desc;
   let dispRange = sk.rangeText;
   if (inPvpCtx) {
     if (sk.type === 'yan_purify') {
       dispRange = '遠程 2 格(制高氣)';
-      dispDesc = '【演武改寫】溫和禮法光波（1.15×攻，+25 氣），命中削去對手浩然氣；若目標浩然氣 ≥ 80 或帶有增益／護盾，傷害 +35% 並大幅化氣！';
+      dispDesc = '【實戰效果】溫和禮法光波（1.15×攻，+25 氣），命中削去對手浩然氣；若目標浩然氣 ≥ 80 或帶有增益／護盾，傷害 +35% 並大幅化氣！';
     } else if (sk.type === 'bribe') {
       dispRange = '敵將 3 格(重金買命)';
-      dispDesc = '【演武改寫・重金買命】消耗 50 氣＋300 兩：對 3 格內目標造成高額真實傷害（血量 ≤55% 斬殺傷害 ×1.75）並奪取對手浩然氣！';
+      dispDesc = '【實戰效果・重金買命】消耗 50 氣＋300 兩：對 3 格內敵將造成 1.25× 攻真實傷害（目標血量 ≤55% 時觸發 1.75× 重金斬殺真傷），並奪取對手 30 浩然氣！';
     } else if (sk.type === 'harsh_tax_curse') {
       dispDesc = '【演武改寫】消耗 50 氣：為敵方全體施加 2 回合【苛政】詛咒，大回合結算遭猛虎撕咬承受 45 真傷並化氣（專武咒殺額外 +25 氣）。';
     } else if (sk.type === 'wo_confuse' || sk.type === 'stealth_charm') {
@@ -1396,8 +1456,157 @@ function setCampRosterFilter(f) {
   renderCampScene();
 }
 
+const TRIGRAM_YAO_LINES = {
+  qian: [1, 1, 1],
+  kun:  [0, 0, 0],
+  kan:  [0, 1, 0],
+  li:   [1, 0, 1],
+  zhen: [0, 0, 1],
+  xun:  [1, 1, 0],
+  gen:  [1, 0, 0],
+  dui:  [0, 1, 1]
+};
+const TRIGRAM_NATURE_TITLE = {
+  qian: '乾為天', kun: '坤為地', kan: '坎為水', li: '離為火',
+  zhen: '震為雷', xun: '巽為風', gen: '艮為山', dui: '兌為澤'
+};
+const HERO_COMBO_MAP = {
+  p_kong: ['kong_hui', 'kong_lu', 'trio', 'kong_nanzi'],
+  p_hui: ['kong_hui', 'trio'],
+  p_lu: ['kong_lu', 'trio', 'lu_taishan'],
+  p_gong: ['gong_wo'],
+  p_wo: ['gong_wo'],
+  p_ziyou: ['ziyou_zixia'],
+  p_zixia: ['ziyou_zixia'],
+  p_nanzi: ['kong_nanzi'],
+  p_taishan: ['lu_taishan']
+};
+let campHeroViewLayer = 1;
+
+function getHeroComboPairs(uid) {
+  const ids = HERO_COMBO_MAP[uid] || [];
+  return ids.map(cid => BOND_PAIRS.find(b => b.id === cid)).filter(Boolean);
+}
+
+function openAllCombosDialog() {
+  const html = BOND_PAIRS.map(bp => `
+    <div style="background:#16131a; border:1px solid #6b4f85; border-radius:7px; padding:8px 10px; margin-bottom:7px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <strong style="color:#e9c8ff; font-size:0.84rem;">☯【${bp.comboName}】</strong>
+        <span style="font-size:0.68rem; color:#d4af6a; font-weight:700;">${bp.name}</span>
+      </div>
+      <div style="font-size:0.73rem; color:#dcd4c6; margin-top:4px; line-height:1.45;">${bp.desc}</div>
+    </div>`).join('');
+  showInkDialog({
+    seal: '合',
+    sealTone: 'info',
+    title: '《論語》七大合體奧義錄',
+    bodyHtml: `<div style="font-size:0.72rem; color:#9a9284; margin-bottom:8px;">演武與名將道館中<strong>全部合體奧義皆預設解鎖</strong>，只要對應搭檔站位與氣條達標，行動指令將自動浮現合體技：</div>${html}`,
+    actions: [{ label: '明白了', cls: 'primary' }]
+  });
+}
+
+function buildTrigramYaoHtml(trigramId, isWatermark = false) {
+  const lines = TRIGRAM_YAO_LINES[trigramId] || [1, 1, 1];
+  return `<div class="trigram-yao-stack${isWatermark ? ' watermark' : ''}">` +
+    lines.map(v => v === 1
+      ? `<div class="yao-row yang"><span class="yao-bar"></span></div>`
+      : `<div class="yao-row yin"><span class="yao-bar"></span><span class="yao-bar"></span></div>`
+    ).join('') + `</div>`;
+}
+
+function toggleCampHeroLayer(layerNum) {
+  campHeroViewLayer = layerNum;
+  AudioManager.play(layerNum === 2 ? 'guqin' : 'undo');
+  renderCampScene();
+}
+
+function openHeroAltarNodeDialog(uid, nodeType, idx = 0) {
+  const tpl = DATA_UNITS[uid];
+  if (!tpl) return;
+  const st = getPvpHeroStatSummary(uid);
+  const prog = st.prog;
+  if (nodeType === 'commander') {
+    const aura = DATA_COMMANDER_AURAS[uid];
+    if (!aura) return;
+    showInkDialog({
+      seal: '帥',
+      sealTone: 'warn',
+      title: `#1 主帥光環・${aura.name}`,
+      bodyHtml: `
+        <div class="detail-hero-row">
+          <div class="detail-hero-icon" style="border-color:#d4af6a;">${getInkSvgIcon('cmd_seal', '#ffe7b3')}</div>
+          <div>
+            <div style="font-weight:900; color:#ffe7b3;">${tpl.name} 擔任 #1 主帥時全隊生效</div>
+            <div style="font-size:0.73rem; color:#8ec9c2; margin-top:2px;">選陣首位即為主帥</div>
+          </div>
+        </div>
+        <div style="font-size:0.82rem; line-height:1.55;">${aura.desc}</div>`,
+      actions: [{ label: '知道了', cls: 'primary' }]
+    });
+  } else if (nodeType === 'passive') {
+    const raw = DATA_HERO_PASSIVES[uid] || '';
+    showInkDialog({
+      seal: '命',
+      sealTone: 'info',
+      title: `${tpl.name}・專屬特性`,
+      bodyHtml: `
+        <div class="detail-hero-row">
+          <div class="detail-hero-icon" style="border-color:#5ba89e;">${getInkSvgIcon('hero_trait', '#8ec9c2')}</div>
+          <div>
+            <div style="font-weight:900; color:#8ec9c2;">名將固有被動機制</div>
+            <div style="font-size:0.73rem; color:#cfc7b8; margin-top:2px;">開局自帶・無需消耗行動點</div>
+          </div>
+        </div>
+        <div style="font-size:0.82rem; line-height:1.55;">${raw}</div>`,
+      actions: [{ label: '知道了', cls: 'primary' }]
+    });
+  } else if (nodeType === 'weapon') {
+    const wEq = DATA_EQUIPS[prog.equip.weapon];
+    if (!wEq) return;
+    showInkDialog({
+      seal: '兵',
+      sealTone: 'warn',
+      title: `內建神兵・${wEq.name}`,
+      bodyHtml: `
+        <div class="detail-hero-row">
+          <div class="detail-hero-icon" style="border-color:#d4af6a;">${getInkSvgIcon(getEquipIconKind(wEq.id), '#ecd29b')}</div>
+          <div>
+            <div style="font-weight:900; color:#ecd29b;">${tpl.name} 專屬神兵（全場內建滿配）</div>
+            <div style="font-size:0.73rem; color:#8ec9c2; margin-top:2px;">無需鍛造・出戰自動配戴</div>
+          </div>
+        </div>
+        <div style="font-size:0.82rem; line-height:1.55;">${wEq.shortDesc}</div>`,
+      actions: [{ label: '知道了', cls: 'primary' }]
+    });
+  } else if (nodeType === 'jade') {
+    const jList = st.jades.map(jid => DATA_JADE_SLIPS[jid]).filter(Boolean);
+    const j = jList[idx];
+    if (!j) return;
+    const c = getJadePvpCopy(j);
+    const triName = DATA_HEXAGRAMS.find(h => h.id === j.trigram)?.name || '本命卦';
+    showInkDialog({
+      seal: TRIGRAM_LABELS[j.trigram] || '簡',
+      sealTone: 'info',
+      title: `固有天賦・${j.name}`,
+      bodyHtml: `
+        <div class="detail-hero-row">
+          <div class="detail-hero-icon" style="border-color:#d4af6a;">${getInkSvgIcon('jade', '#ecd29b')}</div>
+          <div>
+            <div style="font-weight:900; color:#ecd29b;">本命【${triName}】玉簡・自動覺醒</div>
+            <div style="font-size:0.73rem; color:#79c997; margin-top:2px;">天時切至${triName}時再享全傷+15% / 耗氣-15%</div>
+          </div>
+        </div>
+        <div style="font-size:0.8rem; line-height:1.55; margin-bottom:8px;">${c.baseDesc}</div>
+        <div style="background:#10221c; border:1px solid #3f756e; border-radius:6px; padding:7px 9px; font-size:0.78rem; color:#8be0b0; line-height:1.5;">${c.awakenDesc}</div>`,
+      actions: [{ label: '知道了', cls: 'primary' }]
+    });
+  }
+}
+
 function selectCampChar(uid) {
   campTalentCharId = uid;
+  campHeroViewLayer = 1;
   renderCampScene();
 }
 
@@ -1445,28 +1654,82 @@ function renderCampScene() {
     const aura = DATA_COMMANDER_AURAS[uid];
     const trigramName = DATA_HEXAGRAMS.find(h => h.id === tpl.trigram)?.name || '乾卦';
     const jList = st.jades.map(jid => DATA_JADE_SLIPS[jid]).filter(Boolean);
-    const jHtml = jList.map(j => {
-      const c = getJadePvpCopy(j);
-      return `<div style="background:#181410; border:1px solid #6e5938; border-radius:5px; padding:6px 8px; font-size:0.72rem; line-height:1.45;"><strong style="color:#ecd29b;">【固有天賦・${j.name}】</strong>${c.baseDesc} <span style="color:#79c997;">${c.awakenDesc}</span></div>`;
-    }).join('');
+    const hexObj = DATA_HEXAGRAMS.find(h => h.id === tpl.trigram) || DATA_HEXAGRAMS[0];
+    const natureTitle = TRIGRAM_NATURE_TITLE[tpl.trigram] || trigramName;
+    const rawPassive = DATA_HERO_PASSIVES[uid] || '';
+    const passiveTitleMatch = rawPassive.match(/【([^】]+)】/);
+    const passiveShortTitle = passiveTitleMatch ? passiveTitleMatch[1].slice(0, 6) : '專屬特性';
 
-    document.getElementById('focusCharHeader').innerHTML = `
-      <div class="row-between">
-        <div style="display:flex; align-items:center; gap:9px; min-width:0;">
-          ${buildAvatarHtml(uid, 'lg', true)}
-          <div style="min-width:0;">
-            <div style="font-size:0.95rem; font-weight:900; color:#fff;">
-              ${tpl.name} <span class="pill ${owned ? 'green' : ''}" style="font-size:0.64rem;">${owned ? '✓ 已拜入孔門' : '🔒 通關收服'}</span>
-              <span class="pill" style="font-size:0.64rem;">${tpl.yinYang}</span>
-            </div>
-            <div style="font-size:0.72rem; color:#8ec9c2;">${tpl.role}｜本命：${trigramName}｜開局氣 ${st.startQi}</div>
+    if (campHeroViewLayer === 1) {
+      document.getElementById('focusCharHeader').innerHTML = `
+        <div class="hero-altar-stage layer-1">
+          <div class="hero-altar-portrait-wrap">
+            <div class="hero-altar-halo"></div>
+            <div class="hero-altar-avatar">${buildAvatarHtml(uid, 'lg', true)}</div>
+            <span class="hero-altar-yy-badge">${tpl.yinYang === '陽/陰' ? '陰陽' : tpl.yinYang}</span>
           </div>
-        </div>
-      </div>
-      ${aura ? `<div style="margin-top:6px; background:#231b10; border:1px solid #d4af6a; border-radius:6px; padding:6px 8px; font-size:0.73rem; color:#ffe7b3;">👑 <strong>#1 主帥光環【${aura.name}】</strong>：${aura.desc}</div>` : ''}
-      ${DATA_HERO_PASSIVES[uid] ? `<div style="margin-top:5px; background:#10211c; border:1px solid #3f756e; border-radius:6px; padding:6px 8px; font-size:0.72rem; color:#cdeae6;">✨ <strong>專屬特性</strong>：${DATA_HERO_PASSIVES[uid]}</div>` : ''}
-      ${wEq ? `<div style="margin-top:5px; background:#14171a; border:1px solid #4a5568; border-radius:6px; padding:6px 8px; font-size:0.72rem; color:#d6cebf;">⚔ <strong>內建神兵【${wEq.name}】</strong>：${wEq.shortDesc}</div>` : ''}
-      <div style="display:flex; flex-direction:column; gap:5px; margin-top:5px;">${jHtml}</div>`;
+          <div class="hero-altar-identity">
+            <div class="hero-altar-name-row">
+              <span class="hero-altar-name">${tpl.name}</span>
+              <span class="pill ${owned ? 'green' : ''}" style="font-size:0.62rem;">${owned ? '✓ 已收服' : '🔒 通關收服'}</span>
+            </div>
+            <div class="hero-altar-role">${tpl.role}｜開局氣 ${st.startQi}</div>
+          </div>
+          <button type="button" class="hero-trigram-portal" onclick="toggleCampHeroLayer(2)">
+            ${buildTrigramYaoHtml(tpl.trigram, false)}
+            <div class="hero-trigram-title">本命・${trigramName}（${natureTitle}）</div>
+            <div class="hero-trigram-desc">${hexObj.desc}</div>
+            <div class="hero-trigram-cta">✦ 點擊啟卦・觀五德命盤 ✦</div>
+          </button>
+        </div>`;
+    } else {
+      const j0 = jList[0], j1 = jList[1];
+      document.getElementById('focusCharHeader').innerHTML = `
+        <div class="hero-altar-stage layer-2">
+          <div class="hero-altar-bg-watermark">${buildTrigramYaoHtml(tpl.trigram, true)}</div>
+          <div class="hero-altar-l2-head">
+            <div class="hero-altar-l2-who">
+              ${buildAvatarHtml(uid, 'sm', false)}
+              <div>
+                <div style="font-family:var(--font-serif); font-size:0.9rem; font-weight:900; color:#fff;">${tpl.name}・${trigramName}命盤</div>
+                <div style="font-size:0.66rem; color:#8ec9c2;">點擊圖示檢視五德詳解</div>
+              </div>
+            </div>
+            <button type="button" class="hero-altar-back-btn" onclick="toggleCampHeroLayer(1)">↩ 收卦</button>
+          </div>
+          <div class="hero-arch-grid">
+            <div class="hero-arch-row top-row">
+              <button type="button" class="hero-orb-node tone-gold" onclick="openHeroAltarNodeDialog('${uid}','commander')">
+                <span class="orb-tag">主帥</span>
+                <div class="orb-medallion">${getInkSvgIcon('cmd_seal', '#ffe7b3')}</div>
+                <div class="orb-label">${aura ? aura.name : '主帥光環'}</div>
+              </button>
+              <button type="button" class="hero-orb-node tone-cyan" onclick="openHeroAltarNodeDialog('${uid}','passive')">
+                <span class="orb-tag">特性</span>
+                <div class="orb-medallion">${getInkSvgIcon('hero_trait', '#8ec9c2')}</div>
+                <div class="orb-label">${passiveShortTitle}</div>
+              </button>
+            </div>
+            <div class="hero-arch-row bottom-row">
+              <button type="button" class="hero-orb-node tone-amber" onclick="openHeroAltarNodeDialog('${uid}','weapon')">
+                <span class="orb-tag">神兵</span>
+                <div class="orb-medallion">${getInkSvgIcon(wEq ? getEquipIconKind(wEq.id) : 'sword', '#f0a45d')}</div>
+                <div class="orb-label">${wEq ? wEq.name : '內建神兵'}</div>
+              </button>
+              ${j0 ? `<button type="button" class="hero-orb-node tone-jade" onclick="openHeroAltarNodeDialog('${uid}','jade',0)">
+                <span class="orb-tag">天賦上</span>
+                <div class="orb-medallion">${getInkSvgIcon('jade', '#ecd29b')}</div>
+                <div class="orb-label">${j0.name}</div>
+              </button>` : ''}
+              ${j1 ? `<button type="button" class="hero-orb-node tone-jade" onclick="openHeroAltarNodeDialog('${uid}','jade',1)">
+                <span class="orb-tag">天賦下</span>
+                <div class="orb-medallion">${getInkSvgIcon('jade', '#79c997')}</div>
+                <div class="orb-label">${j1.name}</div>
+              </button>` : ''}
+            </div>
+          </div>
+        </div>`;
+    }
 
     document.getElementById('focusStatsGrid').innerHTML = buildCompactStatsHtml(tpl, prog);
     document.getElementById('focusSkillsList').innerHTML = buildSkillIconGridHtml(uid);
