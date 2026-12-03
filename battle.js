@@ -4214,7 +4214,6 @@ async function moveUnitSmooth(unit, path, isPlayer) {
     unit.r = step.r; unit.c = step.c;
     stepsWalked++;
     AudioManager.play('move');
-    tryPickupHexSealAt(unit, step.r, step.c, isPlayer && !unit.postMoveOnly);
     renderUnits();
     focusCameraOn(step.r, step.c);
     await sleep(145);
@@ -4256,6 +4255,11 @@ async function moveUnitSmooth(unit, path, isPlayer) {
     }
   }
   unit.animState = 'idle'; unit.animFrame = 0; updateUnitVisualFrame(unit);
+  if (stepsWalked > 0 && unit.hp > 0) {
+    if (tryPickupHexSealAt(unit, unit.r, unit.c, isPlayer && !unit.postMoveOnly)) {
+      renderUnits();
+    }
+  }
   if (isPlayer) {
     unit.moved = true;
     unit.moveDistThisTurn = (unit.moveDistThisTurn || 0) + stepsWalked;
