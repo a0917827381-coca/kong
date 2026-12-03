@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v2.1 — 暗黑水墨・固定殘局軟克制與靈獸專圖版</title>
+<title>《論語戰棋》v2.4 — 暗黑水墨・全角大平衡與完全公平版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
@@ -3058,6 +3058,7 @@
           <div class="hex-badge-row">
             <button class="hex-badge-btn" id="hexTitle" onclick="toggleHexDescToast()">【乾卦・剩2回合】</button>
             <div class="syn-strip">
+              <button class="syn-tag" id="synCommanderBtn" onclick="showBattleGoalDialog()" style="cursor:pointer;">👑主帥</button>
               <span class="syn-tag" id="synWaterFire">水火既濟</span>
               <span class="syn-tag" id="synEarthSky">地天泰</span>
               <span class="syn-tag" id="synXinzhai">心齋</span>
@@ -3305,43 +3306,75 @@
   </div>
 </div>
 
-<!-- 彈窗：新手兵法手冊 -->
+<!-- 彈窗：新手兵法手冊 (v2.2 全面重寫) -->
 <div class="modal-backdrop" id="guideModal" onclick="if(event.target===this) closeModal('guideModal')">
   <div class="modal-sheet">
     <div class="row-between">
-      <h3>📖 孔門兵法・新手教學手冊</h3>
+      <h3>📖 孔門兵法・v2.4 戰棋手冊</h3>
       <button class="btn sm" onclick="closeModal('guideModal')">關閉</button>
     </div>
     <div class="guide-tabs">
-      <button class="guide-tab-btn active" id="guideTab_basic" onclick="switchGuideTab('basic')">基礎操作</button>
-      <button class="guide-tab-btn" id="guideTab_hex" onclick="switchGuideTab('hex')">八純卦</button>
-      <button class="guide-tab-btn" id="guideTab_combo" onclick="switchGuideTab('combo')">合擊奧義</button>
-      <button class="guide-tab-btn" id="guideTab_hardcore" onclick="switchGuideTab('hardcore')">破陣要訣</button>
+      <button class="guide-tab-btn active" id="guideTab_basic" onclick="switchGuideTab('basic')">交替演武</button>
+      <button class="guide-tab-btn" id="guideTab_leader" onclick="switchGuideTab('leader')">主帥特性</button>
+      <button class="guide-tab-btn" id="guideTab_beast" onclick="switchGuideTab('beast')">中立靈獸</button>
+      <button class="guide-tab-btn" id="guideTab_hex" onclick="switchGuideTab('hex')">八純卦合擊</button>
     </div>
 
     <div class="guide-pane active" id="guidePane_basic">
       <div class="guide-block">
-        <div class="g-head">一、9×9 戰場操作節奏</div>
-        1. <strong>拖曳與縮放</strong>：單指拖曳可巡視 9×9 全場，右上角【🔍全盤 / 🔎特寫】可一鍵切換視角；畫面邊緣的硃砂標籤代表視野外敵軍，點擊可直接鎖定過去。<br>
-        2. <strong>移動與悔步</strong>：點選我方武將顯示石青色可移動格；走位後只要尚未出手，隨時可點【↩ 悔步】退回原位重新思考。<br>
-        3. <strong>原地出招與預覽</strong>：不移動時可點腳邊【⚔ 原地出招 / 待機】；選招後點擊目標會先顯示<strong>傷害、敵軍反擊與太極合擊預覽</strong>，確認無誤再點一次即正式出手。<br>
-        4. <strong>雙向反擊（100% 傷害）</strong>：攻擊敵軍若未將其擊殺／控場且處於對方射程內，敵軍會立即反擊；我方受擊時則會彈出<strong>【反擊應對】選單</strong>，自由選擇【⚔ 普攻反擊】、【✦ 絕招反擊】或【🛡 僅防禦減傷 30%】。子路鎖血與阿谷閃避的專屬反擊被動會額外<strong>多打 1 次</strong>！
+        <div class="g-head">一、固定殘局與交替單隻行動</div>
+        • <strong>春秋 15 關固定殘局</strong>：每關鎖定一套孔門主題陣容，由敵方軟克制我方；全 15 名將皆以<strong>滿配專武＋雙本命天賦</strong>上陣，零刷裝養成，純拼走位與決策！（跨機演武與天道 15F 則開放自由 15 選 5。）<br>
+        • <strong>1 隻交替行動</strong>：開局卜陰陽定先手（純粹互補制），雙方 1 隻 1 隻輪流行動，直到全場行動點耗盡才結算大回合。<br>
+        • <strong>雙重獲勝條件</strong>：全滅對手，或於大回合結算時佔領中央<strong>【杏壇十字 5 格】</strong>（人多者 +1 分，召喚物與箭塔不計）先滿 <strong>3 分</strong>即勝！
       </div>
       <div class="guide-block">
-        <div class="g-head">二、行動點 (AP) 與浩然氣</div>
-        • <strong>1 AP ＝ 1 次移動 ＋ 1 次行動</strong>：每名武將每回合擁有 1 AP（移動不扣 AP，出招或調息消耗 1 AP）；顏回補血、孔子巽卦與春秋筆可觸發<strong>完整再動（可走可打）</strong>，顏回補血更可將滿 AP 友軍疊加至 <strong>2 AP</strong>！<br>
-        • <strong>調息回氣</strong>：移動後未出招可「待機調息 (+20氣)」，未移動直接「原地調息」加倍為 <strong>+40 浩然氣</strong>；直接按<strong>【結束回合】</strong>時，尚未出招的我方武將也會自動調息。<br>
-        • 普攻 (+25氣) 與受擊 (+15氣) 皆可累積浩然氣，用於施放【絕招】與 100 氣【大絕】。<br>
-        • <strong>雙重強制勝利條件</strong>：列國 15 關皆設有「第一條件（如登堂入室、全師而返、兵貴神速、擒賊擒王、順天應人、克己復禮等）＋ 敵軍全滅」雙條件，缺一不可！點擊戰場上方條件條可隨時查看詳情。<br>
-        • <strong>八卦玉簡星盤</strong>：攻克列國城池與天道塔 5F 會掉落 16 枚【論語玉簡】，可於營地鑲嵌於三才卦槽（Lv.1/6/12 開槽）。配戴符合武將<strong>本命卦</strong>的玉簡將解鎖強力覺醒；戰場<strong>天時同卦</strong>更享全傷+15%/耗氣-15%。悟道點用於卦槽開光（Lv.4+ 無上限化境）！<br>
-        • <strong>列國收徒與共修</strong>：首通各城池將收服新名將入隊；未上場的板凳弟子也會同步獲得 50% 經驗值，隨時可輪換陣容。
+        <div class="g-head">二、走位、悔步與【克己防禦】</div>
+        • <strong>移動與悔步</strong>：點選我方武將顯示石青色可移動格；走位後只要尚未出手，隨時可點<strong>【↩ 悔步】</strong>退回原位重新思考。<br>
+        • <strong>原地調息</strong>：不移動直接待機可回復 <strong>+40 浩然氣</strong>（移動後待機 +20 氣），是蓄滿 100 氣開大絕的關鍵。<br>
+        • <strong>受擊反擊應對</strong>：受敵攻擊時可自選【⚔ 普攻反擊】、【✦ 絕招反擊】或<strong>【🛡 克己防禦】</strong>——克己防禦可<strong>減傷 45%（仲弓主帥 55%）、免疫暈眩／睡眠等硬控並額外 +20～30 浩然氣</strong>！<br>
+        • <strong>防秒殺與高防保護</strong>：未動過武將首擊減傷 20%；每 10 點防禦額外減免 5% 暴傷與真傷；固窮底線限制單次普攻／絕招最多扣除 65% 最大生命。
+      </div>
+    </div>
+
+    <div class="guide-pane" id="guidePane_leader">
+      <div class="guide-block">
+        <div class="g-head">一、#1 順位【主帥光環】</div>
+        每隊第一位武將（👑主帥）會賦予全軍專屬光環，戰鬥中隨時點選頂部<strong>【👑主帥】</strong>或上方積分條即可查看雙方主帥效果與奇兵紅利：<br>
+        • <strong>鐵壁防反系</strong>：仲弓（全隊防+20%、克己減傷 55%）、閔子騫（首次血破半自動 +65 盾）、顏徵在（開局全隊 +40 盾、受治療 +20%）。<br>
+        • <strong>控場干擾系</strong>：宰我（全隊普攻額外化氣 8）、冉伯牛（負面 -1 回合、淨化 +12 氣）、子游（首回合移+1、受控減傷 35%）、南子（首回合減傷 15%、打負面 +15% 傷）。<br>
+        • <strong>爆發破陣系</strong>：子路（近戰穿防 15%、反擊 +15%）、子夏（遠程暴傷 +15%）、泰山婦人（打護盾 +25% 傷）、冉有（擊殺/破盾 +25 盾）、阿谷（常駐閃避 +12%、閃避 +15 氣）。<br>
+        • <strong>天時經濟系</strong>：孔子（開局全隊 +10 氣）、顏回（全隊最大血 +8%）、子貢（初始 +400 兩、暴擊 +10%）。
+      </div>
+      <div class="guide-block">
+        <div class="g-head">二、v2.4 完全公平制與專屬特性</div>
+        已全面廢除舊版補償紅利，全 15 名將皆回歸同一強度基準線，開局浩然氣統一調整為 <strong>71～85 氣</strong>（首回合即可出絕招、第二回合進入大絕與合體高潮）。<br>
+        • 每位名將皆具備獨特<strong>專屬特性</strong>（例如子夏 1 格近身盲區、閔子騫常駐分傷盾擊、冉伯牛自動吸控、仲弓杏壇坐鎮免擊退、宰我受擊【反唇相譏】），點擊名將圖鑑或戰鬥中【狀態詳情】即可一目了然！
+      </div>
+    </div>
+
+    <div class="guide-pane" id="guidePane_beast">
+      <div class="guide-block">
+        <div class="g-head">一、東西翼中立靈獸（逆克制破局關鍵）</div>
+        開局時東西兩翼各鎮守一隻不移動的中立靈獸，<strong>尾刀擊破者所屬陣營</strong>可奪取強大加護（點擊場上靈獸可隨時檢視詳情）：<br>
+        • <strong>🐢 洛水靈龜（西翼 4,1）</strong>：HP 260 / 防 48（高防耐打）。<br>
+          　└ <strong>全軍即時</strong>：全軍回血 25% ＋ 50 護盾 ＋ 20 浩然氣。<br>
+          　└ <strong>尾刀永久【🐢龜甲】</strong>：尾刀武將每大回合開始自動獲得 <strong>+35 護盾</strong>。<br>
+        • <strong>🐯 泰山白虎（東翼 4,7）</strong>：HP 220 / 攻 74（高攻反擊痛）。<br>
+          　└ <strong>全軍即時</strong>：全軍攻防 +20%、移動 +1（持續 2 回合）。<br>
+          　└ <strong>尾刀永久【🐯虎威】</strong>：尾刀武將瞬間 <strong>滿氣 100</strong>，且所有攻擊永久<strong>無視 25% 防禦</strong>！
+      </div>
+      <div class="guide-block">
+        <div class="g-head">二、第 4 大回合聖獸【🦄 西狩麒麟】</div>
+        戰至第 4 大回合時，<strong>西狩麒麟</strong>（HP 320 / 射程 2）會降臨中央空地：<br>
+        • <strong>尾刀獎勵</strong>：直接獲得 <strong>+1 杏壇積分</strong>，並令全軍淨化所有負面狀態且獲得 <strong>1 回合無敵</strong>！<br>
+        • <strong>戰術提醒</strong>：當紙面陣容被對手軟克制時，切忌中路硬撞，改以分兵搶奪<strong>白虎（破鐵桶）</strong>或<strong>靈龜（硬撐續航）</strong>往往能一舉逆轉！
       </div>
     </div>
 
     <div class="guide-pane" id="guidePane_hex">
       <div class="guide-block">
-        <div class="g-head">天時變卦與【韋編三絕】</div>
-        每 2 回合天時會依序輪轉（部分關卡有特定開局卦或鎖卦）。<strong>孔子每場擁有 2 次【韋編三絕】（0 AP 瞬發、每回合限 1 次）</strong>，可從八純卦中<strong>任選其一</strong>（連鎖卦都能強行改寫）並立即觸發全軍戰吼，是逆轉戰局的王牌！
+        <div class="g-head">一、八純卦天時與主動變卦</div>
+        每 2 大回合天時依序輪轉；<strong>孔子【韋編三絕】</strong>（0 AP、耗 40 氣、5v5 每場 2 次）可任選八純卦並發動全軍戰吼；<strong>子貢【以財易卦】</strong>（0 AP、耗 300 兩、每場 1 次）亦可在缺氣時強行翻卦！
         <div class="guide-hex-grid">
           <div class="guide-hex-item"><strong>乾 ↔ 坤</strong><br>乾：攻+25% 暴+30%<br>坤：防+50% 移-1</div>
           <div class="guide-hex-item"><strong>坎 ↔ 離</strong><br>坎：墨池積水 陰+25%<br>離：陽+25% 普攻灼燒</div>
@@ -3349,37 +3382,11 @@
           <div class="guide-hex-item"><strong>艮 ↔ 兌</strong><br>艮：未移減傷30% 防+20%<br>兌：治療+30% 太極+20傷</div>
         </div>
       </div>
-    </div>
-
-    <div class="guide-pane" id="guidePane_combo">
       <div class="guide-block">
-        <div class="g-head">一、太極合擊（陰陽雙向相鄰連攜）</div>
-        當兩位<strong>相鄰 1 格</strong>的友軍前後接力出手，且兩人陰陽屬性互異（<strong>陽 → 陰</strong> 或 <strong>陰 → 陽</strong>皆可），將自動觸發<strong>【太極合擊】</strong>！<br>
-        • 效果：對敵追加無視防禦的真實傷害（隨攻擊力與天賦成長），並讓雙人小幅回血回氣。<br>
-        • 孔子天生為<strong>陽/陰雙全</strong>；取得典籍《連山易》亦可將任意純陰武將轉為雙全。
-      </div>
-      <div class="guide-block">
-        <div class="g-head">二、陣型連攜與合體奧義</div>
-        • <strong>水火既濟</strong>：子路與顏回相鄰時，兩人技能耗氣減半。<br>
-        • <strong>地天泰</strong>：子貢站在孔子前方相鄰時，孔子普攻穿甲 30%、子貢減傷 40%。<br>
-        • <strong>合體奧義</strong>：至【孔門營地 → 束脩羈絆】送禮達 Lv.2，戰鬥中雙人滿氣相鄰即可施放改寫戰局的毀滅奧義！
-      </div>
-    </div>
-
-    <div class="guide-pane" id="guidePane_hardcore">
-      <div class="guide-block">
-        <div class="g-head">硬核戰棋・敵軍兵種與威脅</div>
-        敵軍隨關卡進度大幅成長，且享有<strong>暴擊、集火殘血與專屬戰技</strong>，切忌無腦衝陣：<br>
-        • <strong>開局【卜陰陽】與敵軍【煞氣】</strong>：每場戰鬥開局卜卦決定先後攻——卜得【陽】我方先攻；卜得【陰】敵軍先攻，我方獲<strong>前 2 回合減傷 30%</strong>，且回合限制條件自動 <strong>+1 回合</strong>。全 6 兵種皆具【煞氣（上限100）】與<strong>普攻／招式／大絕</strong>，滿氣時頭頂顯示<strong>【煞滿】</strong>；點擊敵軍點【敵情】可速查招式與特質。善用<strong>太極合擊、孔子、宰我、南子、阿谷、顏徵在、泰山婦人</strong>削去敵軍煞氣！<br>• <strong>【兵】近戰盾兵（ZOC 阻滯＋鐵壁援護）</strong>：周圍 1 格帶有<strong>【阻】控制區</strong>，並自動替相鄰友軍<strong>分攤 35% 傷害</strong>（控場或擊退拆陣可解除）。<br>
-        • <strong>【弓】遠程弓手（張弓警戒＋毒矢阻療）</strong>：命中附加 2 回合<strong>【重傷】（受治療 -50%）</strong>；未攻擊時進入<strong>【戒】張弓警戒</strong>攔截移動我軍！<br>
-        • <strong>【策】敵軍策士（軍醫＋奪氣驅散）</strong>：除治癒友軍外，見我方高氣（≥80）或厚盾會施放<strong>【奪氣驅散】</strong>（抽 35 氣＋消增益）！<br>
-        • <strong>【騎】敵軍輕騎（破盾突襲）</strong>：移動 ≥3 格攻擊時<strong>傷害 +30% 且對護盾造成 2 倍破盾傷</strong>。<br>
-        • <strong>【將】敵方校尉 / 【魔】首領</strong>：第 4 關與天道之塔起附帶隨機<strong>【敵將特質】</strong>（金蟬護體／以逸待勞／同仇敵愾）；首領會發動<strong>【逆天改命】搶卦</strong>與<strong>【赤紅死域】蓄力紅區</strong>（下回合引爆，可撤離或用沉默／暈眩打斷），天道塔 15F+ 首領二階段更擁有<strong>雙重行動</strong>！<br>
-        • <strong>首領半血反撲與多波奇襲伏兵</strong>：首領首次跌至 50% 血會強制鎖血並震退 3 格內我軍＋清除增益；主線中後期與天道之塔設有<strong>1～3 波伏兵增援</strong>，伏兵進場自帶<strong>最大生命 25%～30% 護盾</strong>，若於我方回合現身更附帶<strong>【奇襲減傷 50%】</strong>，若於敵軍回合開頭現身則<strong>當回合立即行動</strong>；高層伏兵弓手進場即刻張弓警戒，切忌開局梭哈所有大絕！
-      </div>
-      <div class="guide-block">
-        <div class="g-head">卡關時的整備建議</div>
-        第 3 關起敵軍強度明顯躍升。若陷入苦戰，請回【列國市集】購買神兵禮器（如周公玉圭、陋巷竹簡），並至【孔門營地】分配六藝／悟道天賦點與調整出戰陣容！
+        <div class="g-head">二、太極合擊、陣型連攜與合體奧義</div>
+        • <strong>太極合擊</strong>：相鄰 1 格且陰陽互異（陽↔陰）的友軍前後出手，自動追加無視防禦的真實傷害並雙人回血回氣（孔子天生陽/陰雙全）。<br>
+        • <strong>陣型連攜</strong>：【水火既濟】（子路＋顏回相鄰耗氣減半）、【地天泰】（子貢站孔子前方，孔穿甲 30%、貢減傷 40%）。<br>
+        • <strong>合體奧義</strong>：對應羈絆搭檔（孔×回、孔×路、貢×我、游×夏、孔×南、路×婦、三傑）雙人滿氣並達站位條件時，即可施放改寫戰局的合體奧義！
       </div>
     </div>
   </div>
@@ -3537,7 +3544,7 @@ const DATA_EQUIPS = {
   ex_kong: {
     id: 'ex_kong', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_kong', name: '承影儒劍', atkBonus: 15, critBonus: 0.08,
     forgeRecipe: { baseId: 'base_sword', matId: 'mat_huolin', gold: 300 },
-    shortDesc: '【孔子專屬】攻+15 暴+8%｜普攻同時破防+沉默；韋編三絕變3次',
+    shortDesc: '【孔子專屬】攻+15 暴+8%｜普攻同時破防+沉默（演武韋編三絕 2 次/40氣）',
     fullDesc: '【孔子專屬神兵】攻擊 +15、暴擊 +8%。普攻【六藝兼通】對任意敵軍同時附加破防與沉默；每場【韋編三絕】可用次數 +1（達 3 次）。',
     sourceType: 'forge', sourceLabel: '器作鍛造（青銅長劍＋西狩麟角）'
   },
@@ -3607,7 +3614,7 @@ const DATA_EQUIPS = {
   ex_zixia: {
     id: 'ex_zixia', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_zixia', name: '穿楊考據弓', atkBonus: 16, critBonus: 0.10,
     forgeRecipe: { baseId: 'base_bow', matId: 'mat_xihe', gold: 300 },
-    shortDesc: '【子夏專屬】攻+16 暴+10%｜射程永久+1(達5格)；打易傷目標必暴',
+    shortDesc: '【子夏專屬】攻+16 暴+10%｜未移動射程+1(達5格)；打易傷目標必暴',
     fullDesc: '【子夏專屬神兵】攻擊 +16、暴擊 +10%。普攻射程永久 +1（高達 5 格超遠狙擊）；攻擊帶有【易傷】狀態的敵軍必定暴擊！',
     sourceType: 'forge', sourceLabel: '器作鍛造（柘木長弓＋西河竹箋）'
   },
@@ -3635,7 +3642,7 @@ const DATA_EQUIPS = {
   ex_yanzhengzai: {
     id: 'ex_yanzhengzai', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_yanzhengzai', name: '俎豆靈燈', atkBonus: 12, startQiBonus: 15,
     forgeRecipe: { baseId: 'base_slip', matId: 'mat_sandu', gold: 300 },
-    shortDesc: '【顏徵在專屬】攻+12 氣+15｜慈母護盾升至95點；復活友軍滿血滿氣',
+    shortDesc: '【顏徵在專屬】攻+12 氣+15｜慈母群盾升至95點；復活友軍65%血+50氣',
     fullDesc: '【顏徵在專屬神兵】攻擊 +12、開局氣 +15。絕招【慈母教誨】護盾提升至 95 點；大絕【聖母庇佑】復活陣亡友軍直接 100% 滿血滿氣回歸！',
     sourceType: 'forge', sourceLabel: '器作鍛造（素面竹簡＋三都古玉）'
   },
@@ -3664,10 +3671,10 @@ const DATA_EQUIPS = {
 const DATA_HEXAGRAMS = [
   { id: 'qian', name: '乾卦', opposite: 'kun',  desc: '天行健：攻擊+25%、暴擊+30%',       warcryDesc: '戰吼：全軍立即 +25 氣並攻防+20%(1回合)', atkMult: 1.25, defMult: 1.0, moveMod: 0,  critRate: 0.30, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
   { id: 'kun',  name: '坤卦', opposite: 'qian', desc: '厚德載物：防禦+50%、移動-1',       warcryDesc: '戰吼：全軍獲得 +40 護盾並淨化負面狀態',    atkMult: 1.0,  defMult: 1.5, moveMod: -1, critRate: 0.05, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
-  { id: 'kan',  name: '坎卦', opposite: 'li',   desc: '習坎重險：場地積水(耗2)、陰招+25%', warcryDesc: '戰吼：澤水困敵，隨機凍結 2 敵（優先未動，已動延至下回合）',     atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: true,  yangBoost: 1.0,  yinBoost: 1.25, rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
-  { id: 'li',   name: '離卦', opposite: 'kan',  desc: '麗乎明：陽招+25%、普攻附灼燒',     warcryDesc: '戰吼：天火焚陣，全敵受 25 真傷＋灼燒 2 回合', atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.15, waterMap: false, yangBoost: 1.25, yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, burnOnHit: true },
-  { id: 'zhen', name: '震卦', opposite: 'xun',  desc: '驚雷百里：移動+1、攻擊+15%',       warcryDesc: '戰吼：全軍移+2暴+20%，隨機震暈 2 敵（優先未動，已動延暈）', atkMult: 1.15, defMult: 1.0, moveMod: 1,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
-  { id: 'xun',  name: '巽卦', opposite: 'zhen', desc: '隨風無孔：射程+1、行動+10氣',     warcryDesc: '戰吼：全軍 +15 氣，已耗盡行動友軍 +1 AP',   atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 1, healMult: 1.0, taijiBonus: 0, bonusQi: 10 },
+  { id: 'kan',  name: '坎卦', opposite: 'li',   desc: '習坎重險：場地積水(耗2)、陰招+25%', warcryDesc: '戰吼：澤水困敵，隨機凍結 1 敵（優先未動，已動延至下回合）',     atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: true,  yangBoost: 1.0,  yinBoost: 1.25, rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
+  { id: 'li',   name: '離卦', opposite: 'kan',  desc: '麗乎明：陽招+25%、普攻附灼燒',     warcryDesc: '戰吼：天火焚陣，全敵受 10% 最大生命真傷＋灼燒 2 回合', atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.15, waterMap: false, yangBoost: 1.25, yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, burnOnHit: true },
+  { id: 'zhen', name: '震卦', opposite: 'xun',  desc: '驚雷百里：移動+1、攻擊+15%',       warcryDesc: '戰吼：全軍移+2暴+20%，隨機震暈 1 敵（優先未動，已動延暈）', atkMult: 1.15, defMult: 1.0, moveMod: 1,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
+  { id: 'xun',  name: '巽卦', opposite: 'zhen', desc: '隨風無孔：射程+1、行動+10氣',     warcryDesc: '戰吼：清風鼓舞，全軍立即 +20 浩然氣',   atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 1, healMult: 1.0, taijiBonus: 0, bonusQi: 10 },
   { id: 'gen',  name: '艮卦', opposite: 'dui',  desc: '止如山嶽：未移動減傷30%、防禦+20%', warcryDesc: '戰吼：全軍防禦姿態(減傷25%)＋獲得 30 護盾', atkMult: 1.0,  defMult: 1.2, moveMod: 0,  critRate: 0.05, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, stillDmgRed: 0.30 },
   { id: 'dui',  name: '兌卦', opposite: 'gen',  desc: '麗澤相悅：治療+30%、太極合擊+20傷', warcryDesc: '戰吼：甘霖潤澤，全軍回血 25%（豁免禁補）＋15氣', atkMult: 1.0, defMult: 1.0, moveMod: 0, critRate: 0.10, waterMap: false, yangBoost: 1.0, yinBoost: 1.0, rangeMod: 0, healMult: 1.3, taijiBonus: 20 }
 ];
@@ -3675,13 +3682,13 @@ const DATA_HEXAGRAMS = [
 const DATA_SKILLS = {
   // 1. 孔子
   kong_basic: { name: '六藝兼通', range: 1, rangeText: '近戰 1 格(克制)', qiCost: 0, type: 'kong_adaptive', mult: 1.25, desc: '近戰劍擊（1.25×攻，+25 氣），自動克制弱點（盾兵破防／其餘沉默 1 回合），命中並削去敵軍 15 煞氣。' },
-  kong_skill: { name: '有教無類', range: 3, rangeText: '周圍 3 格友軍', qiCost: 50, type: 'aoe_buff', desc: '消耗 50 氣：清除周圍 3 格內友軍負面狀態，賦予「受教」全屬性 +15%（2回合）並回復 20 HP。' },
+  kong_skill: { name: '有教無類', range: 3, rangeText: '周圍 3 格友軍', qiCost: 50, type: 'aoe_buff', desc: '消耗 50 氣：清除周圍 3 格內友軍負面狀態，賦予「受教」攻防 +20%、移動 +1（2回合）並回復 12% 最大生命。' },
   kong_ult:   { name: '朝聞道，夕死可矣', range: 5, rangeText: '直線 5 格貫穿', qiCost: 100, type: 'line_true', desc: '消耗 100 氣：燃燒當前 80% HP，對直線 5 格造成（攻擊×2.2＋燒血×1.1）毀滅真實傷害；若擊殺敵軍則保留 1 HP 並無敵 1 回合。' },
 
   // 2. 顏回
   hui_basic:  { name: '聞一知十', range: 2, rangeText: '遠程 2 格(追擊)', qiCost: 0, type: 'hui_echo', mult: 1.15, desc: '遠程文氣攻擊（1.15×攻，+25 氣）；若目標已有負面狀態，額外追加 1 次相同傷害的「連帶領悟」打擊。' },
-  hui_skill:  { name: '一簞食，一瓢飲', range: 2, rangeText: '自身+2格友軍', qiCost: 40, type: 'heal_ap_aoe', desc: '消耗 40 氣：為目標及周圍 1 格友軍回復 HP 並 +1 行動點（陳蔡絕糧禁補豁免且效果翻倍）。' },
-  hui_ult:    { name: '不遷怒，不貳過', range: 0, rangeText: '全軍領域(3回合)', qiCost: 100, type: 'domain', desc: '消耗 100 氣：展開 3 回合【心齋領域】，全軍免疫控制並獲得一次「抵擋致命傷轉為回血」。' },
+  hui_skill:  { name: '一簞食，一瓢飲', range: 2, rangeText: '自身+2格友軍(主目標再動)', qiCost: 50, type: 'heal_ap_aoe', desc: '消耗 50 氣：為目標及周圍 1 格友軍回復 HP 並淨化，僅正中央【主目標】獲得 1 次再動（每大回合限 1 次）。' },
+  hui_ult:    { name: '不遷怒，不貳過', range: 0, rangeText: '全軍領域(2回合)', qiCost: 100, type: 'domain', desc: '消耗 100 氣：展開 2 回合【心齋領域】，全軍淨化免控，血量比例最低 2 名友軍獲「抵擋致命傷」，其餘友軍 +35 護盾。' },
 
   // 3. 子路
   lu_basic:   { name: '長纓突刺', range: 2, rangeText: '突刺 2 格(貫穿)', qiCost: 0, type: 'pierce', mult: 1.30, desc: '射程 2 格長戟突刺（1.3×攻，+25 氣），攻擊後若敵人背後為空地則直接貫穿位移 1 格。' },
@@ -3694,7 +3701,7 @@ const DATA_SKILLS = {
   gong_ult:   { name: '結駟連騎', range: 2, rangeText: '空地召喚2戰車+盾', qiCost: 100, goldCost: 200, type: 'summon_chariots', desc: '消耗 100 氣＋200 兩：召喚最多 2 支【僱傭戰車】入場助戰，並為我方全軍賦予 45 點護盾。' },
 
   // 5. 閔子騫
-  min_basic:  { name: '克己復禮', range: 1, rangeText: '近戰 1 格(防禦)', qiCost: 0, type: 'min_guard', mult: 1.15, desc: '持盾近戰打擊（1.15×攻，+25 氣），攻擊後進入防禦姿態，受到傷害減少 25%（1 回合）。' },
+  min_basic:  { name: '克己復禮', range: 1, rangeText: '近戰 1 格(防禦+降攻)', qiCost: 0, type: 'min_guard', mult: 1.15, desc: '持盾近戰打擊（1.15×攻，+25 氣），命中附 1 回合【降攻 -20%】，並使自身進入防禦姿態（減傷 25%）。' },
   min_skill:  { name: '孝感動天', range: 2, rangeText: '友軍 2 格(分傷)', qiCost: 45, type: 'link_guard', desc: '消耗 45 氣：與一名友軍建立 2 回合【共患難】連結，替其承受 70% 傷害並將承傷轉為自身浩然氣。' },
   min_ult:    { name: '蘆衣順母', range: 3, rangeText: '周圍 3 格極寒凍結', qiCost: 100, type: 'frost_domain', desc: '消耗 100 氣：自身防禦暫時歸零（1回合），凍結周圍 3 格內所有敵軍移動力降為 0 且攻擊 -30%（2回合）。' },
 
@@ -3719,13 +3726,13 @@ const DATA_SKILLS = {
   wo_ult:     { name: '三寸不爛之舌', range: 3, rangeText: '扇形 3 格內訌', qiCost: 100, type: 'infight', desc: '消耗 100 氣：令目標及周圍 1 格敵軍陷入【內訌】，強制於我方回合內互相普攻！' },
 
   // 10. 子游
-  ziyou_basic:{ name: '弦歌之聲', range: 2, rangeText: '遠程 2 格(濺射補血)', qiCost: 0, type: 'ziyou_song', mult: 1.15, desc: '彈奏琴瑟遠程攻擊（1.15×攻，+25 氣），同時為目標身旁 2 格內最虛弱的我方單位回復 18 HP。' },
-  ziyou_skill:{ name: '武城弦歌', range: 3, rangeText: '周圍 3 格加速加暴', qiCost: 45, type: 'wucheng_buff', desc: '消耗 45 氣：周圍 3 格內友軍移動 +2、暴擊 +20%（2回合），並解除混亂與暈眩。' },
+  ziyou_basic:{ name: '弦歌之聲', range: 2, rangeText: '遠程 2 格(濺射12%血)', qiCost: 0, type: 'ziyou_song', mult: 1.15, desc: '彈奏琴瑟遠程攻擊（1.15×攻，+25 氣），同時為目標身旁 2 格內友軍回復 12% 最大生命（專武為 2 格全體補血）。' },
+  ziyou_skill:{ name: '武城弦歌', range: 3, rangeText: '周圍 3 格清控加速減傷', qiCost: 45, type: 'wucheng_buff', desc: '消耗 45 氣：周圍 3 格內友軍移動 +2、暴擊 +20%（2回合）、減傷 20%（1回合），並解除暈眩／凍結／沉默／混亂（專武 +15 氣）。' },
   ziyou_ult:  { name: '君子學道則愛人', range: 0, rangeText: '全場雅樂共鳴', qiCost: 100, type: 'ya_music_all', desc: '消耗 100 氣：對全場敵軍造成音波傷害，敵軍越多，我方全體獲得的攻擊力加成越高（2回合）。' },
 
   // 11. 子夏
-  zixia_basic:{ name: '百步穿楊', range: 4, rangeText: '超遠 4 格(穿甲45%)', qiCost: 0, type: 'armor_pierce', mult: 1.35, desc: '射程 4 格精準狙擊（1.35×攻，+25 氣），無視目標 45% 防禦力。' },
-  zixia_skill:{ name: '切問而近思', range: 4, rangeText: '敵軍 4 格(1.35×+易傷)', qiCost: 45, type: 'mark_vuln', mult: 1.35, desc: '消耗 45 氣：射出穿甲破綻箭（1.35×攻、穿防 45%）並附加 2 回合【易傷 +35%】且無法閃避！' },
+  zixia_basic:{ name: '百步穿楊', range: 4, rangeText: '2~4格(未移5格/1格盲區)', qiCost: 0, type: 'armor_pierce', mult: 1.35, desc: '精準狙擊（1.35×攻，+25 氣，無視 45% 防禦）。注意：演武模式下有【1 格近身盲區】，專武 +1 射程於本回合未移動時生效。' },
+  zixia_skill:{ name: '切問而近思', range: 4, rangeText: '2~4格(易傷/1格盲區)', qiCost: 45, type: 'mark_vuln', mult: 1.35, desc: '消耗 45 氣：射出穿甲破綻箭（1.35×攻、穿防 45%、專武必暴）並附加 2 回合【易傷 +35%】且無法閃避（1 格近身盲區）。' },
   zixia_ult:  { name: '博學而篤志', range: 7, rangeText: '貫穿全圖(單體貫心)', qiCost: 100, type: 'full_line_arrow', desc: '消耗 100 氣：全圖直線神箭（2.35×攻、穿防 60% 必暴＋清強化）；若僅命中 1 敵觸發【貫心一箭】傷害再 ×1.35！' },
 
   // 12. 南子（歷史女角）
@@ -3745,8 +3752,8 @@ const DATA_SKILLS = {
 
   // 15. 顏徵在（歷史女角）
   yan_basic:  { name: '俎豆禮容', range: 2, rangeText: '遠程 2 格(克心魔)', qiCost: 0, type: 'yan_purify', mult: 1.15, desc: '溫和禮法光波（1.15×攻，+25 氣），命中削去 25 煞氣；對首領／心魔造成雙倍傷害並淨化 40 煞氣！' },
-  yan_skill:  { name: '慈母教誨', range: 3, rangeText: '友軍 3 格(護盾免控)', qiCost: 45, type: 'mother_shield', desc: '消耗 45 氣：為友軍賦予 65 點【禮容護盾】並清除負面狀態，護盾期間免疫控制。' },
-  yan_ult:    { name: '聖母庇佑', range: 0, rangeText: '復活陣亡友軍+全軍光環', qiCost: 100, type: 'revive_aura', desc: '消耗 100 氣：復活一名本場陣亡的我方武將（50% HP），若無人陣亡則全軍回血 45% 並附加正氣光環！' }
+  yan_skill:  { name: '慈母教誨', range: 3, rangeText: '3格友軍(周圍1格群盾免控)', qiCost: 45, type: 'mother_shield', desc: '消耗 45 氣：為目標及周圍 1 格友軍賦予 95 點（專武）【禮容護盾】並淨化負面，護盾期間免疫控場。' },
+  yan_ult:    { name: '聖母庇佑', range: 0, rangeText: '復活友軍(65%血/50氣)+光環', qiCost: 100, type: 'revive_aura', desc: '消耗 100 氣：復活一名本場陣亡的我方武將（專武 65% HP ＋ 50 氣 ＋ 1 回合減傷 50%）；若無人陣亡則全軍回血 45% 並附攻防 +20%！' }
 };
 
 // 全 15 位可招募武將 + 召喚物 + 敵軍
@@ -3799,10 +3806,10 @@ const DATA_DOJO_CONFIG = {
   lu_wucheng:     { size: 5, aiTier: 'adept',  startHex: 'xun',  playerStyle: '禮樂文士', playerPicks: ['p_ziyou', 'p_zixia', 'p_hui', 'p_kong', 'p_gong'], style: '高速切後', enemyPicks: ['p_agu', 'p_lu', 'p_ranyou', 'p_nanzi', 'p_taishan'], tip: '敵方近戰直衝子夏 1 格盲區；靠子游加速拉扯＋孔子切坎卦延凍斷衝鋒！' },
   wei_xihe:       { size: 5, aiTier: 'adept',  startHex: 'li',   playerStyle: '遠程狙擊', playerPicks: ['p_zixia', 'p_ziyou', 'p_ranyou', 'p_gong', 'p_nanzi'], style: '雙坦反打', enemyPicks: ['p_min', 'p_zhonggong', 'p_yanzhengzai', 'p_boniu', 'p_hui'], tip: '雙坦擋刀＋殘血反盾；靠子夏易傷破甲＋冉有箭塔壓血，搶東翼白虎集火！' },
   chencai:        { size: 5, aiTier: 'master', startHex: 'kan',  playerStyle: '德行續航', playerPicks: ['p_hui', 'p_min', 'p_boniu', 'p_yanzhengzai', 'p_zhonggong'], style: '化氣爆發', enemyPicks: ['p_nanzi', 'p_wo', 'p_taishan', 'p_lu', 'p_zixia'], tip: '對面狂化氣＋竊盾阻止開領域；靠冉伯牛【斯疾我承】吸控反賺 35 氣翻盤！' },
-  chu_boss:       { size: 5, aiTier: 'master', startHex: 'kan',  playerStyle: '厄運巫祝', playerPicks: ['p_boniu', 'p_taishan', 'p_wo', 'p_nanzi', 'p_gong'], style: '清控聖光', enemyPicks: ['p_yanzhengzai', 'p_hui', 'p_ziyou', 'p_kong', 'p_min'], tip: '對面全員淨化＋護盾免控；先用泰山婦人竊盾＋宰我反唇沉默斷顏徵在！' },
+  chu_boss:       { size: 5, aiTier: 'master', startHex: 'kan',  playerStyle: '厄運巫祝', playerPicks: ['p_boniu', 'p_taishan', 'p_wo', 'p_nanzi', 'p_gong'], style: '清控聖光', enemyPicks: ['p_yanzhengzai', 'p_hui', 'p_ziyou', 'p_kong', 'p_min'], tip: '對面全員淨化＋護盾免控；善用子貢×宰我合體奧義【端木賜問】清氣禁技直接廢掉顏徵在，並搶東翼白虎破陣！' },
   qi_jiagu:       { size: 5, aiTier: 'master', startHex: 'zhen', playerStyle: '舌戰會盟', playerPicks: ['p_wo', 'p_lu', 'p_ranyou', 'p_agu', 'p_zhonggong'], style: '控場防反', enemyPicks: ['p_kong', 'p_zhonggong', 'p_min', 'p_wo', 'p_yanzhengzai'], tip: '宰我主帥全隊普攻化氣 8 點壓制孔子切卦！避開仲弓 1 格擋刀，分兵搶中立靈獸！' },
-  lu_sandu:       { size: 5, aiTier: 'master', startHex: 'dui',  playerStyle: '奇兵工兵', playerPicks: ['p_ranyou', 'p_gong', 'p_wo', 'p_taishan', 'p_agu'], style: '宗師全能', enemyPicks: ['p_kong', 'p_hui', 'p_lu', 'p_zixia', 'p_zhonggong'], tip: '雙無聖觸發【奇兵不器 Lv.2】（血+25%＋70盾＋首發免控），靠體質硬拆！' },
-  taishan_huolin: { size: 5, aiTier: 'master', startHex: 'qian', playerStyle: '孔門五聖', playerPicks: ['p_kong', 'p_hui', 'p_lu', 'p_gong', 'p_zixia'], style: '無聖奇兵', enemyPicks: ['p_zhonggong', 'p_min', 'p_boniu', 'p_taishan', 'p_yanzhengzai'], tip: '敵方吃滿奇兵紅利＋全坦輔鐵桶；終極考驗走位、合體奧義與搶西狩麒麟！' },
+  lu_sandu:       { size: 5, aiTier: 'master', startHex: 'dui',  playerStyle: '工兵巧計', playerPicks: ['p_ranyou', 'p_gong', 'p_wo', 'p_taishan', 'p_agu'], style: '宗師全能', enemyPicks: ['p_kong', 'p_hui', 'p_lu', 'p_zixia', 'p_zhonggong'], tip: '用冉有高屬性箭塔＋子貢戰車封鎖中路，配合子貢×宰我【端木賜問】廢掉孔子或顏回！' },
+  taishan_huolin: { size: 5, aiTier: 'master', startHex: 'qian', playerStyle: '孔門五聖', playerPicks: ['p_kong', 'p_hui', 'p_lu', 'p_gong', 'p_zixia'], style: '無聖鐵壁', enemyPicks: ['p_zhonggong', 'p_min', 'p_boniu', 'p_taishan', 'p_yanzhengzai'], tip: '敵方全坦輔鐵桶防反陣；終極考驗走位、合體奧義與第 4 回合搶西狩麒麟！' },
   ex_xingtan:     { size: 5, aiTier: 'adept',  startHex: 'gen',  playerStyle: '孝悌守護', playerPicks: ['p_min', 'p_zhonggong', 'p_lu', 'p_hui', 'p_ziyou'], style: '穿甲咒殺', enemyPicks: ['p_zixia', 'p_taishan', 'p_nanzi', 'p_wo', 'p_ranyou'], tip: '敵方專破高防；善用閔子騫援護盾擊降攻 20%，壓制子夏與泰山婦人！' },
   ex_weimu:       { size: 5, aiTier: 'adept',  startHex: 'dui',  playerStyle: '春秋女傑', playerPicks: ['p_nanzi', 'p_agu', 'p_taishan', 'p_yanzhengzai', 'p_ziyou'], style: '必中轟炸', enemyPicks: ['p_zixia', 'p_ranyou', 'p_kong', 'p_zhonggong', 'p_boniu'], tip: '對面 AOE 與易傷無視閃避；靠顏徵在群盾免暴＋南子隱身切子夏盲區！' },
   ex_taishan:     { size: 5, aiTier: 'master', startHex: 'li',   playerStyle: '苛政反擊', playerPicks: ['p_taishan', 'p_agu', 'p_lu', 'p_boniu', 'p_wo'], style: '純盾復活', enemyPicks: ['p_yanzhengzai', 'p_zhonggong', 'p_min', 'p_gong', 'p_hui'], tip: '我方高攻低防；靠泰山婦人竊盾＋阿谷閃反拉扯，切勿硬吃仲弓震退反傷！' },
@@ -4100,7 +4107,7 @@ function getPvpHeroStatSummary(heroId) {
   const baseRange = tpl.range || (tpl.basicId ? DATA_SKILLS[tpl.basicId].range : 1);
   const range = baseRange + (prog.equip.weapon === 'ex_zixia' ? 1 : 0) + minxingBonus;
   const critPct = Math.round(((inner.num || 0) * 0.08 + eqB.crit) * 100);
-  const startQi = Math.min(100, 50 + (inner.yue || 0) * 15 + eqB.qi);
+  const startQi = Math.min(85, 35 + (inner.yue || 0) * 12 + eqB.qi);
   return { hp, atk, def, move, range, critPct, startQi, prog, jades };
 }
 
@@ -4138,30 +4145,180 @@ function openPvpHeroPreview(heroId) {
   });
 }
 
+function buildUnitStatusDetailsHtml(u) {
+  if (!u) return '';
+  const buffs = [];
+  const debuffs = [];
+  const hex = getHex();
+
+  // 1. 主帥光環 & 奇兵紅利 & 天時/陣型常駐
+  if (isPvpBattle() && !u.isNeutral && !u.isTower) {
+    const cmdId = getTeamCommander(u.team);
+    const cmdAura = cmdId ? DATA_COMMANDER_AURAS[cmdId] : null;
+    if (cmdAura) {
+      const isSelfCmd = (getHeroKey(u) === cmdId);
+      buffs.push(`👑 <strong>${isSelfCmd ? '本隊主帥' : '主帥光環'}【${DATA_UNITS[cmdId]?.name}・${cmdAura.name}】</strong>：${cmdAura.desc}`);
+    }
+    const qbLv = pvpState.qibingLevel?.[u.team] || 0;
+    if (qbLv === 2) buffs.push(`⚡ <strong>奇兵不器 Lv.2</strong>：最大血+25%、開局+70盾${u.haoranGuard > 0 ? `、浩然護體免控剩 ${u.haoranGuard} 次` : ''}`);
+    else if (qbLv === 1) buffs.push(`⚡ <strong>奇兵不器 Lv.1</strong>：最大血+12%、開局+45盾`);
+  }
+  if (hasHexResonance(u)) {
+    buffs.push(`☯ <strong>天時共鳴【${hex.name}】</strong>：全傷害 +15%、技能耗氣 -15%`);
+  }
+  if (isPvpBattle() && getHeroKey(u) === 'p_zhonggong' && PVP_ALTAR_SET.has(keyOf(u.r, u.c))) {
+    buffs.push(`⛰ <strong>杏壇坐鎮</strong>：防禦 +25%、免疫擊退`);
+  }
+  if (u.hasTurtleShell) {
+    buffs.push(`🐢 <strong>洛水龜甲（永久）</strong>：每大回合開始自動獲得 +35 護盾`);
+  }
+  if (u.hasTigerPen) {
+    buffs.push(`🐯 <strong>泰山虎威（永久）</strong>：所有攻擊永久無視目標 25% 防禦`);
+  }
+
+  // 2. 動態增益 Buff
+  if (u.buffTurns > 0) buffs.push(`⬆ <strong>振奮／受教</strong>：攻防 +20%、移動 +1（剩 ${u.buffTurns} 回合）`);
+  if (u.hasteBuffTurns > 0) buffs.push(`🎵 <strong>武城弦歌</strong>：移動 +2、暴擊 +20%（剩 ${u.hasteBuffTurns} 回合）`);
+  if (u.guardTurns > 0) buffs.push(`🛡 <strong>防禦姿態</strong>：承受傷害 -25%（剩 ${u.guardTurns} 回合）`);
+  if (u.fortressTurns > 0) buffs.push(`🏯 <strong>宗廟之器</strong>：防禦 +80%、移動降為 0（剩 ${u.fortressTurns} 回合）`);
+  if (u.invincibleTurns > 0) buffs.push(`✨ <strong>無敵金身</strong>：免疫所有傷害（剩 ${u.invincibleTurns} 回合）`);
+  if (u.lockHpTurns > 0) buffs.push(`🔥 <strong>結纓鎖血</strong>：鎖血 1 點、攻擊 ×2、受擊必 150% 反擊（剩 ${u.lockHpTurns} 回合）`);
+  if (u.reviveGuardTurns > 0) buffs.push(`🌟 <strong>英靈庇佑</strong>：復活後承受傷害 -50%（剩 ${u.reviveGuardTurns} 回合）`);
+  if (u.stealthTurns > 0) buffs.push(`🌫 <strong>帷幕隱身</strong>：無法被單體鎖定，出手傷 +40%（剩 ${u.stealthTurns} 回合）`);
+  if (u.dodgeCounterTurns > 0) buffs.push(`💫 <strong>機鋒反擊</strong>：80% 閃避並反擊化氣（剩 ${u.dodgeCounterTurns} 回合）`);
+  if (u.dodgeBonusTurns > 0) buffs.push(`🌊 <strong>浣紗身法</strong>：閃避率 +30%（剩 ${u.dodgeBonusTurns} 回合）`);
+  if (u.motherShieldActive && u.shield > 0) buffs.push(`🏮 <strong>禮容護盾</strong>：當前護盾 ${u.shield} 點，護盾期間免疫控場`);
+  if (u.thornsShield > 0) buffs.push(`🦔 <strong>角力反傷</strong>：受近戰攻擊時反彈傷害（餘量 ${u.thornsShield}）`);
+  if (u.fatalShield) buffs.push(`🪷 <strong>心齋抵死</strong>：可抵擋 1 次致命傷並轉為回血`);
+  if (u.linkGuardianId && u.linkTurns > 0) {
+    const g = getUnitById(u.linkGuardianId);
+    buffs.push(`🤝 <strong>共患難守護</strong>：由【${g ? g.name : '隊友'}】代承 70% 傷害（剩 ${u.linkTurns} 回合）`);
+  }
+  if ((u.yaAtkBonus || 0) > 0) buffs.push(`🎼 <strong>雅樂共鳴</strong>：攻擊力 +${Math.round(u.yaAtkBonus * 100)}%`);
+  if (u.haoranGuard > 0 && !(isPvpBattle() && (pvpState.qibingLevel?.[u.team] || 0) === 2)) {
+    buffs.push(`☯ <strong>浩然護體</strong>：免疫下次硬控並 +20 氣（剩 ${u.haoranGuard} 次）`);
+  }
+
+  // 3. 動態負面 Debuff
+  if (u.defBreakTurns > 0) debuffs.push(`💔 <strong>破防</strong>：防禦 -30%（剩 ${u.defBreakTurns} 回合）`);
+  if (u.shakenTurns > 0) debuffs.push(`🌀 <strong>心神動搖</strong>：防禦 -40%（剩 ${u.shakenTurns} 回合）`);
+  if (u.armorBrokenTurns > 0) debuffs.push(`💥 <strong>護甲歸零</strong>：防禦暫時降為 0（剩 ${u.armorBrokenTurns} 回合）`);
+  if (u.vulnerableTurns > 0) debuffs.push(`🎯 <strong>易傷</strong>：承受傷害 +35%、無法閃避（剩 ${u.vulnerableTurns} 回合）`);
+  if (u.atkDownTurns > 0) debuffs.push(`⬇ <strong>降攻</strong>：攻擊 -20%（剩 ${u.atkDownTurns} 回合）`);
+  if (u.burnTurns > 0) debuffs.push(`🔥 <strong>灼燒</strong>：每回合結算受灼燒真傷（剩 ${u.burnTurns} 回合）`);
+  if (u.internalBleedTurns > 0) debuffs.push(`🩸 <strong>內傷</strong>：每回合損 5% 最大生命（剩 ${u.internalBleedTurns} 回合）`);
+  if (u.harshTaxTurns > 0) debuffs.push(`🐅 <strong>苛政詛咒</strong>：結算遭猛虎撕咬真傷＋化氣（剩 ${u.harshTaxTurns} 回合）`);
+  if (u.grievousTurns > 0) debuffs.push(`☠ <strong>重傷</strong>：受治療量 -50%（剩 ${u.grievousTurns} 回合）`);
+  if (u.stunned) debuffs.push(`⚡ <strong>暈眩</strong>：本回合無法行動與反擊`);
+  if (u.delayedStun) debuffs.push(`⏳ <strong>延遲震暈</strong>：下回合行動前陷入暈眩`);
+  if (u.sleepTurns > 0) debuffs.push(`💤 <strong>睡眠</strong>：無法行動，受擊驚醒承受 1.5× 暴擊（剩 ${u.sleepTurns} 回合）`);
+  if (u.frozenTurns > 0) debuffs.push(`❄ <strong>極寒凍結</strong>：移動降為 0、攻擊 -30%（剩 ${u.frozenTurns} 回合）`);
+  if (u.silenceTurns > 0) debuffs.push(`🔇 <strong>沉默</strong>：無法施放絕招／大絕／合體（剩 ${u.silenceTurns} 回合）`);
+  if (u.confusedTurns > 0) debuffs.push(`😵 <strong>混亂</strong>：封鎖絕招大絕、普攻傷 -35%（剩 ${u.confusedTurns} 回合）`);
+  if (u.doubtTurns > 0) debuffs.push(`❓ <strong>懷疑人生</strong>：全屬性 -50% 且禁技（剩 ${u.doubtTurns} 回合）`);
+  if (u.slowMoveTurns > 0) debuffs.push(`⛓ <strong>釘足</strong>：移動力 -1（剩 ${u.slowMoveTurns} 回合）`);
+  if (u.tauntTurns > 0) debuffs.push(`💢 <strong>嘲諷</strong>：攻擊強制鎖定仲弓（剩 ${u.tauntTurns} 回合）`);
+
+  let html = '';
+  if (buffs.length > 0) {
+    html += `<div style="background:#10211c; border:1px solid #3f756e; border-radius:6px; padding:6px 8px; margin-bottom:5px; font-size:0.71rem; line-height:1.48; color:#cdeae6;">` +
+      `<div style="font-weight:900; color:#79c997; margin-bottom:2px;">🟢 當前生效增益 / 光環 (${buffs.length})</div>` +
+      buffs.map(b => `<div>• ${b}</div>`).join('') + `</div>`;
+  }
+  if (debuffs.length > 0) {
+    html += `<div style="background:#261113; border:1px solid #a8352e; border-radius:6px; padding:6px 8px; margin-bottom:5px; font-size:0.71rem; line-height:1.48; color:#ffd6d2;">` +
+      `<div style="font-weight:900; color:#ff9bb3; margin-bottom:2px;">🔴 當前負面狀態 (${debuffs.length})</div>` +
+      debuffs.map(d => `<div>• ${d}</div>`).join('') + `</div>`;
+  }
+  if (!html) {
+    html = `<div style="background:#141517; border:1px solid #36322a; border-radius:6px; padding:5px 8px; margin-bottom:5px; font-size:0.71rem; color:#9a9284;">目前無額外臨時增益或負面狀態。</div>`;
+  }
+  return html;
+}
+
+function openNeutralBeastDetail(unitId) {
+  const u = getUnitById(unitId);
+  if (!u || !u.isNeutral) return;
+  const s = getEffectiveStats(u);
+  const infoMap = {
+    turtle: {
+      seal: '龜', tag: '西翼守土靈獸・高防續航',
+      teamReward: '全軍立即回復 <strong>25% 最大生命</strong> ＋ 獲得 <strong>50 點護盾</strong> ＋ <strong>+20 浩然氣</strong>',
+      killerReward: '尾刀武將永久獲得<strong>【🐢 洛水龜甲】</strong>：每大回合開始自動獲得 <strong>+35 點護盾</strong>！',
+      tip: '防禦高達 48，建議用穿防招式或法系真傷收頭；搶下後極大幅提升站穩杏壇的坦度。'
+    },
+    tiger: {
+      seal: '虎', tag: '東翼守土靈獸・高攻破甲',
+      teamReward: '全軍獲得 <strong>2 回合【虎威振奮】</strong>（攻擊 +20%、防禦 +20%、移動 +1）',
+      killerReward: '尾刀武將瞬間 <strong>滿氣 100</strong>，並永久獲得<strong>【🐯 泰山虎威】</strong>：所有攻擊無視 <strong>25% 防禦</strong>！',
+      tip: '攻擊高達 74，近身硬打會吃痛反擊！善用遠程白嫖或克己防禦穩步壓血再搶尾刀。'
+    },
+    qilin: {
+      seal: '麟', tag: '第 4 回合降臨・中立聖獸',
+      teamReward: '所屬陣營直接獲得 <strong>+1 杏壇積分</strong>，且全軍立即淨化並獲 <strong>1 回合無敵</strong>！',
+      killerReward: '尾刀瞬間可改寫戰局勝負（達 3 分直接獲勝）！',
+      tip: '射程 2 格且雙防紮實，務必提防對手在殘血時用遠程或突進偷走尾刀！'
+    }
+  };
+  const meta = infoMap[u.neutralKind] || infoMap.turtle;
+  showInkDialog({
+    seal: meta.seal,
+    sealTone: 'warn',
+    title: `${u.name}（中立靈獸情報）`,
+    bodyHtml: `
+      <div class="detail-hero-row">
+        ${buildAvatarHtml(u.tplKey || u.id, 'md', false)}
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:900; color:#ecd29b;">HP ${u.hp}/${u.maxHp}｜${meta.tag}</div>
+          <div style="font-size:0.73rem; color:#cfc7b8; margin-top:2px;">攻 ${s.atk}｜防 ${s.def}｜移 0（守土不移）｜反擊程 ${s.range}</div>
+          <div style="font-size:0.71rem; color:#8ec9c2; margin-top:2px;">中立陣營：敵我皆可攻擊，僅反擊射程內主動攻擊者</div>
+        </div>
+      </div>
+      <div style="background:#10211c; border:1px solid #3f756e; border-radius:6px; padding:7px 9px; margin-bottom:5px; font-size:0.74rem; line-height:1.5;">
+        <div style="color:#79c997; font-weight:900;">🎁 擊殺全軍獎勵</div>
+        <div>${meta.teamReward}</div>
+      </div>
+      <div style="background:#231b10; border:1px solid #d4af6a; border-radius:6px; padding:7px 9px; margin-bottom:5px; font-size:0.74rem; line-height:1.5;">
+        <div style="color:#ffe7b3; font-weight:900;">👑 尾刀武將專屬加護</div>
+        <div>${meta.killerReward}</div>
+      </div>
+      <div style="font-size:0.72rem; color:#bdb5a6;">💡 攻略提示：${meta.tip}</div>`,
+    actions: [{ label: '明白了', cls: 'primary' }]
+  });
+}
+
 function openPvpUnitDetail(unitId) {
   const u = getUnitById(unitId);
   if (!u) return;
+  if (u.isNeutral) { openNeutralBeastDetail(unitId); return; }
   const hk = getHeroKey(u), tpl = DATA_UNITS[hk], s = getEffectiveStats(u);
   if (!tpl) return;
   const wEq = DATA_EQUIPS[u.equip?.weapon];
+  const isCmd = (getTeamCommander(u.team) === hk);
+  const atkDelta = s.atk - u.baseAtk;
+  const defDelta = s.def - u.baseDef;
+  const atkStr = atkDelta !== 0 ? `${s.atk}<span style="color:${atkDelta > 0 ? '#79c997' : '#ff9bb3'};">(${atkDelta > 0 ? '+' : ''}${atkDelta})</span>` : `${s.atk}`;
+  const defStr = defDelta !== 0 ? `${s.def}<span style="color:${defDelta > 0 ? '#79c997' : '#ff9bb3'};">(${defDelta > 0 ? '+' : ''}${defDelta})</span>` : `${s.def}`;
   const jList = (u.jadeSlips || []).map(jid => DATA_JADE_SLIPS[jid]).filter(Boolean);
   const jHtml = jList.map(j => {
     const c = getJadePvpCopy(j);
     return `<div style="background:#1c1711; border:1px solid #8c6d3b; border-radius:5px; padding:5px 8px; font-size:0.72rem; margin-bottom:4px;"><strong style="color:#ecd29b;">【${TRIGRAM_LABELS[j.trigram]}・${j.name}】</strong>${c.baseDesc} <span style="color:#79c997;">${c.awakenDesc}</span></div>`;
   }).join('');
   showInkDialog({
-    seal: u.team === 'player' ? '甲' : '乙',
+    seal: isCmd ? '帥' : (u.team === 'player' ? '甲' : '乙'),
     sealTone: u.team === 'player' ? 'info' : 'warn',
-    title: `${u.name}（Lv.15 公平競技）`,
+    title: `${isCmd ? '👑 ' : ''}${u.name}（${u.team === 'player' ? '我方' : '敵方'}${isCmd ? '・主帥' : ''}）`,
     bodyHtml: `
       <div class="detail-hero-row">
         ${buildAvatarHtml(hk, 'md', false)}
         <div style="flex:1; min-width:0;">
           <div style="font-weight:900; color:#ecd29b;">HP ${u.hp}/${u.maxHp}${u.shield > 0 ? ` ＋ 盾${u.shield}` : ''}｜氣 ${u.qi}/100</div>
-          <div style="font-size:0.73rem; color:#cfc7b8; margin-top:2px;">攻 ${s.atk}｜防 ${s.def}｜移 ${s.move}｜射程 ${s.range}</div>
+          <div style="font-size:0.73rem; color:#cfc7b8; margin-top:2px;">攻 ${atkStr}｜防 ${defStr}｜移 ${s.move}｜射程 ${s.range}</div>
           <div style="font-size:0.71rem; color:#8ec9c2; margin-top:2px;">專武：${wEq ? wEq.name : '無'}｜本命：${TRIGRAM_LABELS[tpl.trigram]}卦</div>
         </div>
       </div>
+      ${buildUnitStatusDetailsHtml(u)}
+      ${DATA_HERO_PASSIVES[hk] ? `<div style="background:#141b1e; border:1px solid #4c827b; border-radius:5px; padding:5px 8px; font-size:0.71rem; color:#cdeae6; margin-bottom:5px;"><strong>✨ 專屬特性：</strong>${DATA_HERO_PASSIVES[hk]}</div>` : ''}
       ${wEq ? `<div style="font-size:0.72rem; color:#d6cebf; margin-bottom:6px;"><strong>專武詞條：</strong>${wEq.shortDesc}</div>` : ''}
       ${jHtml}
       <div class="ink-icon-grid cols-4" style="margin-top:6px;">${buildSkillIconGridHtml(hk)}</div>`,
@@ -5195,7 +5352,7 @@ function populateStageBriefing(stageId) {
   const eCmdId = dojo.enemyPicks[0];
   const eCmdName = DATA_UNITS[eCmdId]?.name || '';
   const eAura = DATA_COMMANDER_AURAS[eCmdId];
-  const eQb = getQibingLevelForPicks(dojo.enemyPicks);
+  const eQb = 0;
   const eRosterStr = dojo.enemyPicks.map((id, i) => i === 0 ? `👑${DATA_UNITS[id]?.name}` : DATA_UNITS[id]?.name).join('、');
   let recLine = '';
   if (sel.firstClearRecruit && DATA_UNITS[sel.firstClearRecruit]) {
@@ -5300,7 +5457,7 @@ function openGuideModal(tab = 'basic') {
   document.getElementById('guideModal').classList.add('show');
 }
 function switchGuideTab(tab) {
-  ['basic', 'hex', 'combo', 'hardcore'].forEach(t => {
+  ['basic', 'leader', 'beast', 'hex'].forEach(t => {
     const btn = document.getElementById('guideTab_' + t);
     const pane = document.getElementById('guidePane_' + t);
     if (btn) btn.classList.toggle('active', t === tab);
@@ -6004,6 +6161,7 @@ function renderCampScene() {
         </div>
       </div>
       ${aura ? `<div style="margin-top:6px; background:#231b10; border:1px solid #d4af6a; border-radius:6px; padding:6px 8px; font-size:0.73rem; color:#ffe7b3;">👑 <strong>#1 主帥光環【${aura.name}】</strong>：${aura.desc}</div>` : ''}
+      ${DATA_HERO_PASSIVES[uid] ? `<div style="margin-top:5px; background:#10211c; border:1px solid #3f756e; border-radius:6px; padding:6px 8px; font-size:0.72rem; color:#cdeae6;">✨ <strong>專屬特性</strong>：${DATA_HERO_PASSIVES[uid]}</div>` : ''}
       ${wEq ? `<div style="margin-top:5px; background:#14171a; border:1px solid #4a5568; border-radius:6px; padding:6px 8px; font-size:0.72rem; color:#d6cebf;">⚔ <strong>內建神兵【${wEq.name}】</strong>：${wEq.shortDesc}</div>` : ''}
       <div style="display:flex; flex-direction:column; gap:5px; margin-top:5px;">${jHtml}</div>`;
 
@@ -6754,6 +6912,23 @@ const DATA_COMMANDER_AURAS = {
   p_kong:       { name: '浩然正氣', desc: '全隊開局浩然氣 +10' },
   p_hui:        { name: '簞瓢樂道', desc: '全隊最大生命 +8%' }
 };
+const DATA_HERO_PASSIVES = {
+  p_kong:        '【韋編三絕】0 AP 耗 40 氣任選八純卦＋全軍戰吼（5v5 限 2 次 / 3v3 限 1 次）；天生陽/陰雙全。',
+  p_lu:          '【不屈反擊】HP < 50% 時反擊自帶穿防 30%；專武普攻必暴，大絕鎖血門檻放寬至 50% 血。',
+  p_hui:         '【陋巷抵死】開局自帶 1 次抵擋致命傷護盾；【一簞食】僅主目標享每大回合 1 次再動。',
+  p_gong:        '【以財易卦】0 AP 耗 300 兩改寫天時（每場 1 次，無戰吼）；【千金散盡】演武改為重金買命真傷斬殺（≤55%血×1.75）。',
+  p_wo:          '【特權反擊・反唇相譏】受擊時可耗 40 氣對 3 格內進攻者反擊，沉默 1 回合並化去 25 氣！',
+  p_min:         '【常駐共患難＋援護盾擊】自動替周圍 2 格最低血友軍分攤 50% 傷害並轉氣，隨即以 0.85×攻盾擊進攻者並降攻 -20%！',
+  p_boniu:       '【斯疾我承】每大回合 1 次自動替 2 格內友軍吸收硬控並反賺 +35 氣；絕招 0 負面亦保底回血 20%＋40 盾。',
+  p_zhonggong:   '【杏壇坐鎮＋涉水不滯】免疫坎卦積水減速；站中央杏壇防 +25% 且免擊退；開宗廟/反傷盾時反擊近戰震退並附加防禦 45% 真傷。',
+  p_ranyou:      '【工兵箭塔】普攻觸發打帶跑並獲 25 盾；所建箭塔等比繼承自身 65% 血 / 80% 攻（專武再 +30% 攻、射程 4）。',
+  p_ziyou:       '【雅樂清控】普攻為目標 2 格內全體友軍補 12% 最大生命；【武城弦歌】同步解除暈／凍／默／亂並賦予 1 回合減傷 20%。',
+  p_zixia:       '【狙擊盲區】普攻、絕招與反擊皆有【1 格近身盲區】（不可打貼臉敵軍）；本回合未移動時專武額外 +1 射程（達 5 格）。',
+  p_nanzi:       '【帷幕暗刃】隱身期間無法被單體鎖定且出手傷 +40%；絕招奪取敵氣並令目標混亂（演武混亂封鎖絕招大絕、普攻 -35%）。',
+  p_taishan:     '【哀歌竊盾】普攻命中帶護盾敵軍時額外竊取最多 20 點護盾轉給自己；大絕吞噬敵盾轉為自身回血。',
+  p_agu:         '【浣紗身法】常駐閃避 +20%；開【贈佩試心】80% 閃避並發動 160% 機鋒反擊，命中化去對手 30 氣。',
+  p_yanzhengzai: '【聖母群盾】絕招為目標及周圍 1 格全體賦予 95 盾免控並淨化；大絕復活友軍 65% 血＋50 氣＋1 回合減傷 50%。'
+};
 let pvpModalContext = 'online'; // 'online' | 'tower15'
 let pvpState = {
   activeTeam: 'player',
@@ -6776,11 +6951,7 @@ function getTeamCommander(team) {
   return isPvpBattle() ? (pvpState.commanders?.[team] || null) : null;
 }
 function getQibingLevelForPicks(picks) {
-  if (!Array.isArray(picks) || !picks.length) return 0;
-  let missing = 0;
-  if (!picks.includes('p_kong')) missing++;
-  if (!picks.includes('p_hui')) missing++;
-  return missing;
+  return 0; // v2.4 全角大平衡後全面廢除【奇兵不器】人工補償，回歸 100% 公平對戰
 }
 function getKejiDefendMult(unit) {
   const isZhongCmd = isPvpBattle() && getTeamCommander(unit.team) === 'p_zhonggong';
@@ -7096,7 +7267,7 @@ function applyOnlineSnapshot(snap) {
     rest.visX = vp0.c * TILE_PX; rest.visY = vp0.r * TILE_PX;
     return rest;
   });
-  fallenAllies = units.filter(u => u.team === onlinePvp.myTeam && u.hp <= 0 && !u.isTower && !u.isSummon);
+  fallenAllies = units.filter(u => isHumanControlledTeam(u.team) && u.hp <= 0 && !u.isTower && !u.isSummon);
   pendingMove = null; pendingAction = null; showCmdPopover = false;
   selectedUnitId = null; actionMode = 'move'; reachableTiles.clear(); targetableTiles.clear();
   document.getElementById('unitLayer').innerHTML = '';
@@ -7839,14 +8010,8 @@ function renderPvpSetupModal() {
     const cmdId = arr[0];
     const cmdTpl = cmdId ? DATA_UNITS[cmdId] : null;
     const aura = cmdId ? DATA_COMMANDER_AURAS[cmdId] : null;
-    const qbLv = getQibingLevelForPicks(arr);
-    const qbTxt = qbLv === 2
-      ? '<span style="color:#79c997;">★【奇兵不器・雙無聖】全隊血+25%、開局+70盾、首發免控+20氣！</span>'
-      : (qbLv === 1
-        ? '<span style="color:#8ec9c2;">★【奇兵不器・單無聖】全隊血+12%、開局+45盾</span>'
-        : '<span style="color:#9a9284;">（同時攜帶孔子＋顏回，不觸發【奇兵不器】紅利）</span>');
     cmdBox.innerHTML = cmdTpl && aura
-      ? `<div>👑 <strong>#1 主帥【${cmdTpl.name}・${aura.name}】</strong>：${aura.desc}</div><div style="margin-top:2px;">${qbTxt}</div>`
+      ? `<div>👑 <strong>#1 主帥【${cmdTpl.name}・${aura.name}】</strong>：${aura.desc}</div><div style="margin-top:2px; color:#8ec9c2;">★ v2.4 全角平衡公平對決（開局 70~85 氣，無額外補償紅利）</div>`
       : `<div style="color:#9a9284;">尚未選擇主帥（首位選取的武將將提供全隊主帥光環）</div>`;
   }
 
@@ -7909,9 +8074,10 @@ function launchPvpStage(stageObj, presetDivRes = null) {
   hexFlipRemaining = maxFlips; hexFlipUsedThisTurn = false; forecastVisible = false; xinzhaiDomainTurns = 0;
   pvpState.scores = { player: 0, enemy: 0 };
   pvpState.commanders = { player: pvpState.p1Picks[0] || 'p_kong', enemy: pvpState.p2Picks[0] || 'p_kong' };
+  const isDojoNoEnemyQb = Boolean(activeStage && activeStage.isCampaignDojo);
   pvpState.qibingLevel = {
     player: getQibingLevelForPicks(pvpState.p1Picks),
-    enemy: getQibingLevelForPicks(pvpState.p2Picks)
+    enemy: isDojoNoEnemyQb ? 0 : getQibingLevelForPicks(pvpState.p2Picks)
   };
   pvpState.gold = {
     player: 1000 + (pvpState.commanders.player === 'p_gong' ? 400 : 0),
@@ -8899,7 +9065,7 @@ function showBattleGoalDialog() {
           <div>每大回合由【${getPvpTeamLabel(pvpState.firstTeam)}】先動第 1 隻，雙方 1 隻 1 隻交替行動；各自軍資金：甲 ${pvpState.gold.player}兩 / 乙 ${pvpState.gold.enemy}兩。</div>
         </div>
         <div style="background:#181410; border:1px solid #8c6d3b; border-radius:6px; padding:8px 10px; font-size:0.74rem;">
-          <div style="color:#ecd29b; font-weight:900; margin-bottom:3px;">③ 主帥光環與【奇兵不器】</div>
+          <div style="color:#ecd29b; font-weight:900; margin-bottom:3px;">③ 雙方主帥光環（v2.4 完全公平制）</div>
           <div>🔵 甲方主帥【${DATA_UNITS[pvpState.commanders.player]?.name}・${DATA_COMMANDER_AURAS[pvpState.commanders.player]?.name}】：${DATA_COMMANDER_AURAS[pvpState.commanders.player]?.desc}${pvpState.qibingLevel.player ? ` <strong style="color:#79c997;">[奇兵Lv.${pvpState.qibingLevel.player}]</strong>` : ''}</div>
           <div style="margin-top:3px;">🔴 乙方主帥【${DATA_UNITS[pvpState.commanders.enemy]?.name}・${DATA_COMMANDER_AURAS[pvpState.commanders.enemy]?.name}】：${DATA_COMMANDER_AURAS[pvpState.commanders.enemy]?.desc}${pvpState.qibingLevel.enemy ? ` <strong style="color:#79c997;">[奇兵Lv.${pvpState.qibingLevel.enemy}]</strong>` : ''}</div>
           <div style="margin-top:4px; color:#8ec9c2;">★ 演武防禦規則：克己防禦減傷 45%(仲弓帥55%)＋免控＋回氣｜每10防降5%暴傷/真傷｜未動首擊-20%｜固窮底線單擊最多扣65%血。</div>
@@ -10099,7 +10265,7 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
   const scaledDef = isEnemy ? Math.round(tpl.baseDef * (1 + (sc - 1) * 0.58) * lateDefBoost) : Math.round((tpl.baseDef + lvB * 2 + (inner.shu || 0) * 3) * dutyMult);
   let initQi = 0;
   if (tpl.team === 'player') {
-    initQi = isDutyBlessed ? 100 : Math.min(100, 50 + (inner.yue || 0) * 15 + eqB.qi);
+    initQi = isDutyBlessed ? 100 : (isPvpBattle() ? Math.min(85, 35 + (inner.yue || 0) * 12 + eqB.qi) : Math.min(100, 50 + (inner.yue || 0) * 15 + eqB.qi));
   } else {
     if (tpl.enemyType === 'boss') initQi = 40;
     else if (tpl.enemyType === 'elite') initQi = 30;
@@ -10329,7 +10495,7 @@ function getActiveOverwatchArchers() {
 function computeReachable(unit) {
   const maxMove = getEffectiveStats(unit).move, dist = new Map(), parent = new Map(), pq = [{ r: unit.r, c: unit.c, cost: 0 }];
   dist.set(keyOf(unit.r, unit.c), 0);
-  const ignoreWater = (unit.equip && unit.equip.book === 'qian_zaodu') || hasJade(unit, 'jade_shizhe') || (isPvpBattle() && hasJade(unit, 'jade_minxing'));
+  const ignoreWater = (unit.equip && unit.equip.book === 'qian_zaodu') || hasJade(unit, 'jade_shizhe') || (isPvpBattle() && hasJade(unit, 'jade_minxing')) || getHeroKey(unit) === 'p_zhonggong';
   while (pq.length) {
     pq.sort((a, b) => a.cost - b.cost); const cur = pq.shift();
     if (cur.cost > dist.get(keyOf(cur.r, cur.c))) continue;
@@ -10458,7 +10624,7 @@ function setState(st) {
 
 function canKongHexFlip(u) {
   if (!u || getHeroKey(u) !== 'p_kong' || u.team !== getActiveControlTeam()) return false;
-  const qiNeed = isPvpBattle() ? 25 : 0;
+  const qiNeed = isPvpBattle() ? 40 : 0;
   return Boolean(getTeamHexFlipRemaining(u.team) > 0 && !isTeamHexFlipUsed(u.team) && (u.qi || 0) >= qiNeed && !u.stunned && u.sleepTurns <= 0 && u.silenceTurns <= 0 && u.doubtTurns <= 0);
 }
 function canGongHexFlip(u) {
@@ -10544,7 +10710,11 @@ function onTileClick(r, c) {
 
   // 階段 1：點選角色（若有未完成的悔步，切換角色前不強制清除，但關閉浮窗）
   if (clicked) {
+    const alreadySel = (selectedUnitId === clicked.id);
     selectedUnitId = clicked.id;
+    if (clicked.isNeutral && alreadySel) {
+      openNeutralBeastDetail(clicked.id);
+    }
     actionMode = 'move';
     pendingAction = null;
     targetableTiles.clear();
@@ -10969,12 +11139,12 @@ async function executePlayerCounter(defender, attacker, choice) {
         await applyDamage(attacker, dmg, false, false, null);
       }
       if (sk.type === 'damage_gold' && combatRandom() < 0.5) { addTeamGold(defender.team, 120); spawnFloatText(defender.r, defender.c, '+120兩', 'taiji'); }
-      if (sk.type === 'min_guard') { defender.defStanceTurns = 1; }
+      if (sk.type === 'min_guard') { defender.defStanceTurns = 1; if (attacker.hp > 0) { attacker.atkDownTurns = Math.max(attacker.atkDownTurns || 0, 1); spawnFloatText(attacker.r, attacker.c, '降攻-20%', 'info'); } }
       if (sk.type === 'boniu_bleed' && attacker.hp > 0) { attacker.internalBleedTurns = 3; spawnFloatText(attacker.r, attacker.c, '內傷！', 'info'); }
       if (sk.type === 'wo_confuse' && attacker.hp > 0 && combatRandom() < 0.4) { attacker.confusedTurns = 1; spawnFloatText(attacker.r, attacker.c, '混亂！', 'info'); drainEnemyShaQi(attacker, 20); }
       if (sk.type === 'ziyou_song') {
         const needy = units.filter(a => a.team === defender.team && a.hp > 0 && !a.isTower && manhattan(a.r, a.c, attacker.r, attacker.c) <= 2).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
-        if (needy) { const h = Math.min(needy.maxHp - needy.hp, Math.round(18 * hex.healMult)); needy.hp += h; spawnFloatText(needy.r, needy.c, `弦歌+${h}`, 'heal'); }
+        if (needy) { const h = applyHealAmount(needy, Math.round(Math.max(18, needy.maxHp * 0.12) * hex.healMult)); spawnFloatText(needy.r, needy.c, `弦歌+${h}`, 'heal'); }
       }
       if (sk.type === 'nanzi_chime' && attacker.hp > 0) { attacker.defBreakTurns = 2; spawnFloatText(attacker.r, attacker.c, '心神失守', 'info'); drainEnemyShaQi(attacker, 20); }
       if (sk.type === 'yan_purify' && attacker.hp > 0) { drainEnemyShaQi(attacker, isYanPurifyBoost(attacker) ? 40 : 25); }
@@ -11230,7 +11400,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           addTeamGold(allyT, 120); spawnFloatText(unit.r, unit.c, '+120兩', 'taiji');
         }
       }
-      if (sk.type === 'min_guard') { unit.defStanceTurns = 1; spawnFloatText(unit.r, unit.c, '防禦姿態', 'info'); }
+      if (sk.type === 'min_guard') { unit.defStanceTurns = 1; if (enemy.hp > 0) { enemy.atkDownTurns = Math.max(enemy.atkDownTurns || 0, 1); spawnFloatText(enemy.r, enemy.c, '克己降攻-20%', 'info'); } spawnFloatText(unit.r, unit.c, '防禦姿態', 'info'); }
       if (sk.type === 'boniu_bleed' && enemy.hp > 0) { enemy.internalBleedTurns = 3; spawnFloatText(enemy.r, enemy.c, '內傷！', 'info'); }
       if (sk.type === 'zhong_still' && !unit.moved && enemy.hp > 0 && !isImmuneToKnockback(enemy)) {
         const kr = enemy.r + Math.sign(enemy.r - unit.r), kc = enemy.c + Math.sign(enemy.c - unit.c);
@@ -11243,7 +11413,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
       if (sk.type === 'ziyou_song') {
         const nearAllies = units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower && manhattan(a.r, a.c, enemy.r, enemy.c) <= 2).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
         const targetsToHeal = (unit.equip && unit.equip.weapon === 'ex_ziyou') ? nearAllies : nearAllies.slice(0, 1);
-        targetsToHeal.forEach(a => { const h = applyHealAmount(a, Math.round(18 * hex.healMult)); spawnFloatText(a.r, a.c, `弦歌+${h}`, 'heal'); });
+        targetsToHeal.forEach(a => { const h = applyHealAmount(a, Math.round(Math.max(18, a.maxHp * 0.12) * hex.healMult)); spawnFloatText(a.r, a.c, `弦歌+${h}`, 'heal'); });
       }
       if (sk.type === 'nanzi_chime' && enemy.hp > 0) { if (!kejiImm) { enemy.defBreakTurns = getBoniuAdjustedDebuffTurns(enemy, 2); spawnFloatText(enemy.r, enemy.c, '心神失守', 'info'); } else { spawnFloatText(enemy.r, enemy.c, '克己免破防！', 'info'); } drainEnemyShaQi(enemy, 20); }
       enemy._kejiDefending = false;
@@ -11282,7 +11452,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower && manhattan(unit.r, unit.c, a.r, a.c) <= sk.range).forEach(a => {
           clearUnitDebuffs(a); a.buffTurns = 2;
           if (qiaoSh > 0) a.shield = (a.shield || 0) + qiaoSh;
-          const h = applyHealAmount(a, Math.round(20 * hex.healMult));
+          const h = applyHealAmount(a, Math.round(Math.max(20, a.maxHp * 0.12) * hex.healMult));
           spawnFloatText(a.r, a.c, `受教+${h}${qiaoSh ? `/盾+${qiaoSh}` : ''}`, 'heal');
         });
       } else if (sk.type === 'heal_ap_aoe') {
@@ -11370,8 +11540,9 @@ async function executePlayerAction(unit, mode, tr, tc) {
           }
         } else {
           unit.internalBleedTurns = 2;
-          const heal = Math.min(unit.maxHp - unit.hp, Math.round(unit.maxHp * 0.15));
-          unit.hp += heal; spawnFloatText(unit.r, unit.c, `蓄疾 +${heal}`, 'heal');
+          const heal = applyHealAmount(unit, Math.round(unit.maxHp * 0.20));
+          unit.shield = (unit.shield || 0) + 40;
+          spawnFloatText(unit.r, unit.c, `蓄疾+${heal}/盾+40`, 'heal');
         }
       } else if (sk.type === 'fortress_stance') {
         AudioManager.play('bell'); unit.fortressTurns = 2;
@@ -11379,9 +11550,13 @@ async function executePlayerAction(unit, mode, tr, tc) {
       } else if (sk.type === 'build_tower') {
         AudioManager.play('bell');
         const tw = instantiateUnit(DATA_UNITS.arrow_tower, tr, tc, `${allyT}_tower_${summonCounter++}`, null); tw.team = allyT; tw.isSummon = true;
+        tw.maxHp = Math.max(tw.maxHp, Math.round(unit.maxHp * 0.65)); tw.hp = tw.maxHp;
+        tw.baseAtk = Math.max(tw.baseAtk, Math.round(stats.atk * 0.80));
+        tw.baseDef = Math.max(tw.baseDef, Math.round(stats.def * 0.75));
         if (unit.equip && unit.equip.weapon === 'ex_ranyou') {
           tw.range = 4; tw.baseAtk = Math.round(tw.baseAtk * 1.3);
         }
+        const vpt = toViewPos(tr, tc); tw.visX = vpt.c * TILE_PX; tw.visY = vpt.r * TILE_PX;
         units.push(tw);
         const adj = findEmptyAdjacent(tr, tc);
         if (adj && grid[adj.r][adj.c] === 0) grid[adj.r][adj.c] = 3;
@@ -11496,21 +11671,39 @@ async function executePlayerAction(unit, mode, tr, tc) {
         VfxEngine.spawnDomain(unit.r, unit.c, '#c83e37', 1.8, true);
         spawnFloatText(unit.r, unit.c, '鎖血+雙倍攻', 'taiji');
       } else if (sk.type === 'domain') {
-        if (isPvpBattle()) pvpState.xinzhaiTurns[allyT] = 3; else xinzhaiDomainTurns = 3;
+        if (isPvpBattle()) pvpState.xinzhaiTurns[allyT] = 2; else xinzhaiDomainTurns = 3;
         triggerCameraShake(4, 180);
         VfxEngine.spawnDomain(unit.r, unit.c, '#79c997', 3.4, true);
-        units.filter(p => p.team === allyT && p.hp > 0).forEach(p => {
-          p.fatalShield = true; clearUnitDebuffs(p);
+        const domAllies = units.filter(p => p.team === allyT && p.hp > 0 && !p.isTower);
+        const lowestTwo = new Set([...domAllies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp)).slice(0, 2).map(x => x.id));
+        domAllies.forEach(p => {
+          clearUnitDebuffs(p);
+          if (!isPvpBattle() || lowestTwo.has(p.id)) {
+            p.fatalShield = true;
+            spawnFloatText(p.r, p.c, '心齋抵死！', 'taiji');
+          } else {
+            p.shield = (p.shield || 0) + 35;
+            spawnFloatText(p.r, p.c, '心齋免控+35盾', 'heal');
+          }
           VfxEngine.spawnRipple(p.r, p.c, '#79c997', 2, false);
         });
       } else if (sk.type === 'summon_chariots') {
         focusCameraOn(tr, tc); await sleep(120);
+        const spawnScaledChariot = (sr, sc) => {
+          const _ch = instantiateUnit(DATA_UNITS.chariot, sr, sc, `${allyT}_ch_${summonCounter++}`, null);
+          _ch.team = allyT; _ch.isSummon = true;
+          _ch.maxHp = Math.max(_ch.maxHp, Math.round(unit.maxHp * 0.75)); _ch.hp = _ch.maxHp;
+          _ch.baseAtk = Math.max(_ch.baseAtk, Math.round(stats.atk * 0.95));
+          _ch.baseDef = Math.max(_ch.baseDef, Math.round(stats.def * 0.85));
+          const vpc = toViewPos(sr, sc); _ch.visX = vpc.c * TILE_PX; _ch.visY = vpc.r * TILE_PX;
+          units.push(_ch);
+        };
         VfxEngine.spawnSkyPillar(tr, tc, '#d4af6a', false);
-        { const _ch = instantiateUnit(DATA_UNITS.chariot, tr, tc, `${allyT}_ch_${summonCounter++}`, null); _ch.team = allyT; _ch.isSummon = true; units.push(_ch); }
+        spawnScaledChariot(tr, tc);
         const adj = findEmptyAdjacent(tr, tc);
         if (adj) {
           VfxEngine.spawnSkyPillar(adj.r, adj.c, '#d4af6a', false);
-          { const _ch = instantiateUnit(DATA_UNITS.chariot, adj.r, adj.c, `${allyT}_ch_${summonCounter++}`, null); _ch.team = allyT; _ch.isSummon = true; units.push(_ch); }
+          spawnScaledChariot(adj.r, adj.c);
         }
         units.filter(p => p.team === allyT && p.hp > 0).forEach(p => { p.shield = (p.shield || 0) + 45; });
         renderUnits();
@@ -11540,8 +11733,8 @@ async function executePlayerAction(unit, mode, tr, tc) {
         }
         focusCameraOn(unit.r, unit.c);
       } else if (sk.type === 'detonate_debuffs') {
-        const cnt = Math.max(1, countUnitDebuffs(unit));
-        const dmg = 35 + cnt * 35;
+        const rawCnt = countUnitDebuffs(unit);
+        const dmg = rawCnt > 0 ? Math.max(Math.round(stats.atk * 0.8), 45 + rawCnt * 45) : Math.round(stats.atk * 0.85);
         clearUnitDebuffs(unit);
         unit.hp = Math.min(unit.maxHp, unit.hp + Math.round(unit.maxHp * 0.25));
         triggerImpactFrame(); triggerCameraShake(6, 240);
@@ -11691,8 +11884,11 @@ async function executePlayerAction(unit, mode, tr, tc) {
         VfxEngine.spawnDashTrail(prevR, prevC, unit.r, unit.c, '#8ec9c2');
         focusCameraOn(unit.r, unit.c);
       } else if (sk.type === 'revive_aura') {
-        if (fallenAllies.length > 0) {
-          const fallen = fallenAllies.shift();
+        const teamFallenIdx = fallenAllies.findIndex(f => f && f.team === allyT && f.hp <= 0 && !f.isTower && !f.isSummon);
+        const fallen = teamFallenIdx >= 0
+          ? fallenAllies.splice(teamFallenIdx, 1)[0]
+          : units.find(u => u.team === allyT && u.hp <= 0 && !u.isTower && !u.isSummon);
+        if (fallen) {
           const corpseEmpty = !getUnitAt(fallen.r, fallen.c) && grid[fallen.r]?.[fallen.c] !== 1 && grid[fallen.r]?.[fallen.c] !== 3;
           const spot = corpseEmpty ? { r: fallen.r, c: fallen.c } : (findEmptyAdjacent(fallen.r, fallen.c) || findEmptyAdjacent(unit.r, unit.c) || { r: unit.r, c: unit.c });
           focusCameraOn(spot.r, spot.c); await sleep(150);
@@ -11700,9 +11896,17 @@ async function executePlayerAction(unit, mode, tr, tc) {
           VfxEngine.spawnSkyPillar(spot.r, spot.c, '#ecd29b', false);
           VfxEngine.spawnDomain(spot.r, spot.c, '#79c997', 1.8, true);
           const fullRev = Boolean(unit.equip && unit.equip.weapon === 'ex_yanzhengzai');
-          fallen.hp = fullRev ? fallen.maxHp : Math.round(fallen.maxHp * 0.5);
-          if (fullRev) fallen.qi = 100;
+          if (isPvpBattle()) {
+            fallen.hp = Math.round(fallen.maxHp * (fullRev ? 0.65 : 0.5));
+            fallen.qi = fullRev ? 50 : 25;
+          } else {
+            fallen.hp = fullRev ? fallen.maxHp : Math.round(fallen.maxHp * 0.5);
+            if (fullRev) fallen.qi = 100;
+          }
           fallen.r = spot.r; fallen.c = spot.c;
+          const vpRev = toViewPos(spot.r, spot.c);
+          fallen.visX = vpRev.c * TILE_PX; fallen.visY = vpRev.r * TILE_PX;
+          unitCanvasDirty = true;
           fallen.ap = 1; fallen.moved = false; fallen.acted = false;
           fallen.animState = 'idle'; fallen.animFrame = 0; fallen.animTimer = 0;
           clearUnitDebuffs(fallen);
@@ -12396,14 +12600,14 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   }
 
   // 《無適無莫》本命巽覺醒：暴擊奪取目標 20% 當前護盾
-  if (isCrit && attacker && attacker.team === 'player' && isJadeAwakened(attacker, 'jade_wushi') && target.shield > 0) {
+  if (isCrit && attacker && isHumanControlledTeam(attacker.team) && isJadeAwakened(attacker, 'jade_wushi') && target.shield > 0) {
     const steal = Math.max(8, Math.round(target.shield * 0.2));
     target.shield = Math.max(0, target.shield - steal);
     attacker.shield = (attacker.shield || 0) + steal;
     spawnFloatText(attacker.r, attacker.c, `奪盾+${steal}`, 'taiji');
   }
   // 《先難後獲》本命震覺醒：移動 ≥ 3 格後出招直接無視護盾
-  const bypassShield = Boolean(attacker && attacker.team === 'player' && isJadeAwakened(attacker, 'jade_xiannan') && (attacker.moveDistThisTurn || 0) >= 3);
+  const bypassShield = Boolean(attacker && isHumanControlledTeam(attacker.team) && isJadeAwakened(attacker, 'jade_xiannan') && (attacker.moveDistThisTurn || 0) >= 3);
   if (bypassShield && target.shield > 0) spawnFloatText(target.r, target.c, '先難破盾！', 'taiji');
   const hadShieldBefore = (target.shield || 0) > 0;
   const hadMotherShield = Boolean(hadShieldBefore && target.motherShieldActive);
@@ -12645,7 +12849,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     if (attacker.hp <= 0) {
       attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0;
       onUnitKilledForGoals(attacker);
-      if (!attacker.isTower && saveData.roster[attacker.id] && !fallenAllies.includes(attacker)) fallenAllies.push(attacker);
+      if (isHumanControlledTeam(attacker.team) && !attacker.isTower && !attacker.isSummon && (isPvpBattle() || saveData.roster[attacker.id]) && !fallenAllies.includes(attacker)) fallenAllies.push(attacker);
     }
   }
   if (target.lockHpTurns > 0 && attacker && attacker.hp > 0 && attacker.team !== target.team) {
@@ -13841,7 +14045,7 @@ async function executeWeibianSanzhuo(idx) {
   setState(STATE.ANIMATION_BUSY);
   try {
     if (isPvpBattle()) {
-      kong.qi = Math.max(0, (kong.qi || 0) - 25);
+      kong.qi = Math.max(0, (kong.qi || 0) - 40);
       pvpState.hexFlipRemaining[actTeam]--;
       pvpState.hexFlipUsedThisTurn[actTeam] = true;
     } else {
@@ -13877,7 +14081,7 @@ async function executeWeibianSanzhuo(idx) {
         spawnFloatText(p.r, p.c, '淨化+40盾', 'heal');
       });
     } else if (hex.id === 'kan') {
-      const picked = pickWeibianControlTargets(enemies, 'freeze', 2);
+      const picked = pickWeibianControlTargets(enemies, 'freeze', isPvpBattle() ? 1 : 2);
       picked.forEach(({ unit: e, delayed }) => {
         if (tryBlockHardCC(e, '凍結')) return;
         VfxEngine.spawnRipple(e.r, e.c, '#8ec9c2', 2, false);
@@ -13893,7 +14097,8 @@ async function executeWeibianSanzhuo(idx) {
       for (const e of enemies) {
         if (e.hp <= 0) continue;
         VfxEngine.spawnSlash(e.r, e.c, -0.4, '#e85a54', false);
-        await applyDamage(e, 25, false, true, kong);
+        const liDmg = Math.max(25, Math.round(e.maxHp * 0.10));
+        await applyDamage(e, liDmg, false, true, kong);
         if (e.hp > 0) e.burnTurns = Math.max(e.burnTurns, 2);
       }
     } else if (hex.id === 'zhen') {
@@ -13901,7 +14106,7 @@ async function executeWeibianSanzhuo(idx) {
         p.hasteBuffTurns = Math.max(p.hasteBuffTurns, 2);
         spawnFloatText(p.r, p.c, '移+2 暴+20%', 'taiji');
       });
-      const picked = pickWeibianControlTargets(enemies, 'stun', 2);
+      const picked = pickWeibianControlTargets(enemies, 'stun', isPvpBattle() ? 1 : 2);
       picked.forEach(({ unit: e, delayed }) => {
         if (hasActiveAffix('stoic_wood') || e.ultAlert) {
           spawnFloatText(e.r, e.c, e.ultAlert ? '警覺免暈！' : '剛毅免疫！', 'info');
@@ -13917,15 +14122,17 @@ async function executeWeibianSanzhuo(idx) {
       });
     } else if (hex.id === 'xun') {
       allies.forEach(p => {
-        p.qi = Math.min(100, p.qi + 15);
-        if (p.ap <= 0) {
-          p.ap = 1;
-          p.acted = false;
-          p.moved = false;
-          p.postMoveOnly = false;
-          spawnFloatText(p.r, p.c, '完整再動 +15氣', 'taiji');
+        if (isPvpBattle()) {
+          p.qi = Math.min(100, p.qi + 20);
+          spawnFloatText(p.r, p.c, '清風+20氣', 'taiji');
         } else {
-          spawnFloatText(p.r, p.c, '+15氣', 'info');
+          p.qi = Math.min(100, p.qi + 15);
+          if (p.ap <= 0) {
+            p.ap = 1; p.acted = false; p.moved = false; p.postMoveOnly = false;
+            spawnFloatText(p.r, p.c, '完整再動 +15氣', 'taiji');
+          } else {
+            spawnFloatText(p.r, p.c, '+15氣', 'info');
+          }
         }
       });
     } else if (hex.id === 'gen') {
@@ -14015,7 +14222,8 @@ function renderBattleTop() {
       if (sEl) {
         if (isAiPvpBattle()) {
           sEl.className = 'goal-pill secondary';
-          sEl.textContent = `🗼15F鏡像｜壇${myA}:${foeA}`;
+          const modeLbl = activeStage.isCampaignDojo ? `⚔${activeStage.cityLabel}` : '🗼15F鏡像';
+          sEl.textContent = `${modeLbl}｜壇${myA}:${foeA}`;
         } else {
           sEl.className = 'goal-pill secondary' + (!onlinePvp.opponentOnline ? ' warn' : '');
           sEl.textContent = onlinePvp.opponentOnline
@@ -14044,6 +14252,18 @@ function renderBattleTop() {
   }
 
   const actT = getActiveControlTeam();
+  const cmdBtn = document.getElementById('synCommanderBtn');
+  if (cmdBtn) {
+    if (isPvpBattle()) {
+      const myT = isOnlinePvp() ? onlinePvp.myTeam : 'player';
+      const myCmdId = getTeamCommander(myT);
+      const myCmdName = DATA_UNITS[myCmdId]?.name || '主帥';
+      cmdBtn.className = 'syn-tag on';
+      cmdBtn.textContent = `👑帥:${myCmdName}`;
+    } else {
+      cmdBtn.className = 'syn-tag';
+    }
+  }
   const syn = getActiveSynergies(actT);
   const swf = document.getElementById('synWaterFire');
   swf.textContent = '水火既濟'; swf.className = 'syn-tag' + (syn.waterFire ? ' on' : '');
@@ -14297,6 +14517,8 @@ function renderUnits() {
     if (u.ambushGuard) flags.push('襲');
     if (u.ultAlert) flags.push('警');
     if (u.grievousTurns > 0) flags.push('傷');
+    if (u.hasTigerPen) flags.push('🐯');
+    if (u.hasTurtleShell) flags.push('🐢');
     if (u.invincibleTurns > 0) flags.push('無敵');
     if (u.lockHpTurns > 0) flags.push('鎖血');
     if (u.fatalShield) flags.push('齋');
@@ -14406,30 +14628,40 @@ function renderBottomCapsule() {
   }
 
   const s = getEffectiveStats(u);
-  const detailBtn = isPvpBattle()
-    ? (DATA_UNITS[getHeroKey(u)] && !u.isTower && !u.isSummon
-        ? `<button class="btn sm ${u.team === 'enemy' ? 'danger' : ''}" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openPvpUnitDetail('${u.id}')">詳情</button>`
-        : '')
-    : (saveData.roster[u.id]
-        ? `<button class="btn sm" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openCharDetail('${u.id}')">詳情</button>`
-        : (u.team === 'enemy'
-            ? `<button class="btn sm danger" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openEnemyDetail('${u.id}')">敵情</button>`
-            : ''));
+  const isCmdUnit = isPvpBattle() && !u.isNeutral && !u.isTower && !u.isSummon && getTeamCommander(u.team) === getHeroKey(u);
+  const detailBtn = u.isNeutral
+    ? `<button class="btn sm gold" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openNeutralBeastDetail('${u.id}')">靈獸情報</button>`
+    : (isPvpBattle()
+      ? (DATA_UNITS[getHeroKey(u)] && !u.isTower && !u.isSummon
+          ? `<button class="btn sm ${u.team === 'enemy' ? 'danger' : ''}" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openPvpUnitDetail('${u.id}')">狀態詳情</button>`
+          : '')
+      : (saveData.roster[u.id]
+          ? `<button class="btn sm" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openCharDetail('${u.id}')">詳情</button>`
+          : (u.team === 'enemy'
+              ? `<button class="btn sm danger" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openEnemyDetail('${u.id}')">敵情</button>`
+              : '')));
+  const beastIcons = `${u.hasTurtleShell ? '🐢' : ''}${u.hasTigerPen ? '🐯' : ''}`;
   const traitTagHtml = (u.team === 'enemy' && Array.isArray(u.enemyTraits) && u.enemyTraits.length)
     ? `<span style="font-size:0.65rem; color:#f0a45d; font-weight:800;">${u.enemyTraits.map(tid => `【${DATA_ENEMY_TRAITS[tid]?.name || tid}】`).join('')}</span>`
     : '';
+  const qiMeterHtml = u.isNeutral
+    ? `<span style="color:#f0c25d; font-weight:800;">中立靈獸</span>`
+    : (isHumanControlledTeam(u.team)
+        ? `<span style="color:#ecd29b; font-weight:800;">氣 ${u.qi}</span>`
+        : `<span style="color:${u.qi >= 100 ? '#ff85a1' : '#e07a96'}; font-weight:800;">煞 ${u.qi}</span>`);
   infoEl.innerHTML = `
     ${buildAvatarHtml(u.tplKey || u.id, 'sm', false)}
     <div class="capsule-bars">
       <div class="capsule-name-row">
-        <span>${u.name}</span>
+        <span>${isCmdUnit ? '👑' : ''}${u.name}${beastIcons}</span>
         <span style="font-size:0.68rem; color:#ecd29b;">[${getEffectiveYinYang(u)}]</span>
         ${detailBtn}
       </div>
       <div class="capsule-meter-row">
-        <span style="color:#79c997; font-weight:800;">HP ${u.hp}/${u.maxHp}</span>
-        ${isHumanControlledTeam(u.team) ? `<span style="color:#ecd29b; font-weight:800;">氣 ${u.qi}</span>` : `<span style="color:${u.qi >= 100 ? '#ff85a1' : '#e07a96'}; font-weight:800;">煞 ${u.qi}</span>`}
+        <span style="color:#79c997; font-weight:800;">HP ${u.hp}/${u.maxHp}${u.shield > 0 ? `+盾${u.shield}` : ''}</span>
+        ${qiMeterHtml}
         <span>攻${s.atk} 防${s.def}</span>
+        ${isPvpBattle() && getHeroKey(u) === 'p_gong' ? `<span style="color:#f0c25d; font-weight:800;">💰${getTeamGold(u.team)}兩</span>` : ''}
         ${traitTagHtml}
       </div>
     </div>`;
@@ -14494,7 +14726,7 @@ function renderFloatingUi() {
       const costTxt = `${skC}氣${sk.goldCost ? `+${sk.goldCost}兩` : ''}`;
       htmlStr += `<button class="cmd-btn" ${ok ? '' : 'disabled'} onclick="selectMode('skill')">
         <div class="cmd-btn-top"><span>✦ ${sk.name}</span><span style="color:#d4af6a; font-size:0.68rem;">${costTxt}</span></div>
-        <div class="cmd-btn-sub">${pvpConfused ? '混亂中無法施放' : sk.rangeText}</div>
+        <div class="cmd-btn-sub">${pvpConfused ? '混亂中無法施放' : (isPvpBattle() && sk.type === 'bribe' ? '敵將 3 格(重金斬殺真傷)' : sk.rangeText)}</div>
       </button>`;
     }
 
@@ -14532,7 +14764,7 @@ function renderFloatingUi() {
 
     if (canKongHexFlip(u)) {
       htmlStr += `<button class="cmd-btn hexflip" onclick="showCmdPopover=false; renderFloatingUi(); openHexModal('kong');">
-        <div class="cmd-btn-top"><span>☯ 韋編三絕</span><span style="font-size:0.68rem;">${isPvpBattle() ? '0AP/25氣' : '0AP'}・剩${getTeamHexFlipRemaining(u.team)}次</span></div>
+        <div class="cmd-btn-top"><span>☯ 韋編三絕</span><span style="font-size:0.68rem;">${isPvpBattle() ? '0AP/40氣' : '0AP'}・剩${getTeamHexFlipRemaining(u.team)}次</span></div>
         <div class="cmd-btn-sub">任選八純卦＋全軍戰吼</div>
       </button>`;
     }
@@ -14649,6 +14881,16 @@ function computePreviewInfo(u, mode, tr, tc) {
         title: `✦ ${sk.name} → ${target.name}`,
         metrics: `預計傷害 <strong style="color:#e86b64;">${dmg}</strong>＋暈眩｜暴擊率 <strong style="color:#e8a15d;">${critPct}%</strong>｜太極：${willTaiji ? '<strong style="color:#ecd29b;">★ 觸發！</strong>' : '無'}`,
         confirmTxt: '✦ 確認施放'
+      };
+    }
+    if (sk.type === 'bribe' && target && isPvpBattle()) {
+      const bCap = (u.equip && u.equip.weapon === 'ex_gong') ? 0.55 : 0.40;
+      const isExec = (target.hp / target.maxHp) <= bCap;
+      const bDmg = Math.round(stats.atk * 1.25 * (isExec ? 1.75 : 1.0));
+      return {
+        title: `✦ 重金買命 → ${target.name}`,
+        metrics: `預計真實傷害 <strong style="color:#e86b64;">${bDmg}</strong>${isExec ? ' <strong style="color:#ecd29b;">(★觸發≤55%斬殺×1.75!)</strong>' : ' (未達≤55%斬殺線)'}｜奪氣 -21｜耗 300 兩｜太極：${willTaiji ? '<strong style="color:#ecd29b;">★ 觸發！</strong>' : '無'}`,
+        confirmTxt: '✦ 確認重金買命'
       };
     }
     return {
