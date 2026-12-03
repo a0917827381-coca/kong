@@ -873,25 +873,89 @@ function getInkSvgIcon(kind, tone = '#ecd29b') {
   }
 }
 
+function getMiniStatSvg(kind, color) {
+  const w = (d) => `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">${d}</svg>`;
+  if (kind === 'hp')   return w(`<path d="M12 20.5C12 20.5 4 15.2 4 9.3C4 6.5 6.2 4.5 8.7 4.5C10.3 4.5 11.4 5.3 12 6.4C12.6 5.3 13.7 4.5 15.3 4.5C17.8 4.5 20 6.5 20 9.3C20 15.2 12 20.5 12 20.5Z" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="1.9" stroke-linejoin="round"/>`);
+  if (kind === 'atk')  return w(`<path d="M5 19L17 7M14 5L19 5L19 10M8 13L11 16" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+  if (kind === 'def')  return w(`<path d="M12 3.5L19 6.5V12C19 16.4 16 19.3 12 20.8C8 19.3 5 16.4 5 12V6.5L12 3.5Z" fill="${color}" fill-opacity="0.2" stroke="${color}" stroke-width="1.9" stroke-linejoin="round"/>`);
+  if (kind === 'move') return w(`<path d="M4 15H14C16.5 15 18.5 13 18.5 10.5C18.5 8 16.5 6 14 6H10M4 11H12M4 19H11" stroke="${color}" stroke-width="2" stroke-linecap="round"/>`);
+  if (kind === 'rng')  return w(`<circle cx="12" cy="12" r="7.5" stroke="${color}" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="${color}"/><path d="M12 2.5V6M12 18V21.5M2.5 12H6M18 12H21.5" stroke="${color}" stroke-width="1.8" stroke-linecap="round"/>`);
+  return w(`<path d="M12 3.5L14.3 9.7L20.5 12L14.3 14.3L12 20.5L9.7 14.3L3.5 12L9.7 9.7L12 3.5Z" fill="${color}" fill-opacity="0.24" stroke="${color}" stroke-width="1.8" stroke-linejoin="round"/>`);
+}
+
 function buildCompactStatsHtml(tpl, prog) {
   const lvB = prog.lv - 1;
   const inner = prog.inner || {};
   const eqB = getEquipStatBonus(prog.equip);
   const jb = getUnitJadeSlotBonuses(prog);
-  const hpBonus = lvB * 10 + (inner.li || 0) * 18 + jb.hpBonus;
-  const atkBonus = lvB * 3 + (inner.she || 0) * 5 + eqB.atk;
-  const defBonus = lvB * 2 + (inner.shu || 0) * 3;
-  const moveBonus = (inner.yu || 0);
-  const critBonus = Math.round(((inner.num || 0) * 0.08 + eqB.crit) * 100);
+  const hpVal = tpl.maxHp + lvB * 10 + (inner.li || 0) * 18 + jb.hpBonus;
+  const atkVal = tpl.baseAtk + lvB * 3 + (inner.she || 0) * 5 + eqB.atk;
+  const defVal = tpl.baseDef + lvB * 2 + (inner.shu || 0) * 3;
+  const moveVal = tpl.baseMove + (inner.yu || 0);
+  const critVal = Math.round(((inner.num || 0) * 0.08 + eqB.crit) * 100);
   const basicSk = DATA_SKILLS[tpl.basicId];
-  const shortRng = basicSk ? basicSk.rangeText.replace(/\(.*?\)/g, '').trim() : '1 格';
+  const baseRng = (basicSk && basicSk.range) ? basicSk.range : (tpl.range || 1);
+  const rngVal = baseRng + (prog.equip && prog.equip.weapon === 'ex_zixia' ? 1 : 0);
+
+  const norm = (v, lo, hi) => Math.max(0.22, Math.min(1, 0.22 + ((v - lo) / Math.max(1, hi - lo)) * 0.78));
+  const axes = [
+    { key: 'hp',   label: '生命', valText: `${hpVal}`,     ratio: norm(hpVal, 285, 362),  color: '#79c997' },
+    { key: 'atk',  label: '攻擊', valText: `${atkVal}`,    ratio: norm(atkVal, 94, 116),  color: '#f08c7a' },
+    { key: 'def',  label: '防禦', valText: `${defVal}`,    ratio: norm(defVal, 44, 60),   color: '#8ec9c2' },
+    { key: 'move', label: '機動', valText: `${moveVal}格`, ratio: norm(moveVal, 3.5, 6),  color: '#ecd29b' },
+    { key: 'rng',  label: '射程', valText: `${rngVal}格`,  ratio: Math.min(1, 0.22 + (rngVal - 1) * 0.195), color: '#c792ea' },
+    { key: 'crit', label: '暴擊', valText: `${critVal}%`,  ratio: norm(critVal, 12, 27),  color: '#f5b864' }
+  ];
+
+  // 繪製六維墨韻雷達星圖 (SVG 148x136)
+  const cx = 74, cy = 68, maxR = 44;
+  const ptAt = (idx, r) => {
+    const ang = -Math.PI / 2 + idx * (Math.PI / 3);
+    return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
+  };
+  const ringPolys = [1, 0.66, 0.33].map((s, ri) => {
+    const pts = axes.map((_, i) => ptAt(i, maxR * s).map(n => n.toFixed(1)).join(',')).join(' ');
+    return `<polygon points="${pts}" fill="${ri === 0 ? 'rgba(212,175,106,0.05)' : 'none'}" stroke="rgba(212,175,106,${ri === 0 ? '0.32' : '0.16'})" stroke-width="1"/>`;
+  }).join('');
+  const axisLines = axes.map((_, i) => {
+    const [x, y] = ptAt(i, maxR);
+    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(212,175,106,0.18)" stroke-width="1"/>`;
+  }).join('');
+  const dataPts = axes.map((a, i) => ptAt(i, maxR * a.ratio));
+  const dataPoly = dataPts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
+  const dotsHtml = dataPts.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="${axes[i].color}" stroke="#121213" stroke-width="1"/>`).join('');
+  const labelsHtml = axes.map((a, i) => {
+    const [lx, ly] = ptAt(i, maxR + 14);
+    return `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" fill="#cfc7b8" font-size="9.5" font-weight="800" font-family="Noto Serif TC, serif">${a.label}</text>`;
+  }).join('');
+
+  const barsHtml = axes.map(a => `
+    <div class="stat-vbar-row">
+      <span class="stat-vbar-icon">${getMiniStatSvg(a.key, a.color)}</span>
+      <div class="stat-vbar-main">
+        <div class="stat-vbar-top">
+          <span class="stat-vbar-lbl">${a.label}</span>
+          <span class="stat-vbar-val" style="color:${a.color};">${a.valText}</span>
+        </div>
+        <div class="stat-vbar-track">
+          <div class="stat-vbar-fill" style="width:${Math.round(a.ratio * 100)}%; background:linear-gradient(90deg, ${a.color}66, ${a.color});"></div>
+        </div>
+      </div>
+    </div>`).join('');
+
   return `
-    <div class="stat-chip"><span class="stat-chip-lbl">生命 HP</span><span class="stat-chip-val">${tpl.maxHp + hpBonus} ${hpBonus ? `<span class="bonus">+${hpBonus}</span>` : ''}</span></div>
-    <div class="stat-chip"><span class="stat-chip-lbl">攻擊 ATK</span><span class="stat-chip-val">${tpl.baseAtk + atkBonus} ${atkBonus ? `<span class="bonus">+${atkBonus}</span>` : ''}</span></div>
-    <div class="stat-chip"><span class="stat-chip-lbl">防禦 DEF</span><span class="stat-chip-val">${tpl.baseDef + defBonus} ${defBonus ? `<span class="bonus">+${defBonus}</span>` : ''}</span></div>
-    <div class="stat-chip"><span class="stat-chip-lbl">移動力</span><span class="stat-chip-val">${tpl.baseMove + moveBonus}格 ${moveBonus ? `<span class="bonus">+${moveBonus}</span>` : ''}</span></div>
-    <div class="stat-chip"><span class="stat-chip-lbl">普攻射程</span><span class="stat-chip-val">${shortRng}</span></div>
-    <div class="stat-chip"><span class="stat-chip-lbl">暴擊率</span><span class="stat-chip-val">+${critBonus}%</span></div>`;
+    <div class="stat-visual-panel">
+      <div class="stat-radar-wrap">
+        <svg class="stat-radar-svg" viewBox="0 0 148 136" xmlns="http://www.w3.org/2000/svg">
+          ${ringPolys}
+          ${axisLines}
+          <polygon points="${dataPoly}" fill="rgba(212,175,106,0.26)" stroke="#ecd29b" stroke-width="1.8" stroke-linejoin="round"/>
+          ${dotsHtml}
+          ${labelsHtml}
+        </svg>
+      </div>
+      <div class="stat-vbar-list">${barsHtml}</div>
+    </div>`;
 }
 
 function buildSkillIconGridHtml(uid) {
@@ -962,40 +1026,36 @@ function buildSkillIconGridHtml(uid) {
 function showSkillDetailDialog(uid, slotType) {
   const tpl = DATA_UNITS[uid];
   if (!tpl) return;
-  if (slotType === 'hex') {
+  if (slotType === 'hex' || slotType === 'gong_hex') {
+    const isGong = (slotType === 'gong_hex');
+    const btnsHtml = DATA_HEXAGRAMS.map((h, i) => `
+      <button type="button" class="hex-ref-btn${i === 0 ? ' active' : ''}" data-hid="${h.id}" onclick="selectHexRefPreview('${h.id}', ${isGong ? 'true' : 'false'})">
+        <span class="hex-ref-char">${TRIGRAM_LABELS[h.id]}</span>
+        <span class="hex-ref-name">${h.name}</span>
+      </button>`).join('');
     showInkDialog({
-      seal: '卦',
+      seal: isGong ? '財' : '卦',
       sealTone: 'info',
-      title: '【專屬天時技】韋編三絕',
+      title: isGong ? '【專屬天時技】以財易卦' : '【專屬天時技】韋編三絕',
       bodyHtml: `
         <div class="detail-hero-row">
-          <div class="detail-hero-icon" style="border-color:#9370a8;">${getInkSvgIcon('sk_hex', '#dfc7ed')}</div>
+          <div class="detail-hero-icon" style="border-color:${isGong ? '#d4af6a' : '#9370a8'};">${getInkSvgIcon('sk_hex', isGong ? '#ecd29b' : '#dfc7ed')}</div>
           <div>
-            <div style="font-weight:900; color:#dfc7ed;">孔子專屬・不耗行動點</div>
-            <div style="font-size:0.74rem; color:#8ec9c2; margin-top:2px;">0 AP｜耗 40 浩然氣｜5v5 限 2 次 / 3v3 限 1 次</div>
+            <div style="font-weight:900; color:${isGong ? '#ecd29b' : '#dfc7ed'};">${isGong ? '子貢專屬・不耗行動點' : '孔子專屬・不耗行動點'}</div>
+            <div style="font-size:0.72rem; color:#8ec9c2; margin-top:2px;">${isGong ? '0 AP｜耗 300 兩｜每場限 1 次｜無戰吼' : '0 AP｜耗 40 氣｜5v5 限 2 次 / 3v3 限 1 次'}</div>
           </div>
         </div>
-        <div>竹簡翻斷三次，隨心改寫天象！可從八純卦中<strong>任選一卦</strong>（重置倒數為 2 回合），同時立即觸發對應<strong>全軍戰吼</strong>並刷新戰場卦印！</div>`,
-      actions: [{ label: '明白了', cls: 'primary' }]
-    });
-    return;
-  }
-  if (slotType === 'gong_hex') {
-    showInkDialog({
-      seal: '財',
-      sealTone: 'info',
-      title: '【專屬天時技】以財易卦',
-      bodyHtml: `
-        <div class="detail-hero-row">
-          <div class="detail-hero-icon" style="border-color:#d4af6a;">${getInkSvgIcon('sk_hex', '#ecd29b')}</div>
-          <div>
-            <div style="font-weight:900; color:#ecd29b;">子貢專屬・不耗行動點</div>
-            <div style="font-size:0.74rem; color:#8ec9c2; margin-top:2px;">0 AP｜消耗 300 兩｜每場限 1 次</div>
-          </div>
+        <div style="font-size:0.76rem; color:#d6cebf; line-height:1.5; margin-bottom:8px;">
+          ${isGong
+            ? '從八純卦中<strong>任選一卦改寫天時</strong>（倒數重置為 2 回合），並在場上對稱刷新 <strong>2 顆對應卦印</strong>（無全軍戰吼）。'
+            : '從八純卦中<strong>任選一卦改寫天時</strong>（倒數重置為 2 回合），立即觸發該卦<strong>全軍戰吼</strong>，並在場上對稱刷新 <strong>2 顆對應卦印</strong>。'}
         </div>
-        <div>以雄厚資財通神易象！消耗 300 兩直接從八純卦中<strong>任選一卦改寫天時</strong>（無戰吼效果，立即刷新該卦之戰場卦印），是拆解對手主場卦象的絕佳王牌。</div>`,
+        <div style="font-size:0.68rem; color:#9a9284; margin-bottom:5px;">✦ 點選下方卦象查看對應效果：</div>
+        <div class="hex-ref-grid" id="hexRefGrid">${btnsHtml}</div>
+        <div class="hex-ref-detail" id="hexRefDetail"></div>`,
       actions: [{ label: '明白了', cls: 'primary' }]
     });
+    selectHexRefPreview('qian', isGong);
     return;
   }
   if (slotType === 'combo') {
@@ -1059,6 +1119,21 @@ function showSkillDetailDialog(uid, slotType) {
       <div>${dispDesc}</div>`,
     actions: [{ label: '知道了', cls: 'primary' }]
   });
+}
+
+
+function selectHexRefPreview(hexId, isGong = false) {
+  const h = DATA_HEXAGRAMS.find(x => x.id === hexId) || DATA_HEXAGRAMS[0];
+  const s = (typeof DATA_HEX_SEALS !== 'undefined' && DATA_HEX_SEALS[hexId]) ? DATA_HEX_SEALS[hexId] : null;
+  document.querySelectorAll('#hexRefGrid .hex-ref-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.hid === hexId);
+  });
+  const box = document.getElementById('hexRefDetail');
+  if (!box) return;
+  box.innerHTML = `
+    <div class="hex-ref-row"><span class="hex-ref-tag sky">天時</span><span><strong>${h.name}</strong>：${h.desc}</span></div>
+    ${!isGong ? `<div class="hex-ref-row"><span class="hex-ref-tag cry">戰吼</span><span>${h.warcryDesc.replace(/^戰吼：/, '')}</span></div>` : ''}
+    ${s ? `<div class="hex-ref-row"><span class="hex-ref-tag seal" style="border-color:${s.color}; color:${s.color};">卦印</span><span><strong>${s.name}</strong>：${s.short}（停格拾取）</span></div>` : ''}`;
 }
 
 function buildEquipSlotsGridHtml(uid, interactive = true) {
