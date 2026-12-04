@@ -1203,6 +1203,56 @@ function promotePvpCommander(slotIdx) {
   renderPvpSetupModal();
 }
 
+function setPvpCommanderById(heroId) {
+  if (pvpModalContext === 'campaign' && !saveData.roster[heroId]) {
+    AudioManager.play('bell');
+    return;
+  }
+  const lim = getCurrentPvpPickLimit();
+  const idx = pvpState.p1Picks.indexOf(heroId);
+  if (idx === 0) return;
+  if (idx > 0) {
+    pvpState.p1Picks.splice(idx, 1);
+    pvpState.p1Picks.unshift(heroId);
+  } else if (pvpState.p1Picks.length < lim) {
+    pvpState.p1Picks.unshift(heroId);
+  } else {
+    pvpState.p1Picks[0] = heroId;
+  }
+  syncCurrentPvpPreset();
+  AudioManager.play('taiji');
+  renderPvpSetupModal();
+}
+
+function openAllCommanderAurasDialog() {
+  const curCmd = pvpState.p1Picks[0];
+  const rows = ALL_PLAYER_IDS.map(hid => {
+    const tpl = DATA_UNITS[hid];
+    const aura = DATA_COMMANDER_AURAS[hid];
+    if (!tpl || !aura) return '';
+    const isCur = (hid === curCmd);
+    const locked = (pvpModalContext === 'campaign' && !saveData.roster[hid]);
+    return `
+      <div class="pvp-aura-row${isCur ? ' active' : ''}${locked ? ' locked' : ''}">
+        ${buildAvatarHtml(hid, 'sm', false)}
+        <div class="pvp-aura-info">
+          <div class="pvp-aura-title"><strong>${tpl.name}</strong>・<span>${aura.name}</span></div>
+          <div class="pvp-aura-desc">${aura.desc}</div>
+        </div>
+        <button type="button" class="pvp-aura-pick-btn${isCur ? ' cur' : ''}" ${(isCur || locked) ? 'disabled' : ''} onclick="setPvpCommanderById('${hid}'); closeInkDialog();">
+          ${isCur ? '目前主帥' : (locked ? '未解鎖' : '設為主帥')}
+        </button>
+      </div>`;
+  }).join('');
+  showInkDialog({
+    seal: '帥',
+    sealTone: 'warn',
+    title: '👑 十五名將・主帥光環總覽',
+    bodyHtml: `<div style="font-size:0.72rem; color:#9a9284; margin-bottom:6px;">排在 #1 順位的武將即為主帥，點右側按鈕可直接設為本隊主帥：</div><div class="pvp-aura-list">${rows}</div>`,
+    actions: [{ label: '關閉', cls: 'primary' }]
+  });
+}
+
 function clearPvpPicks() {
   if (!pvpState.p1Picks.length) return;
   pvpState.p1Picks = [];
@@ -1469,9 +1519,15 @@ function renderPvpSetupModal() {
     const cmdTpl = cmdId ? DATA_UNITS[cmdId] : null;
     const aura = cmdId ? DATA_COMMANDER_AURAS[cmdId] : null;
     const activeCombos = getActiveCombosForPicks(arr);
-    const cmdLine = cmdTpl && aura
-      ? `<div class="pvp-syn-cmd">👑 <strong>${cmdTpl.name}・${aura.name}</strong>：${aura.desc}</div>`
-      : `<div class="pvp-syn-cmd muted">請點選下方名將入陣（首位即為 #1 主帥）</div>`;
+    const cmdLine = `
+      <div class="pvp-syn-head">
+        <div class="pvp-syn-cmd${cmdTpl && aura ? '' : ' muted'}">${
+          cmdTpl && aura
+            ? `👑 <strong>${cmdTpl.name}・${aura.name}</strong>：${aura.desc}`
+            : '請點選下方名將入陣（首位即為 #1 主帥）'
+        }</div>
+        <button type="button" class="pvp-aura-all-btn" onclick="openAllCommanderAurasDialog()">👑 光環總覽</button>
+      </div>`;
     const comboLine = activeCombos.length > 0
       ? `<div class="pvp-syn-combos">${activeCombos.map(c => `<span class="pvp-combo-pill">☯ ${c.comboName}</span>`).join('')}</div>`
       : '';

@@ -4014,3 +4014,88 @@ html, body {
   min-height: 0;
 }
 .pvp-status-msg:empty { display: none; }
+
+
+/* v2.5.7 演武主帥光環總覽按鈕與列表 */
+.pvp-syn-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pvp-syn-head .pvp-syn-cmd {
+  flex: 1;
+  min-width: 0;
+}
+.pvp-aura-all-btn {
+  flex-shrink: 0;
+  border: 1px solid #b58d46;
+  background: linear-gradient(180deg, #332512, #1c150a);
+  color: #ffe7b3;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 0.6rem;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pvp-aura-all-btn:active { transform: scale(0.94); }
+.pvp-aura-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 54dvh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.pvp-aura-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 7px;
+  border-radius: 7px;
+  background: #141416;
+  border: 1px solid #383229;
+}
+.pvp-aura-row.active {
+  background: linear-gradient(180deg, #2b2112, #18130b);
+  border-color: #ecd29b;
+}
+.pvp-aura-row.locked { opacity: 0.45; }
+.pvp-aura-info {
+  flex: 1;
+  min-width: 0;
+}
+.pvp-aura-title {
+  font-family: var(--font-serif);
+  font-size: 0.76rem;
+  color: #fff3d6;
+}
+.pvp-aura-title span {
+  color: #ecd29b;
+  font-weight: 800;
+}
+.pvp-aura-desc {
+  font-size: 0.67rem;
+  color: #cfc7b8;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+.pvp-aura-pick-btn {
+  flex-shrink: 0;
+  border: 1px solid #8c6d3b;
+  background: linear-gradient(180deg, #473317, #291d0c);
+  color: #ffe7b3;
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-size: 0.64rem;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pvp-aura-pick-btn.cur {
+  background: #122923;
+  border-color: #6ea8a1;
+  color: #9dd4cc;
+}
+.pvp-aura-pick-btn:disabled { cursor: default; opacity: 0.72; }

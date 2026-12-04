@@ -893,12 +893,23 @@ function openPvpHeroPreview(heroId) {
   if (!tpl) return;
   const st = getPvpHeroStatSummary(heroId);
   const wEq = DATA_EQUIPS[st.prog.equip.weapon];
+  const aura = (typeof DATA_COMMANDER_AURAS !== 'undefined') ? DATA_COMMANDER_AURAS[heroId] : null;
+  const passiveTxt = (typeof DATA_HERO_PASSIVES !== 'undefined') ? DATA_HERO_PASSIVES[heroId] : '';
   const jList = st.jades.map(jid => DATA_JADE_SLIPS[jid]).filter(Boolean);
   const jHtml = jList.map(j => {
     const c = getJadePvpCopy(j);
     return `<div style="background:#1c1711; border:1px solid #8c6d3b; border-radius:5px; padding:5px 8px; font-size:0.72rem; margin-bottom:4px;"><strong style="color:#ecd29b;">【${TRIGRAM_LABELS[j.trigram]}・${j.name}】</strong>${c.baseDesc} <span style="color:#79c997;">${c.awakenDesc}</span></div>`;
   }).join('');
   const isPicked = pvpState.p1Picks.includes(heroId);
+  const isCmd = pvpState.p1Picks[0] === heroId;
+  const skillsHtml = buildSkillIconGridHtml(heroId);
+  const skillCnt = (skillsHtml.match(/skill-orb-node/g) || []).length;
+  const actions = [{ label: '關閉', cls: '' }];
+  if (!isCmd && (pvpModalContext !== 'campaign' || saveData.roster[heroId])) {
+    actions.push({ label: '👑 設為主帥', cls: 'gold', onClick: () => setPvpCommanderById(heroId) });
+  }
+  actions.push({ label: isPicked ? '移出出戰名單' : '加入出戰名單', cls: isPicked ? 'danger' : 'primary', onClick: () => togglePvpHeroPick(heroId) });
+
   showInkDialog({
     seal: tpl.char,
     sealTone: 'info',
@@ -912,13 +923,12 @@ function openPvpHeroPreview(heroId) {
           <div style="font-size:0.72rem; color:#8ec9c2; margin-top:2px;">移 ${st.move}格｜程 ${st.range}格｜暴 +${st.critPct}%｜開局氣 ${st.startQi}</div>
         </div>
       </div>
+      ${aura ? `<div style="background:linear-gradient(180deg,#2a2010,#17120a); border:1px solid #d4af6a; border-radius:6px; padding:6px 8px; font-size:0.74rem; color:#fff0cc; margin-bottom:5px; line-height:1.45;">👑 <strong style="color:#ffd98a;">#1 主帥光環【${aura.name}】</strong>：${aura.desc}</div>` : ''}
+      ${passiveTxt ? `<div style="background:#101e1d; border:1px solid #3f756e; border-radius:6px; padding:5px 8px; font-size:0.71rem; color:#cdeae6; margin-bottom:5px; line-height:1.45;">✦ <strong style="color:#8ec9c2;">專屬特性</strong>：${passiveTxt}</div>` : ''}
       ${wEq ? `<div style="font-size:0.72rem; color:#d6cebf; margin-bottom:6px;"><strong>專武【${wEq.name}】：</strong>${wEq.shortDesc}</div>` : ''}
       ${jHtml}
-      <div class="ink-icon-grid cols-4" style="margin-top:6px;">${buildSkillIconGridHtml(heroId)}</div>`,
-    actions: [
-      { label: '關閉', cls: '' },
-      { label: isPicked ? '移出出戰名單' : '加入出戰名單', cls: isPicked ? 'danger' : 'primary', onClick: () => togglePvpHeroPick(heroId) }
-    ]
+      <div class="skill-orb-bar${skillCnt >= 5 ? ' count-5' : ''}" style="margin-top:6px;">${skillsHtml}</div>`,
+    actions
   });
 }
 
