@@ -6462,7 +6462,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
 
   AudioManager.play('slash'); target.animState = 'hurt'; target.animFrame = 0;
   // v3.0 挨打不再免費回氣，需靠克己防禦或主動進攻累積浩然戰意
-  else if (target.team === 'enemy' && finalDmg > 0) gainEnemyShaQi(target, target.enemyType === 'boss' ? 6 : 5);
+  if (!isPvpBattle() && target.team === 'enemy' && finalDmg > 0) gainEnemyShaQi(target, target.enemyType === 'boss' ? 6 : 5);
   // 《逝者如斯》20% 吸血（本命坎覺醒：溢出轉護盾上限 35% HP）
   if (attacker && isHumanControlledTeam(attacker.team) && attacker.hp > 0 && finalDmg > 0 && hasJade(attacker, 'jade_shizhe')) {
     const drain = Math.max(4, Math.round(finalDmg * 0.20 * (attacker.grievousTurns > 0 ? 0.5 : 1)));
