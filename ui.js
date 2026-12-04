@@ -1779,8 +1779,9 @@ function renderCampScene(scrollSelectedIntoView = false) {
   });
   if (scrollSelectedIntoView) {
     const selTile = carousel.querySelector('.roster-tile.selected');
-    if (selTile && selTile.scrollIntoView) {
-      selTile.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    if (selTile) {
+      const targetLeft = Math.max(0, selTile.offsetLeft - (carousel.clientWidth - selTile.offsetWidth) / 2);
+      carousel.scrollTo({ left: targetLeft, behavior: 'smooth' });
     }
   }
 

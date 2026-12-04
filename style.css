@@ -3564,3 +3564,64 @@
   pointer-events: none;
   padding-top: 2px;
 }
+
+
+/* ==================== v2.5.5 修正窄螢幕頂部列撐爆與頁面左移偏移 ==================== */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+.mobile-shell {
+  width: 100%;
+  min-width: 0;
+  max-width: min(480px, 100vw);
+  overflow-x: clip;
+}
+.top-header {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 7px 8px;
+  gap: 4px;
+}
+.brand-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(0.8rem, 3.6vw, 0.98rem);
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 1;
+}
+.title-seal-badge {
+  flex-shrink: 0;
+  font-size: 0.56rem;
+  padding: 1px 4px;
+  margin-left: 3px;
+  letter-spacing: 0.5px;
+}
+.res-pills {
+  gap: 3px;
+  flex-shrink: 0;
+}
+.top-header .pill {
+  padding: 2px 5px;
+  font-size: 0.65rem;
+}
+.top-header .icon-btn {
+  padding: 4px 6px;
+  min-height: 28px;
+  font-size: 0.72rem;
+}
+.stat-visual-panel {
+  grid-template-columns: minmax(124px, 43%) 1fr;
+  gap: 6px;
+  padding: 8px 7px;
+}
+.stat-radar-svg {
+  width: 100%;
+  max-width: 144px;
+  height: auto;
+}
