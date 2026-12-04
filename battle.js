@@ -1482,7 +1482,14 @@ function renderPvpSetupModal() {
   if (t15Btn) t15Btn.disabled = (arr.length !== 5);
   if (campBtn) campBtn.disabled = (arr.length !== lim);
 
-  // 1. 渲染 5 席位橫排出戰陣容
+  const getYyMeta = (tpl) => {
+    const yy = tpl ? (tpl.yinYang || '') : '';
+    if (yy.includes('陽') && yy.includes('陰')) return { cls: 'yy-dual', label: '陰陽', short: '雙' };
+    if (yy.includes('陽')) return { cls: 'yy-yang', label: '陽', short: '陽' };
+    return { cls: 'yy-yin', label: '陰', short: '陰' };
+  };
+
+  // 1. 渲染 5 席位橫排出戰陣容（附醒目陰陽角標）
   const formEl = document.getElementById('pvpFormationSlots');
   if (formEl) {
     let fHtml = '';
@@ -1490,11 +1497,13 @@ function renderPvpSetupModal() {
       const hid = arr[i];
       const tpl = hid ? DATA_UNITS[hid] : null;
       if (tpl) {
+        const ym = getYyMeta(tpl);
         fHtml += `
           <div class="pvp-slot-item${i === 0 ? ' is-cmd' : ''}">
-            <button type="button" class="pvp-slot-circle filled" onclick="togglePvpHeroPick('${hid}')" title="點擊卸下 ${tpl.name}">
+            <button type="button" class="pvp-slot-circle filled" onclick="togglePvpHeroPick('${hid}')" title="點擊卸下 ${tpl.name}（${tpl.yinYang}）">
               ${i === 0 ? '<span class="pvp-slot-crown">帥</span>' : `<span class="pvp-slot-idx">${i + 1}</span>`}
               ${buildAvatarHtml(hid, 'sm', false)}
+              <span class="pvp-slot-yy ${ym.cls}">${ym.short}</span>
             </button>
             <div class="pvp-slot-foot">
               <span class="pvp-slot-name">${tpl.name}</span>
@@ -1512,13 +1521,24 @@ function renderPvpSetupModal() {
     formEl.innerHTML = fHtml;
   }
 
-  // 2. 渲染動態主帥光環 ＋ 本陣合體奧義膠囊
+  // 2. 渲染動態主帥光環 ＋ 陰陽平衡統計 ＋ 本陣合體奧義膠囊
   const cmdBox = document.getElementById('pvpCommanderPreview');
   if (cmdBox) {
     const cmdId = arr[0];
     const cmdTpl = cmdId ? DATA_UNITS[cmdId] : null;
     const aura = cmdId ? DATA_COMMANDER_AURAS[cmdId] : null;
     const activeCombos = getActiveCombosForPicks(arr);
+    let yangCnt = 0, yinCnt = 0, dualCnt = 0;
+    arr.forEach(hid => {
+      const yy = DATA_UNITS[hid]?.yinYang || '';
+      if (yy.includes('陽') && yy.includes('陰')) dualCnt++;
+      else if (yy.includes('陽')) yangCnt++;
+      else if (yy.includes('陰')) yinCnt++;
+    });
+    const canTaiji = (dualCnt > 0 && arr.length >= 2) || (yangCnt > 0 && yinCnt > 0);
+    const yyBalancePill = arr.length > 0
+      ? `<span class="pvp-yy-summary ${arr.length >= 2 ? (canTaiji ? 'ok' : 'warn') : ''}">☯ <b class="t-yang">陽${yangCnt}</b>・<b class="t-yin">陰${yinCnt}</b>${dualCnt ? `・<b class="t-dual">雙${dualCnt}</b>` : ''}${arr.length >= 2 && !canTaiji ? ' ⚠缺互補' : ''}</span>`
+      : '';
     const cmdLine = `
       <div class="pvp-syn-head">
         <div class="pvp-syn-cmd${cmdTpl && aura ? '' : ' muted'}">${
@@ -1528,30 +1548,30 @@ function renderPvpSetupModal() {
         }</div>
         <button type="button" class="pvp-aura-all-btn" onclick="openAllCommanderAurasDialog()">👑 光環總覽</button>
       </div>`;
-    const comboLine = activeCombos.length > 0
-      ? `<div class="pvp-syn-combos">${activeCombos.map(c => `<span class="pvp-combo-pill">☯ ${c.comboName}</span>`).join('')}</div>`
-      : '';
+    const tagsHtml = yyBalancePill + activeCombos.map(c => `<span class="pvp-combo-pill">☯ ${c.comboName}</span>`).join('');
+    const comboLine = tagsHtml ? `<div class="pvp-syn-combos">${tagsHtml}</div>` : '';
     cmdBox.innerHTML = cmdLine + comboLine;
   }
 
-  // 3. 渲染 15 名將 5×3 一屏無捲軸點將盤
+  // 3. 渲染 15 名將 5×3 一屏無捲軸點將盤（強化陰陽冷暖高對比辨識）
   const gridEl = document.getElementById('pvpPickGrid');
   if (!gridEl) return;
   gridEl.innerHTML = '';
   ALL_PLAYER_IDS.forEach(hid => {
     const tpl = DATA_UNITS[hid];
     const st = getPvpHeroStatSummary(hid);
+    const ym = getYyMeta(tpl);
     const lockedCamp = (pvpModalContext === 'campaign' && !saveData.roster[hid]);
     const pickIdx = arr.indexOf(hid);
     const isPicked = pickIdx >= 0;
     const isRanged = st.range >= 2;
     const card = document.createElement('div');
-    card.className = 'pvp-pick-card' + (isPicked ? (pickIdx === 0 ? ' picked-cmd' : ' picked-p1') : '');
+    card.className = `pvp-pick-card ${ym.cls}` + (isPicked ? (pickIdx === 0 ? ' picked-cmd' : ' picked-p1') : '');
     if (lockedCamp) card.style.opacity = '0.35';
     card.onclick = () => togglePvpHeroPick(hid);
     card.innerHTML = `
       ${isPicked ? `<span class="pvp-pick-num">${pickIdx === 0 ? '帥' : `#${pickIdx + 1}`}</span>` : `<span class="pvp-pick-rng ${isRanged ? 'ranged' : 'melee'}">${isRanged ? '遠' : '近'}</span>`}
-      <span class="pvp-pick-yy">${TRIGRAM_LABELS[tpl.trigram]}</span>
+      <span class="pvp-yy-badge ${ym.cls}">${ym.label}</span>
       ${buildAvatarHtml(hid, 'sm', false)}
       <button type="button" class="pvp-info-btn" title="查看滿配履歷" onclick="event.stopPropagation(); openPvpHeroPreview('${hid}')">i</button>
       <div class="pvp-pick-name">${tpl.name}</div>`;

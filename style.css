@@ -4099,3 +4099,100 @@ html, body {
   color: #9dd4cc;
 }
 .pvp-aura-pick-btn:disabled { cursor: default; opacity: 0.72; }
+
+
+/* v2.5.8 演武點將台・高對比陰陽冷暖視覺系統 */
+.pvp-slot-yy {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  z-index: 3;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  border-radius: 999px;
+  font-family: var(--font-serif);
+  font-size: 0.56rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+.pvp-yy-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 2;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-family: var(--font-serif);
+  font-size: 0.54rem;
+  font-weight: 900;
+  line-height: 1.35;
+  letter-spacing: 0.2px;
+}
+.pvp-yy-badge.yy-yang,
+.pvp-slot-yy.yy-yang {
+  background: linear-gradient(180deg, #5e2414, #331109);
+  border: 1px solid #f59e0b;
+  color: #fde68a;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.pvp-yy-badge.yy-yin,
+.pvp-slot-yy.yy-yin {
+  background: linear-gradient(180deg, #10324d, #091c2e);
+  border: 1px solid #5bc0f8;
+  color: #c9f0ff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.pvp-yy-badge.yy-dual,
+.pvp-slot-yy.yy-dual {
+  background: linear-gradient(135deg, #6b2814 0%, #3d245c 52%, #103b59 100%);
+  border: 1px solid #f5d27a;
+  color: #fff8dc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+/* 卡片底部微光色帶，掃一眼就能區分冷暖陰陽 */
+.pvp-stage-modal .pvp-pick-card.yy-yang {
+  box-shadow: inset 0 -2px 0 rgba(245, 158, 11, 0.55);
+}
+.pvp-stage-modal .pvp-pick-card.yy-yin {
+  box-shadow: inset 0 -2px 0 rgba(91, 192, 248, 0.55);
+}
+.pvp-stage-modal .pvp-pick-card.yy-dual {
+  box-shadow: inset 0 -2px 0 rgba(245, 210, 122, 0.85);
+}
+.pvp-stage-modal .pvp-pick-card.picked-p1 {
+  box-shadow: 0 0 8px rgba(110, 168, 161, 0.32), inset 0 -2px 0 rgba(110, 168, 161, 0.8);
+}
+.pvp-stage-modal .pvp-pick-card.picked-cmd {
+  box-shadow: 0 0 10px rgba(236, 210, 155, 0.38), inset 0 -2px 0 rgba(236, 210, 155, 0.9);
+}
+
+/* 陣容陰陽平衡即時統計膠囊 */
+.pvp-yy-summary {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.61rem;
+  font-weight: 800;
+  background: #17171a;
+  border: 1px solid #594b34;
+  color: #e6dfd1;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.pvp-yy-summary.ok {
+  border-color: #5ea8a0;
+  background: rgba(18, 44, 41, 0.8);
+}
+.pvp-yy-summary.warn {
+  border-color: #d9524a;
+  background: rgba(74, 19, 17, 0.88);
+  color: #ffd6d2;
+}
+.pvp-yy-summary .t-yang { color: #fcd34d; font-weight: 900; }
+.pvp-yy-summary .t-yin  { color: #7dd3fc; font-weight: 900; }
+.pvp-yy-summary .t-dual { color: #f5d27a; font-weight: 900; }
