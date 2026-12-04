@@ -1126,15 +1126,18 @@ function applyHealAmount(u, rawAmt) {
   return real;
 }
 
-// 全部 7 組跨角色羈絆合體奧義
+// 全部 10 組跨角色羈絆合體奧義（全 15 名將皆有專屬合體技）
 const BOND_PAIRS = [
-  { id: 'kong_hui',     name: '孔子 × 顏回',        comboName: '吾與點也', unlockLv: 2, desc: '相鄰滿氣：全軍滿血淨化、其餘友軍滿氣＋全場聖光審判真傷' },
-  { id: 'kong_lu',      name: '孔子 × 子路',        comboName: '死生有命', unlockLv: 2, desc: '相鄰滿氣：雙人合攻 2.2× 穿防 50% 必暴斬首＋暈眩＋孔子瞬移！' },
-  { id: 'gong_wo',      name: '子貢 × 宰我',        comboName: '端木賜問', unlockLv: 2, desc: '夾擊或相鄰滿氣：強制扣目標50%現血、清空煞氣歸零＋懷疑人生3回合' },
-  { id: 'ziyou_zixia',  name: '子游 × 子夏',        comboName: '文學雙璧', unlockLv: 2, desc: '距離≤3滿氣：天籟聚攏全敵＋萬箭齊發毀滅清場' },
-  { id: 'trio',         name: '孔門三傑(孔/路/回)',  comboName: '君子固窮', unlockLv: 2, desc: '全軍均血<25%：全軍血量百分比反轉＋無敵3回合＋雙倍攻' },
-  { id: 'kong_nanzi',   name: '孔子 × 南子',        comboName: '天厭之！', unlockLv: 2, desc: '相鄰滿氣：全場敵軍混亂自相殘殺＋九天神雷雙倍暴擊' },
-  { id: 'lu_taishan',   name: '子路 × 泰山婦人',     comboName: '以直報怨', unlockLv: 2, desc: '相鄰滿氣：白額猛虎衝陣造成範圍真傷並附大範圍暈眩' }
+  { id: 'kong_hui',         name: '孔子 × 顏回',         comboName: '吾與點也', unlockLv: 2, desc: '相鄰滿氣：全軍滿血淨化、其餘友軍滿氣＋全場聖光審判真傷' },
+  { id: 'kong_lu',          name: '孔子 × 子路',         comboName: '死生有命', unlockLv: 2, desc: '相鄰滿氣：雙人合攻 2.2× 穿防 50% 必暴斬首＋暈眩＋孔子瞬移！' },
+  { id: 'gong_wo',          name: '子貢 × 宰我',         comboName: '端木賜問', unlockLv: 2, desc: '夾擊或相鄰滿氣：強制扣目標50%現血、清空煞氣歸零＋懷疑人生3回合' },
+  { id: 'ziyou_zixia',      name: '子游 × 子夏',         comboName: '文學雙璧', unlockLv: 2, desc: '距離≤3滿氣：天籟聚攏全敵＋萬箭齊發毀滅清場' },
+  { id: 'trio',             name: '孔門三傑(孔/路/回)',   comboName: '君子固窮', unlockLv: 2, desc: '全軍均血<25%：全軍血量百分比反轉＋無敵3回合＋雙倍攻' },
+  { id: 'kong_nanzi',       name: '孔子 × 南子',         comboName: '天厭之！', unlockLv: 2, desc: '相鄰滿氣：全場敵軍混亂自相殘殺＋九天神雷雙倍暴擊' },
+  { id: 'lu_taishan',       name: '子路 × 泰山婦人',      comboName: '以直報怨', unlockLv: 2, desc: '相鄰滿氣：白額猛虎衝陣造成範圍真傷並附大範圍暈眩' },
+  { id: 'min_boniu',        name: '閔子騫 × 冉伯牛',      comboName: '冰心同命', unlockLv: 2, desc: '相鄰滿氣：將全軍所有負面狀態轉嫁給3格內敵軍並附極寒緩速、破防與真傷，同時全隊獲厚護盾＋減傷' },
+  { id: 'zhonggong_ranyou', name: '仲弓 × 冉有',         comboName: '南面治賦', unlockLv: 2, desc: '距離≤2滿氣：仲弓震地範圍嘲諷＋破防，冉有側翼瞬召2座滿血箭塔並立即齊射壓制全敵' },
+  { id: 'agu_yanzhengzai',  name: '阿谷處女 × 顏徵在',    comboName: '清流聖庇', unlockLv: 2, desc: '距離≤2滿氣：全軍大幅回血淨化，並賦予全隊1回合80%高閃避反擊與反傷護盾' }
 ];
 
 // 12 關春秋列國輿圖（7 主線 + 5 隱藏支線，完整覆蓋 12 位新武將首通收徒）

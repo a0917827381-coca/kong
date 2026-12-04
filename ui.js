@@ -172,7 +172,7 @@ function createDefaultSave() {
     selectedStageId: 'lu_kuang',
     deployedIds: ['p_kong', 'p_lu', 'p_hui'],
     roster,
-    bonds: { kong_hui: 1, kong_lu: 1, gong_wo: 1, ziyou_zixia: 1, trio: 1, kong_nanzi: 1, lu_taishan: 1 }
+    bonds: { kong_hui: 1, kong_lu: 1, gong_wo: 1, ziyou_zixia: 1, trio: 1, kong_nanzi: 1, lu_taishan: 1, min_boniu: 1, zhonggong_ranyou: 1, agu_yanzhengzai: 1 }
   };
 }
 
@@ -1068,7 +1068,7 @@ function showSkillDetailDialog(uid, slotType) {
       sealTone: 'info',
       title: `${tpl.name}・《論語》合體奧義`,
       bodyHtml: `<div style="font-size:0.72rem; color:#9a9284; margin-bottom:8px;">演武與名將道館中所有合體奧義<strong>皆已自動解鎖</strong>，滿足站位與氣條條件即可發動：</div>${listHtml}`,
-      actions: [{ label: '查看全部 7 組', cls: '', onClick: () => openAllCombosDialog() }, { label: '知道了', cls: 'primary' }]
+      actions: [{ label: '查看全部 10 組', cls: '', onClick: () => openAllCombosDialog() }, { label: '知道了', cls: 'primary' }]
     });
     return;
   }
@@ -1548,10 +1548,16 @@ const HERO_COMBO_MAP = {
   p_lu: ['kong_lu', 'trio', 'lu_taishan'],
   p_gong: ['gong_wo'],
   p_wo: ['gong_wo'],
+  p_min: ['min_boniu'],
+  p_boniu: ['min_boniu'],
+  p_zhonggong: ['zhonggong_ranyou'],
+  p_ranyou: ['zhonggong_ranyou'],
   p_ziyou: ['ziyou_zixia'],
   p_zixia: ['ziyou_zixia'],
   p_nanzi: ['kong_nanzi'],
-  p_taishan: ['lu_taishan']
+  p_taishan: ['lu_taishan'],
+  p_agu: ['agu_yanzhengzai'],
+  p_yanzhengzai: ['agu_yanzhengzai']
 };
 let campHeroViewLayer = 1;
 let campHeroSwipeDir = '';
@@ -1574,7 +1580,7 @@ function openAllCombosDialog() {
   showInkDialog({
     seal: '合',
     sealTone: 'info',
-    title: '《論語》七大合體奧義錄',
+    title: '《論語》十大合體奧義錄',
     bodyHtml: `<div style="font-size:0.72rem; color:#9a9284; margin-bottom:8px;">演武與名將道館中<strong>全部合體奧義皆預設解鎖</strong>，只要對應搭檔站位與氣條達標，行動指令將自動浮現合體技：</div>${html}`,
     actions: [{ label: '明白了', cls: 'primary' }]
   });
