@@ -333,7 +333,7 @@ const DATA_UNITS = {
   p_wo:        { id: 'p_wo',        char: '我', name: '宰我',   role: '嘴砲控場・睡眠內訌', team: 'player', color: '#0891b2', yinYang: '陽',   trigram: 'xun',  maxHp: 108, baseAtk: 31, baseDef: 10, baseMove: 3, basicId: 'wo_basic',     skillId: 'wo_skill',     ultId: 'wo_ult',     spriteSheetKey: 'assets/sprites/wo.png' },
   p_min:       { id: 'p_min',       char: '騫', name: '閔子騫', role: '守護坦輔・分傷極寒', team: 'player', color: '#0284c7', yinYang: '陰',   trigram: 'gen',  maxHp: 155, baseAtk: 29, baseDef: 20, baseMove: 3, basicId: 'min_basic',    skillId: 'min_skill',    ultId: 'min_ult',    spriteSheetKey: 'assets/sprites/min.png' },
   p_boniu:     { id: 'p_boniu',     char: '牛', name: '冉伯牛', role: '狀態轉移・詛咒反彈', team: 'player', color: '#65a30d', yinYang: '陰',   trigram: 'kan',  maxHp: 130, baseAtk: 30, baseDef: 14, baseMove: 3, basicId: 'boniu_basic',  skillId: 'boniu_skill',  ultId: 'boniu_ult',  spriteSheetKey: 'assets/sprites/boniu.png' },
-  p_zhonggong: { id: 'p_zhonggong', char: '弓', name: '仲弓',   role: '陣地重裝・嘲諷反傷', team: 'player', color: '#475569', yinYang: '陽',   trigram: 'gen',  maxHp: 165, baseAtk: 35, baseDef: 22, baseMove: 2, basicId: 'zhong_basic',  skillId: 'zhong_skill',  ultId: 'zhong_ult',  spriteSheetKey: 'assets/sprites/zhonggong.png' },
+  p_zhonggong: { id: 'p_zhonggong', char: '弓', name: '仲弓',   role: '陣地重裝・嘲諷反傷', team: 'player', color: '#475569', yinYang: '陽',   trigram: 'gen',  maxHp: 219, baseAtk: 35, baseDef: 31, baseMove: 2, basicId: 'zhong_basic',  skillId: 'zhong_skill',  ultId: 'zhong_ult',  spriteSheetKey: 'assets/sprites/zhonggong.png' },
   p_ranyou:    { id: 'p_ranyou',    char: '有', name: '冉有',   role: '戰場工兵・打帶跑箭塔', team: 'player', color: '#b45309', yinYang: '陽',   trigram: 'zhen', maxHp: 125, baseAtk: 36, baseDef: 13, baseMove: 4, basicId: 'ranyou_basic', skillId: 'ranyou_skill', ultId: 'ranyou_ult', spriteSheetKey: 'assets/sprites/ranyou.png' },
   p_ziyou:     { id: 'p_ziyou',     char: '游', name: '子游',   role: '音律法師・群體增益', team: 'player', color: '#0d9488', yinYang: '陰',   trigram: 'dui',  maxHp: 110, baseAtk: 32, baseDef: 11, baseMove: 3, basicId: 'ziyou_basic',  skillId: 'ziyou_skill',  ultId: 'ziyou_ult',  spriteSheetKey: 'assets/sprites/ziyou.png' },
   p_zixia:     { id: 'p_zixia',     char: '夏', name: '子夏',   role: '精準射手・4格破甲',  team: 'player', color: '#4f46e5', yinYang: '陽',   trigram: 'li',   maxHp: 102, baseAtk: 39, baseDef: 9,  baseMove: 3, basicId: 'zixia_basic',  skillId: 'zixia_skill',  ultId: 'zixia_ult',  spriteSheetKey: 'assets/sprites/zixia.png' },
@@ -884,7 +884,7 @@ function getPvpHeroStatSummary(heroId) {
   const baseRange = tpl.range || (tpl.basicId ? DATA_SKILLS[tpl.basicId].range : 1);
   const range = baseRange + (prog.equip.weapon === 'ex_zixia' ? 1 : 0) + minxingBonus;
   const critPct = Math.round(((inner.num || 0) * 0.08 + eqB.crit) * 100);
-  const startQi = Math.min(85, 35 + (inner.yue || 0) * 12 + eqB.qi);
+  const startQi = Math.round(Math.min(85, 35 + (inner.yue || 0) * 12 + eqB.qi) * 0.85);
   return { hp, atk, def, move, range, critPct, startQi, prog, jades };
 }
 

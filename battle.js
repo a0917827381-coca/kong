@@ -1288,7 +1288,7 @@ function openPvpRulesDialog() {
     title: '⚔ 杏壇演武・5v5 公平對戰規則',
     bodyHtml: `
       <div style="display:flex; flex-direction:column; gap:7px; font-size:0.78rem; line-height:1.55;">
-        <div>• <strong>全角滿配公平基準</strong>：15 位名將一律 Lv.15、內建專屬神兵＋雙本命覺醒天賦、開局 71～85 浩然氣，無任何戰力落差。</div>
+        <div>• <strong>全角滿配公平基準</strong>：15 位名將一律 Lv.15、內建專屬神兵＋雙本命覺醒天賦、開局 60～72 浩然氣，無任何戰力落差。</div>
         <div>• <strong>交替單隻行動</strong>：開局卜陰陽定先手（純粹互補制），雙方每次輪流操作 1 位武將，直到全場行動點耗盡結算大回合。</div>
         <div>• <strong>#1 順位為主帥</strong>：陣容第一位（👑帥）提供全隊常駐主帥光環，點選陣容席下方「設帥」即可一鍵更換主帥。</div>
         <div>• <strong>雙重勝利條件</strong>：全滅對手，或大回合結束佔領中央<strong>【杏壇十字 5 格】</strong>先滿 <strong>3 分</strong>即勝！</div>
@@ -3834,7 +3834,7 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
   const scaledDef = isEnemy ? Math.round(tpl.baseDef * (1 + (sc - 1) * 0.58) * lateDefBoost) : Math.round((tpl.baseDef + lvB * 2 + (inner.shu || 0) * 3) * dutyMult);
   let initQi = 0;
   if (tpl.team === 'player') {
-    initQi = isDutyBlessed ? 100 : (isPvpBattle() ? Math.min(85, 35 + (inner.yue || 0) * 12 + eqB.qi) : Math.min(100, 50 + (inner.yue || 0) * 15 + eqB.qi));
+    initQi = isDutyBlessed ? 100 : (isPvpBattle() ? Math.round(Math.min(85, 35 + (inner.yue || 0) * 12 + eqB.qi) * 0.85) : Math.round(Math.min(100, 50 + (inner.yue || 0) * 15 + eqB.qi) * 0.85));
   } else {
     if (tpl.enemyType === 'boss') initQi = 40;
     else if (tpl.enemyType === 'elite') initQi = 30;

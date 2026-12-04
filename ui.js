@@ -1403,7 +1403,7 @@ function openCharDetail(uid) {
 
   const inner = prog.inner || {};
   const eqB = getEquipStatBonus(prog.equip);
-  const startQi = Math.min(100, 50 + (inner.yue || 0) * 15 + eqB.qi);
+  const startQi = Math.round(Math.min(100, 50 + (inner.yue || 0) * 15 + eqB.qi) * 0.85);
   const trigramName = DATA_HEXAGRAMS.find(h => h.id === tpl.trigram)?.name || '乾卦';
   const effYY = (prog.equip.book === 'lianshan' || prog.equip.weapon === 'tai_chu_sword') ? '陽/陰（神兵雙全）' : tpl.yinYang;
 
