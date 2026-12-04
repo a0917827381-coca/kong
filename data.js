@@ -1,4 +1,5 @@
-// 《論語戰棋・墨韻》v2.5 — 核心資料庫（武將 / 技能 / 專武 / 八純卦與戰場卦印 / 15關殘局）
+// 《論語戰棋・墨韻》v3.0 — 浩然戰意・孤軍翻盤・單一本命天賦・專武二階開鋒重構版
+const MAX_MORALE = 5;
 // ============================================================================
 // 一、 資料定義（裝備資料庫、技能射程標籤、關卡首通掉落）
 // ============================================================================
@@ -223,104 +224,104 @@ const DATA_EQUIPS = {
 };
 
 const DATA_HEXAGRAMS = [
-  { id: 'qian', name: '乾卦', opposite: 'kun',  desc: '天行健：攻擊+25%、暴擊+30%',       warcryDesc: '戰吼：全軍立即 +25 氣並攻防+20%(1回合)', atkMult: 1.25, defMult: 1.0, moveMod: 0,  critRate: 0.30, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
-  { id: 'kun',  name: '坤卦', opposite: 'qian', desc: '厚德載物：防禦+50%、移動-1',       warcryDesc: '戰吼：全軍獲得 +40 護盾並淨化負面狀態',    atkMult: 1.0,  defMult: 1.5, moveMod: -1, critRate: 0.05, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
+  { id: 'qian', name: '乾卦', opposite: 'kun',  desc: '天行健：攻擊+25%、暴擊+30%',       warcryDesc: '戰吼：全軍戰意 +1 階並攻防+20%(1回合)', atkMult: 1.25, defMult: 1.0, moveMod: 0,  critRate: 0.30, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
+  { id: 'kun',  name: '坤卦', opposite: 'qian', desc: '厚德載物：防禦+50%、移動-1',       warcryDesc: '戰吼：全軍獲得 +45 護盾並淨化負面狀態',    atkMult: 1.0,  defMult: 1.5, moveMod: -1, critRate: 0.05, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
   { id: 'kan',  name: '坎卦', opposite: 'li',   desc: '習坎重險：場地積水(耗2)、陰招+25%', warcryDesc: '戰吼：澤水困敵，隨機凍結 1 敵（優先未動，已動延至下回合）',     atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: true,  yangBoost: 1.0,  yinBoost: 1.25, rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
-  { id: 'li',   name: '離卦', opposite: 'kan',  desc: '麗乎明：陽招+25%、普攻附灼燒',     warcryDesc: '戰吼：天火焚陣，全敵受 10% 最大生命真傷＋灼燒 2 回合', atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.15, waterMap: false, yangBoost: 1.25, yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, burnOnHit: true },
+  { id: 'li',   name: '離卦', opposite: 'kan',  desc: '麗乎明：陽招+25%、普攻附灼燒',     warcryDesc: '戰吼：天火附刃，全軍 2 回合攻擊附灼燒且穿防 20%', atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.15, waterMap: false, yangBoost: 1.25, yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, burnOnHit: true },
   { id: 'zhen', name: '震卦', opposite: 'xun',  desc: '驚雷百里：移動+1、攻擊+15%',       warcryDesc: '戰吼：全軍移+2暴+20%，隨機震暈 1 敵（優先未動，已動延暈）', atkMult: 1.15, defMult: 1.0, moveMod: 1,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
-  { id: 'xun',  name: '巽卦', opposite: 'zhen', desc: '隨風無孔：射程+1、行動+10氣',     warcryDesc: '戰吼：清風鼓舞，全軍立即 +20 浩然氣',   atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 1, healMult: 1.0, taijiBonus: 0, bonusQi: 10 },
-  { id: 'gen',  name: '艮卦', opposite: 'dui',  desc: '止如山嶽：未移動減傷30%、防禦+20%', warcryDesc: '戰吼：全軍防禦姿態(減傷25%)＋獲得 30 護盾', atkMult: 1.0,  defMult: 1.2, moveMod: 0,  critRate: 0.05, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, stillDmgRed: 0.30 },
-  { id: 'dui',  name: '兌卦', opposite: 'gen',  desc: '麗澤相悅：治療+30%、太極合擊+20傷', warcryDesc: '戰吼：甘霖潤澤，全軍回血 25%（豁免禁補）＋15氣', atkMult: 1.0, defMult: 1.0, moveMod: 0, critRate: 0.10, waterMap: false, yangBoost: 1.0, yinBoost: 1.0, rangeMod: 0, healMult: 1.3, taijiBonus: 20 }
+  { id: 'xun',  name: '巽卦', opposite: 'zhen', desc: '隨風無孔：射程+1、暴擊+10%',       warcryDesc: '戰吼：清風鼓舞，全軍戰意 +1 階且絕招 CD -1',   atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 1, healMult: 1.0, taijiBonus: 0 },
+  { id: 'gen',  name: '艮卦', opposite: 'dui',  desc: '止如山嶽：未移動減傷30%、防禦+20%', warcryDesc: '戰吼：全軍防禦姿態(減傷25%)＋獲得 35 護盾', atkMult: 1.0,  defMult: 1.2, moveMod: 0,  critRate: 0.05, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, stillDmgRed: 0.30 },
+  { id: 'dui',  name: '兌卦', opposite: 'gen',  desc: '麗澤相悅：治療+30%、太極合擊+20傷', warcryDesc: '戰吼：甘霖潤澤，全軍回血 25%（豁免禁補）＋戰意 +1 階', atkMult: 1.0, defMult: 1.0, moveMod: 0, critRate: 0.10, waterMap: false, yangBoost: 1.0, yinBoost: 1.0, rangeMod: 0, healMult: 1.3, taijiBonus: 20 }
 ];
 
 
 const DATA_HEX_SEALS = {
   qian: { id: 'qian', char: '乾', name: '乾・龍戰印', color: '#ecd29b', bg: 'rgba(66, 48, 18, 0.92)', short: '本回合攻+25%、暴+35%', desc: '拾取後本回合攻擊 +25%、暴擊率 +35%（持續至本次行動結束）。' },
   kun:  { id: 'kun',  char: '坤', name: '坤・厚德印', color: '#d4a36a', bg: 'rgba(58, 40, 22, 0.92)', short: '+60護盾、淨化1負面', desc: '拾取後立即獲得 60 點護盾，並淨化自身 1 個負面狀態。' },
-  kan:  { id: 'kan',  char: '坎', name: '坎・玄水印', color: '#7cc4d4', bg: 'rgba(18, 48, 60, 0.92)', short: '立即 +35 浩然氣', desc: '拾取後立即回復 +35 浩然氣（若為子貢額外獲得 +150 兩軍資金）。' },
+  kan:  { id: 'kan',  char: '坎', name: '坎・玄水印', color: '#7cc4d4', bg: 'rgba(18, 48, 60, 0.92)', short: '戰意+1階、全技能CD-1', desc: '拾取後立即獲得 +1 階浩然戰意並使全技能 CD -1（若為子貢額外獲得 +150 兩軍資金）。' },
   li:   { id: 'li',   char: '離', name: '離・赤焰印', color: '#f07167', bg: 'rgba(72, 22, 20, 0.92)', short: '本回合穿防30%+灼燒', desc: '拾取後本回合攻擊無視目標 30% 防禦，且命中附加 2 回合【灼燒】。' },
   zhen: { id: 'zhen', char: '震', name: '震・驚雷印', color: '#c792ea', bg: 'rgba(48, 24, 68, 0.92)', short: '攻+15%+出手打帶跑', desc: '拾取後本回合攻擊 +15%，且出手後獲得 1 次「打帶跑」再移動撤退！' },
-  xun:  { id: 'xun',  char: '巽', name: '巽・隨風印', color: '#79c997', bg: 'rgba(18, 52, 36, 0.92)', short: '本回合射程+1、+20氣', desc: '拾取後本回合射程 +1（近戰亦可 2 格出手），並立即回復 +20 浩然氣。' },
-  gen:  { id: 'gen',  char: '艮', name: '艮・止嶽印', color: '#cbd5e1', bg: 'rgba(42, 46, 52, 0.92)', short: '浩然護體+減傷30%', desc: '拾取後獲得 1 層【浩然護體】（免控+20氣）與 1 回合【止嶽減傷 30%】。' },
+  xun:  { id: 'xun',  char: '巽', name: '巽・隨風印', color: '#79c997', bg: 'rgba(18, 52, 36, 0.92)', short: '本回合射程+1、戰意+1', desc: '拾取後本回合射程 +1（近戰亦可 2 格出手），並立即獲得 +1 階浩然戰意。' },
+  gen:  { id: 'gen',  char: '艮', name: '艮・止嶽印', color: '#cbd5e1', bg: 'rgba(42, 46, 52, 0.92)', short: '浩然護體+減傷30%', desc: '拾取後獲得 1 層【浩然護體】（免控+1戰意）與 1 回合【止嶽減傷 30%】。' },
   dui:  { id: 'dui',  char: '兌', name: '兌・麗澤印', color: '#8ec9c2', bg: 'rgba(16, 54, 50, 0.92)', short: '自回25%血/友回12%', desc: '拾取後自身回復 25% 最大生命，周圍 2 格友軍同回 12% 生命（豁免禁補）。' }
 };
 const MAX_HEX_SEALS = 6;
 
 const DATA_SKILLS = {
   // 1. 孔子
-  kong_basic: { name: '六藝兼通', range: 1, rangeText: '近戰 1 格(克制)', qiCost: 0, type: 'kong_adaptive', mult: 1.25, desc: '近戰劍擊（1.25×攻，+25 氣），自動克制弱點（盾兵破防／其餘沉默 1 回合），命中並削去敵軍 15 煞氣。' },
-  kong_skill: { name: '有教無類', range: 3, rangeText: '周圍 3 格友軍', qiCost: 50, type: 'aoe_buff', desc: '消耗 50 氣：清除周圍 3 格內友軍負面狀態，賦予「受教」攻防 +20%、移動 +1（2回合）並回復 12% 最大生命。' },
-  kong_ult:   { name: '朝聞道，夕死可矣', range: 5, rangeText: '直線 5 格貫穿', qiCost: 100, type: 'line_true', desc: '消耗 100 氣：燃燒當前 80% HP，對直線 5 格造成（攻擊×2.2＋燒血×1.1）毀滅真實傷害；若擊殺敵軍則保留 1 HP 並無敵 1 回合。' },
+  kong_basic: { name: '六藝兼通', range: 1, rangeText: '近戰 1 格(挫銳)', qiCost: 0, type: 'kong_adaptive', mult: 1.20, desc: '近戰劍擊（1.2×攻，戰意 +1 階），依目標附加破防或沉默 1 回合（二階專武同時破防＋沉默），並挫銳 -1 階。' },
+  kong_skill: { name: '有教無類', range: 3, rangeText: '周圍 3 格友軍', qiCost: 2, cd: 2, type: 'aoe_buff', desc: '【戰意≥2｜CD 2】清除周圍 3 格友軍負面，賦予攻防 +20%、移動 +1（2回合）並回血 15%，指定中心目標額外 +1 戰意。' },
+  kong_ult:   { name: '朝聞道，夕死可矣', range: 5, rangeText: '直線 5 格貫穿', qiCost: 4, cd: 3, qiDrop: 2, type: 'line_true', desc: '【戰意≥4｜CD 3｜落2階】燃燒當前 50% HP，對直線 5 格造成（攻擊×1.85＋燒血×1.0）真實傷害；若擊殺敵軍則回滿血並無敵 1 回合。' },
 
   // 2. 顏回
-  hui_basic:  { name: '聞一知十', range: 2, rangeText: '遠程 2 格(追擊)', qiCost: 0, type: 'hui_echo', mult: 1.15, desc: '遠程文氣攻擊（1.15×攻，+25 氣）；若目標已有負面狀態，額外追加 1 次相同傷害的「連帶領悟」打擊。' },
-  hui_skill:  { name: '一簞食，一瓢飲', range: 2, rangeText: '自身+2格友軍(主目標再動)', qiCost: 50, type: 'heal_ap_aoe', desc: '消耗 50 氣：為目標及周圍 1 格友軍回復 HP 並淨化，僅正中央【主目標】獲得 1 次再動（每大回合限 1 次）。' },
-  hui_ult:    { name: '不遷怒，不貳過', range: 0, rangeText: '全軍領域(2回合)', qiCost: 100, type: 'domain', desc: '消耗 100 氣：展開 2 回合【心齋領域】，全軍淨化免控，血量比例最低 2 名友軍獲「抵擋致命傷」，其餘友軍 +35 護盾。' },
+  hui_basic:  { name: '聞一知十', range: 2, rangeText: '遠程 2 格(追擊)', qiCost: 0, type: 'hui_echo', mult: 1.15, desc: '遠程文氣攻擊（1.15×攻，戰意 +1 階）；若目標帶有負面狀態，額外追加 1 次 0.8× 連帶領悟打擊。' },
+  hui_skill:  { name: '一簞食，一瓢飲', range: 2, rangeText: '2格友軍(主目標再動)', qiCost: 2, cd: 2, type: 'heal_ap_aoe', desc: '【戰意≥2｜CD 2】為目標及周圍 1 格友軍回血並淨化，正中央【主目標】獲得 1 次再動（每大回合限 1 次）且絕招 CD -1。' },
+  hui_ult:    { name: '不遷怒，不貳過', range: 0, rangeText: '全軍領域(2回合)', qiCost: 4, cd: 3, qiDrop: 2, type: 'domain', desc: '【戰意≥4｜CD 3｜落2階】展開 2 回合【心齋領域】，全軍淨化免控，血量比例最低 2 名友軍獲「抵擋致命傷」，其餘友軍 +45 護盾。' },
 
   // 3. 子路
-  lu_basic:   { name: '長纓突刺', range: 2, rangeText: '突刺 2 格(貫穿)', qiCost: 0, type: 'pierce', mult: 1.30, desc: '射程 2 格長戟突刺（1.3×攻，+25 氣），攻擊後若敵人背後為空地則直接貫穿位移 1 格。' },
-  lu_skill:   { name: '暴虎馮河', range: 4, rangeText: '無視地形衝鋒4格', qiCost: 50, type: 'charge_stun', mult: 2.1, desc: '消耗 50 氣：無視地形直線衝鋒 4 格重擊目標（2.1×攻、穿防 30%）並暈眩 1 回合，自身防禦 -30%（2回合）。' },
-  lu_ult:     { name: '結纓而死', range: 0, rangeText: '自身(HP<30%)', qiCost: 100, type: 'self_berserk', hpBelowPct: 0.30, desc: '僅限 HP < 30% 發動！2 回合內鎖血 1 點、攻擊翻倍、每次受擊必發動 150% 反擊。' },
+  lu_basic:   { name: '長纓突刺', range: 2, rangeText: '突刺 2 格(貫穿)', qiCost: 0, type: 'pierce', mult: 1.30, desc: '射程 2 格長戟突刺（1.3×攻，戰意 +1 階；二階專武必暴），攻擊後若敵人背後為空地則直接貫穿位移 1 格。' },
+  lu_skill:   { name: '暴虎馮河', range: 4, rangeText: '無視地形衝鋒4格', qiCost: 2, cd: 2, type: 'charge_stun', mult: 1.85, desc: '【戰意≥2｜CD 2】無視地形直線衝鋒 4 格重擊目標（1.85×攻、穿防 30%）並暈眩 1 回合（不再自破防）。' },
+  lu_ult:     { name: '結纓而死', range: 0, rangeText: '自身(不限血量)', qiCost: 4, cd: 3, qiDrop: 2, type: 'self_berserk', desc: '【戰意≥4｜CD 3｜落2階】2 回合內鎖血 1 點、攻擊 +60%、每次受擊必發動 140% 反擊（血量 <50% 時額外回血 30%）。' },
 
   // 4. 子貢
-  gong_basic: { name: '億則屢中', range: 2, rangeText: '遠程 2 格(高暴)', qiCost: 0, type: 'damage_gold', mult: 1.15, extraCrit: 0.25, desc: '算籌遠程精準打擊（1.15×攻、+25% 暴擊率），命中 50% 機率額外榨取 +120 兩軍資金。' },
-  gong_skill: { name: '千金散盡', range: 3, rangeText: '敵兵 3 格(≤40%血)', qiCost: 50, goldCost: 300, type: 'bribe', desc: '消耗 50 氣＋300 兩：收買血量 ≤ 40% 的非 Boss 敵軍，立刻倒戈成為我方單位！' },
-  gong_ult:   { name: '結駟連騎', range: 2, rangeText: '空地召喚2戰車+盾', qiCost: 100, goldCost: 200, type: 'summon_chariots', desc: '消耗 100 氣＋200 兩：召喚最多 2 支【僱傭戰車】入場助戰，並為我方全軍賦予 45 點護盾。' },
+  gong_basic: { name: '億則屢中', range: 2, rangeText: '遠程 2 格(高暴)', qiCost: 0, type: 'damage_gold', mult: 1.15, extraCrit: 0.25, desc: '算籌遠程精準打擊（1.15×攻、+25% 暴擊率，戰意 +1 階），命中必得 +120 兩軍資金（二階專武 +150 兩）。' },
+  gong_skill: { name: '重金買命', range: 3, rangeText: '敵將 3 格(斬殺真傷)', qiCost: 2, cd: 2, goldCost: 250, type: 'bribe', desc: '【戰意≥2｜CD 2｜250兩】對 3 格內敵將造成 1.2× 攻真實傷害（目標血量 ≤50% 時斬殺增傷 1.6×）並挫銳 -1 階。' },
+  gong_ult:   { name: '結駟連騎', range: 2, rangeText: '空地召喚2戰車+減CD', qiCost: 4, cd: 3, qiDrop: 2, goldCost: 200, type: 'summon_chariots', desc: '【戰意≥4｜CD 3｜落2階｜200兩】召喚最多 2 輛【僱傭戰車】助戰，全軍獲 +55 護盾且全隊絕招 CD -1。' },
 
   // 5. 閔子騫
-  min_basic:  { name: '克己復禮', range: 1, rangeText: '近戰 1 格(防禦+降攻)', qiCost: 0, type: 'min_guard', mult: 1.15, desc: '持盾近戰打擊（1.15×攻，+25 氣），命中附 1 回合【降攻 -20%】，並使自身進入防禦姿態（減傷 25%）。' },
-  min_skill:  { name: '孝感動天', range: 2, rangeText: '友軍 2 格(分傷)', qiCost: 45, type: 'link_guard', desc: '消耗 45 氣：與一名友軍建立 2 回合【共患難】連結，替其承受 70% 傷害並將承傷轉為自身浩然氣。' },
-  min_ult:    { name: '蘆衣順母', range: 3, rangeText: '周圍 3 格極寒凍結', qiCost: 100, type: 'frost_domain', desc: '消耗 100 氣：自身防禦暫時歸零（1回合），凍結周圍 3 格內所有敵軍移動力降為 0 且攻擊 -30%（2回合）。' },
+  min_basic:  { name: '克己復禮', range: 1, rangeText: '近戰 1 格(防禦+降攻)', qiCost: 0, type: 'min_guard', mult: 1.15, desc: '持盾近戰打擊（1.15×攻，戰意 +1 階），命中附 1 回合【降攻 -20%】，並使自身進入防禦姿態（減傷 25%）。' },
+  min_skill:  { name: '孝感動天', range: 2, rangeText: '友軍 2 格(分傷漲意)', qiCost: 2, cd: 2, type: 'link_guard', desc: '【戰意≥2｜CD 2】與一名友軍建立 2 回合【共患難】連結，替其承受 70% 傷害，且每次代傷自身 +1 戰意（每回合限 1 次）。' },
+  min_ult:    { name: '蘆衣順母', range: 3, rangeText: '周圍 3 格極寒凍結', qiCost: 4, cd: 3, qiDrop: 2, type: 'frost_domain', desc: '【戰意≥4｜CD 3｜落2階】凍結周圍 3 格內所有敵軍（移動降為 0、攻擊 -30%，2回合）並為全體友軍賦予 +40 護盾。' },
 
   // 6. 冉伯牛
-  boniu_basic:{ name: '診脈點穴', range: 1, rangeText: '近戰 1 格(內傷)', qiCost: 0, type: 'boniu_bleed', mult: 1.15, desc: '點穴攻擊（1.15×攻，+25 氣），附加【內傷】狀態（每回合損失 5% 最大生命值，持續 3 回合）。' },
-  boniu_skill:{ name: '斯人也而有斯疾也', range: 3, rangeText: '周圍 3 格吸狀態', qiCost: 45, type: 'absorb_debuffs', desc: '消耗 45 氣：吸收周圍 3 格內所有友軍的負面狀態轉移到自己身上，每吸收 1 個回復自身 15% HP。' },
-  boniu_ult:  { name: '天喪予', range: 3, rangeText: '周圍 3 格反彈引爆', qiCost: 100, type: 'detonate_debuffs', desc: '消耗 100 氣：引爆自身背負的所有負面狀態，將 Debuff 連同雙倍厄運真傷反彈給 3 格內敵軍，自身淨化回血。' },
+  boniu_basic:{ name: '診脈點穴', range: 1, rangeText: '近戰 1 格(內傷)', qiCost: 0, type: 'boniu_bleed', mult: 1.15, desc: '點穴攻擊（1.15×攻，戰意 +1 階），附加 3 回合【內傷】（每回合損失 5% 最大生命）。' },
+  boniu_skill:{ name: '斯人也而有斯疾也', range: 3, rangeText: '周圍 3 格吸狀態', qiCost: 2, cd: 2, type: 'absorb_debuffs', desc: '【戰意≥2｜CD 2】吸收周圍 3 格友軍全負面並回血且立即 +1 戰意；若無負面則自回 20% 血並獲 +45 護盾。' },
+  boniu_ult:  { name: '天喪予', range: 4, rangeText: '周圍 4 格反彈挫銳', qiCost: 4, cd: 3, qiDrop: 2, type: 'detonate_debuffs', desc: '【戰意≥4｜CD 3｜落2階】引爆自身負面反彈給 4 格內敵軍造成真實傷害、內傷與破防，並使受擊敵軍挫銳 -1 階。' },
 
   // 7. 仲弓
-  zhong_basic:{ name: '南面而立', range: 1, rangeText: '近戰 1 格(未移+50%)', qiCost: 0, type: 'zhong_still', mult: 1.30, desc: '重劍劈砍（1.3×攻，+25 氣）；若本回合尚未移動，傷害 +50% 並將敵軍擊退 1 格。' },
-  zhong_skill:{ name: '居敬行簡', range: 0, rangeText: '自身(宗廟之器)', qiCost: 45, type: 'fortress_stance', desc: '消耗 45 氣：進入 2 回合【宗廟之器】狀態，移動力降為 0，但防禦力提升 80%！' },
-  zhong_ult:  { name: '犁牛之子', range: 3, rangeText: '周圍 3 格嘲諷反傷', qiCost: 100, type: 'taunt_thorns', desc: '消耗 100 氣：嘲諷周圍 3 格敵軍強制攻擊自己，並獲得等同防禦力 200% 的【角力反傷護盾】。' },
+  zhong_basic:{ name: '南面而立', range: 1, rangeText: '近戰 1 格(未移+45%)', qiCost: 0, type: 'zhong_still', mult: 1.30, desc: '重劍劈砍（1.3×攻，戰意 +1 階）；若本回合尚未移動，傷害 +45% 並將敵軍擊退 1 格。' },
+  zhong_skill:{ name: '居敬行簡', range: 0, rangeText: '自身(宗廟之器)', qiCost: 2, cd: 2, type: 'fortress_stance', desc: '【戰意≥2｜CD 2】進入 2 回合【宗廟之器】：防禦 +80%、每回合回血 15%、周圍 2 格無限替隊友擋刀。' },
+  zhong_ult:  { name: '犁牛之子', range: 3, rangeText: '周圍 3 格嘲諷反傷', qiCost: 4, cd: 3, qiDrop: 2, type: 'taunt_thorns', desc: '【戰意≥4｜CD 3｜落2階】嘲諷周圍 3 格敵軍 2 回合，獲得等同防禦力 200% 的【角力反傷護盾】，嘲諷期間免疫挫銳。' },
 
   // 8. 冉有
-  ranyou_basic:{ name: '策馬奔襲', range: 1, rangeText: '近戰 1 格(打帶跑)', qiCost: 0, type: 'hit_and_run', mult: 1.25, desc: '騎乘突擊（1.25×攻，+25 氣），攻擊後可額外再移動 1 次（打帶跑）。' },
-  ranyou_skill:{ name: '足民之策', range: 2, rangeText: '空地 2 格建箭塔/柵欄', qiCost: 45, type: 'build_tower', desc: '消耗 45 氣：在 2 格內空地建造【瞭望箭塔】（回合結束自動射擊附近敵軍）並在旁設防。' },
-  ranyou_ult:  { name: '季氏伐顓臾', range: 3, rangeText: '指定 3×3 區域轟炸', qiCost: 100, type: 'siege_3x3', desc: '消耗 100 氣：對指定 3×3 區域發動攻城齊射，造成巨量物理傷害並徹底摧毀區域內的障礙與石碑！' },
+  ranyou_basic:{ name: '策馬奔襲', range: 1, rangeText: '近戰 1 格(打帶跑)', qiCost: 0, type: 'hit_and_run', mult: 1.25, desc: '騎乘突擊（1.25×攻，戰意 +1 階），攻擊後觸發打帶跑撤退位移並獲 25 點護盾。' },
+  ranyou_skill:{ name: '足民之策', range: 2, rangeText: '空地 2 格建箭塔', qiCost: 2, cd: 2, type: 'build_tower', desc: '【戰意≥2｜CD 2】在 2 格內空地建造【瞭望箭塔】（繼承 70% 血 / 85% 攻、射程 4）並在旁架設木柵。' },
+  ranyou_ult:  { name: '季氏伐顓臾', range: 3, rangeText: '指定 3×3 區域轟炸', qiCost: 4, cd: 3, qiDrop: 2, type: 'siege_3x3', desc: '【戰意≥4｜CD 3｜落2階】對指定 3×3 區域齊射轟炸（1.45×攻），摧毀區域障礙並附加破防與釘足 2 回合。' },
 
   // 9. 宰我
-  wo_basic:   { name: '利口辯辭', range: 2, rangeText: '遠程 2 格(40%混亂)', qiCost: 0, type: 'wo_confuse', mult: 1.15, desc: '遠程音波攻擊（1.15×攻，+25 氣），40% 機率使敵人陷入【混亂 1 回合】並額外削去 20 煞氣。' },
-  wo_skill:   { name: '朽木不可雕也', range: 3, rangeText: '敵軍 3 格(睡眠)', qiCost: 50, type: 'sleep', desc: '消耗 50 氣：使目標陷入【睡眠 2 回合】並削去 35 煞氣，受擊驚醒時承受 1.5 倍暴擊。' },
-  wo_ult:     { name: '三寸不爛之舌', range: 3, rangeText: '扇形 3 格內訌', qiCost: 100, type: 'infight', desc: '消耗 100 氣：令目標及周圍 1 格敵軍陷入【內訌】，強制於我方回合內互相普攻！' },
+  wo_basic:   { name: '利口辯辭', range: 2, rangeText: '遠程 2 格(60%混亂)', qiCost: 0, type: 'wo_confuse', mult: 1.15, desc: '遠程音波攻擊（1.15×攻，戰意 +1 階），60% 機率令目標【混亂 1 回合】並挫銳 -1 階。' },
+  wo_skill:   { name: '朽木不可雕也', range: 3, rangeText: '敵軍 3 格(十字睡眠)', qiCost: 2, cd: 2, type: 'sleep', desc: '【戰意≥2｜CD 2】令目標及周圍 1 格敵軍陷入【睡眠 2 回合】、破防並挫銳 -1 階（受擊驚醒承受 1.5× 暴擊）。' },
+  wo_ult:     { name: '三寸不爛之舌', range: 3, rangeText: '目標周圍 1 格內訌', qiCost: 4, cd: 3, qiDrop: 2, type: 'infight', desc: '【戰意≥4｜CD 3｜落2階】令目標及周圍 1 格敵軍陷入【內訌】互砍，並強制使範圍內敵軍挫銳 -2 階！' },
 
   // 10. 子游
-  ziyou_basic:{ name: '弦歌之聲', range: 2, rangeText: '遠程 2 格(濺射12%血)', qiCost: 0, type: 'ziyou_song', mult: 1.15, desc: '彈奏琴瑟遠程攻擊（1.15×攻，+25 氣），同時為目標身旁 2 格內友軍回復 12% 最大生命（專武為 2 格全體補血）。' },
-  ziyou_skill:{ name: '武城弦歌', range: 3, rangeText: '周圍 3 格清控加速減傷', qiCost: 45, type: 'wucheng_buff', desc: '消耗 45 氣：周圍 3 格內友軍移動 +2、暴擊 +20%（2回合）、減傷 20%（1回合），並解除暈眩／凍結／沉默／混亂（專武 +15 氣）。' },
-  ziyou_ult:  { name: '君子學道則愛人', range: 0, rangeText: '全場雅樂共鳴', qiCost: 100, type: 'ya_music_all', desc: '消耗 100 氣：對全場敵軍造成音波傷害，敵軍越多，我方全體獲得的攻擊力加成越高（2回合）。' },
+  ziyou_basic:{ name: '弦歌之聲', range: 2, rangeText: '遠程 2 格(群補12%)', qiCost: 0, type: 'ziyou_song', mult: 1.15, desc: '彈奏琴瑟攻擊（1.15×攻，戰意 +1 階），同時替目標周圍 2 格內全體友軍回復 12% 最大生命。' },
+  ziyou_skill:{ name: '武城弦歌', range: 3, rangeText: '周圍 3 格清控減傷', qiCost: 2, cd: 2, type: 'wucheng_buff', desc: '【戰意≥2｜CD 2】周圍 3 格友軍移動 +2、暴擊 +20%（2回合）、減傷 20%（1回合），並解除所有控場。' },
+  ziyou_ult:  { name: '君子學道則愛人', range: 3, rangeText: '周圍 3 格雅樂共鳴', qiCost: 4, cd: 3, qiDrop: 2, type: 'ya_music_all', desc: '【戰意≥4｜CD 3｜落2階】對自身周圍 3 格敵軍造成 1.25× 音波傷，並使 3 格內友軍獲得攻 +25%（2回合）與戰意 +1 階。' },
 
   // 11. 子夏
-  zixia_basic:{ name: '百步穿楊', range: 4, rangeText: '2~4格(未移5格/1格盲區)', qiCost: 0, type: 'armor_pierce', mult: 1.35, desc: '精準狙擊（1.35×攻，+25 氣，無視 45% 防禦）。注意：演武模式下有【1 格近身盲區】，專武 +1 射程於本回合未移動時生效。' },
-  zixia_skill:{ name: '切問而近思', range: 4, rangeText: '2~4格(易傷/1格盲區)', qiCost: 45, type: 'mark_vuln', mult: 1.35, desc: '消耗 45 氣：射出穿甲破綻箭（1.35×攻、穿防 45%、專武必暴）並附加 2 回合【易傷 +35%】且無法閃避（1 格近身盲區）。' },
-  zixia_ult:  { name: '博學而篤志', range: 7, rangeText: '貫穿全圖(單體貫心)', qiCost: 100, type: 'full_line_arrow', desc: '消耗 100 氣：全圖直線神箭（2.35×攻、穿防 60% 必暴＋清強化）；若僅命中 1 敵觸發【貫心一箭】傷害再 ×1.35！' },
+  zixia_basic:{ name: '百步穿楊', range: 4, rangeText: '2~4格(未移5格/1格盲區)', qiCost: 0, type: 'armor_pierce', mult: 1.30, desc: '精準狙擊（1.3×攻、穿防 45%，戰意 +1 階）。有 1 格近身盲區，二階專武未移動時射程達 5 格。' },
+  zixia_skill:{ name: '切問而近思', range: 4, rangeText: '2~4格(易傷/1格盲區)', qiCost: 2, cd: 2, type: 'mark_vuln', mult: 1.30, desc: '【戰意≥2｜CD 2】射出穿甲破綻箭（1.3×攻、穿防 45%、二階專武必暴）並附加 2 回合【易傷 +35%】且無法閃避。' },
+  zixia_ult:  { name: '博學而篤志', range: 6, rangeText: '直線 6 格貫穿神箭', qiCost: 4, cd: 3, qiDrop: 2, type: 'full_line_arrow', desc: '【戰意≥4｜CD 3｜落2階】直線 6 格貫穿神箭（2.0×攻、穿防 60% 必暴＋清盾）；僅命中 1 敵觸發【貫心】傷害再 ×1.3！' },
 
-  // 12. 南子（歷史女角）
-  nanzi_basic:{ name: '環佩玎璫', range: 2, rangeText: '遠程 2 格(破防降抗)', qiCost: 0, type: 'nanzi_chime', mult: 1.15, desc: '玉佩聲波攻擊（1.15×攻，+25 氣），降低目標防禦 2 回合并削去 20 煞氣。' },
-  nanzi_skill:{ name: '帷幕之眼', range: 3, rangeText: '暗刃1.25×+隱身魅惑', qiCost: 50, type: 'stealth_charm', mult: 1.25, desc: '消耗 50 氣：投出環佩暗刃（1.25×攻），奪取目標 35 煞氣轉為自身 +20 浩然氣，並使自身隱身、目標混亂 1 回合！' },
-  nanzi_ult:  { name: '子見南子', range: 0, rangeText: '全場動搖+暗殺連擊', qiCost: 100, type: 'nanzi_assassinate', desc: '消耗 100 氣：令全場敵軍陷入【心神動搖】（防禦 -40%），隨即對所有動搖敵軍發動暗殺連擊！' },
+  // 12. 南子
+  nanzi_basic:{ name: '環佩玎璫', range: 2, rangeText: '遠程 2 格(破防挫銳)', qiCost: 0, type: 'nanzi_chime', mult: 1.15, desc: '玉佩聲波攻擊（1.15×攻，戰意 +1 階），破防目標 2 回合并挫銳 -1 階。' },
+  nanzi_skill:{ name: '帷幕之眼', range: 3, rangeText: '暗刃+隱身奪戰意', qiCost: 2, cd: 2, type: 'stealth_charm', mult: 1.25, desc: '【戰意≥2｜CD 2】投出環佩暗刃（1.25×攻），奪取目標 1 階戰意轉給自身，令自身隱身 2 回合（隱身出手 +35%）並混亂目標。' },
+  nanzi_ult:  { name: '子見南子', range: 3, rangeText: '周圍 3 格暗殺破盾', qiCost: 4, cd: 3, qiDrop: 2, type: 'nanzi_assassinate', desc: '【戰意≥4｜CD 3｜落2階】對自身周圍 3 格所有敵軍發動暗殺連擊（1.25×攻）並附加【心神動搖】（防 -40%，2回合），對戰意 ≥3 敵額外碎盾！' },
 
-  // 13. 泰山婦人（歷史女角）
-  taishan_basic:{ name: '哀歌泣血', range: 2, rangeText: '遠程 2 格(驅散增傷)', qiCost: 0, type: 'taishan_wail', mult: 1.15, desc: '怨念打擊（1.15×攻，+25 氣），目標身上每有 1 個增益或狀態，傷害提升 25%。' },
-  taishan_skill:{ name: '苛政猛於虎', range: 0, rangeText: '敵方全體詛咒', qiCost: 50, type: 'harsh_tax_curse', desc: '消耗 50 氣：為敵方全體施加 2 回合【苛政】詛咒，敵軍行動時遭猛虎撕咬承受 28 真傷並削去 20 煞氣。' },
-  taishan_ult:  { name: '三世之怨', range: 3, rangeText: '3格三虎吞噬回血', qiCost: 100, type: 'three_tigers', desc: '消耗 100 氣：召喚三頭幽冥猛虎撲擊目標及周圍 1 格，吞噬護盾與強化轉化為生命，並削去主目標 50 煞氣！' },
+  // 13. 泰山婦人
+  taishan_basic:{ name: '哀歌泣血', range: 2, rangeText: '遠程 2 格(竊盾增傷)', qiCost: 0, type: 'taishan_wail', mult: 1.15, desc: '怨念打擊（1.15×攻，戰意 +1 階），目標每有 1 個狀態增傷 20%，命中帶盾敵軍竊取最多 25 盾。' },
+  taishan_skill:{ name: '苛政猛於虎', range: 3, rangeText: '3格十字(真傷+挫銳)', qiCost: 2, cd: 2, type: 'harsh_tax_curse', desc: '【戰意≥2｜CD 2】射程 3 格、目標及周圍 1 格（十字 5 格）猛虎撲咬：造成 45 真傷（有盾額外 +20 破盾真傷）並挫銳 -1 階；若擊殺敵軍則本招 CD 歸零！' },
+  taishan_ult:  { name: '三世之怨', range: 3, rangeText: '3格三虎吞噬挫銳', qiCost: 4, cd: 3, qiDrop: 2, type: 'three_tigers', desc: '【戰意≥4｜CD 3｜落2階】召喚三頭幽冥猛虎撲擊目標及周圍 1 格（1.4×攻），吞噬全部護盾與增益轉化為生命，並使主目標挫銳 -2 階！' },
 
-  // 14. 阿谷處女（歷史女角）
-  agu_basic:  { name: '浣紗拂水', range: 1, rangeText: '近戰 1 格(+30%閃避)', qiCost: 0, type: 'agu_dodge', mult: 1.30, desc: '靈巧近戰打擊（1.3×攻，+25 氣），攻擊後自身獲得 +30% 閃避率，持續 1 回合。' },
-  agu_skill:  { name: '贈佩試心', range: 0, rangeText: '自身(80%閃避反擊)', qiCost: 45, type: 'counter_stance', desc: '消耗 45 氣：進入 1 回合【機鋒反擊】架勢，80% 閃避敵軍攻擊並立刻反擊，反擊命中削去敵軍 30 煞氣！' },
-  agu_ult:    { name: '阿谷清流', range: 3, rangeText: '敵陣5段清流穿梭', qiCost: 100, type: 'agu_five_hits', desc: '消耗 100 氣：化作清流在敵陣中連續穿梭 5 段（每段 0.72×攻、穿防 35% 且獨立判定暴擊），洗去敵軍所有強化！' },
+  // 14. 阿谷處女
+  agu_basic:  { name: '浣紗拂水', range: 1, rangeText: '近戰 1 格(+30%閃避)', qiCost: 0, type: 'agu_dodge', mult: 1.25, desc: '靈巧近戰打擊（1.25×攻，戰意 +1 階），攻擊後自身獲得 +30% 閃避率，持續 1 回合。' },
+  agu_skill:  { name: '贈佩試心', range: 0, rangeText: '自身(80%閃避反擊)', qiCost: 2, cd: 2, type: 'counter_stance', desc: '【戰意≥2｜CD 2】進入 1 回合【機鋒反擊】，80% 閃避攻擊並立刻反擊，反擊命中挫銳 -1 階並自身 +1 戰意！' },
+  agu_ult:    { name: '阿谷清流', range: 3, rangeText: '敵陣5段清流穿梭', qiCost: 4, cd: 3, qiDrop: 2, type: 'agu_five_hits', desc: '【戰意≥4｜CD 3｜落2階】化作清流在敵陣穿梭 5 段（每段 0.65×攻、穿防 35% 獨立暴擊），洗去強化且每清 1 個增益自身回血 8%！' },
 
-  // 15. 顏徵在（歷史女角）
-  yan_basic:  { name: '俎豆禮容', range: 2, rangeText: '遠程 2 格(克心魔)', qiCost: 0, type: 'yan_purify', mult: 1.15, desc: '溫和禮法光波（1.15×攻，+25 氣），命中削去 25 煞氣；對首領／心魔造成雙倍傷害並淨化 40 煞氣！' },
-  yan_skill:  { name: '慈母教誨', range: 3, rangeText: '3格友軍(周圍1格群盾免控)', qiCost: 45, type: 'mother_shield', desc: '消耗 45 氣：為目標及周圍 1 格友軍賦予 95 點（專武）【禮容護盾】並淨化負面，護盾期間免疫控場。' },
-  yan_ult:    { name: '聖母庇佑', range: 0, rangeText: '復活友軍(65%血/50氣)+光環', qiCost: 100, type: 'revive_aura', desc: '消耗 100 氣：復活一名本場陣亡的我方武將（專武 65% HP ＋ 50 氣 ＋ 1 回合減傷 50%）；若無人陣亡則全軍回血 45% 並附攻防 +20%！' }
+  // 15. 顏徵在
+  yan_basic:  { name: '俎豆禮容', range: 2, rangeText: '遠程 2 格(制高戰意)', qiCost: 0, type: 'yan_purify', mult: 1.15, desc: '禮法光波（1.15×攻，戰意 +1 階），對戰意 ≥3 階敵軍（或首領）傷害 +35% 並挫銳 -1 階！' },
+  yan_skill:  { name: '慈母教誨', range: 3, rangeText: '3格友軍(十字群盾)', qiCost: 2, cd: 2, type: 'mother_shield', desc: '【戰意≥2｜CD 2】為目標及周圍 1 格友軍賦予 +90 點【禮容護盾】並淨化負面，護盾期間免疫控場與暴擊。' },
+  yan_ult:    { name: '聖母庇佑', range: 0, rangeText: '全場復活/群補光環', qiCost: 4, cd: 3, qiDrop: 2, type: 'revive_aura', desc: '【戰意≥4｜CD 3｜落2階】復活 1 名本場陣亡友軍（65% 血、繼承 2 階戰意、1 回合減傷 50%）；若無人陣亡則全軍回血 40% 並攻防 +20%！' }
 };
 
 // 全 15 位可招募武將 + 召喚物 + 敵軍
@@ -396,110 +397,59 @@ const TALENTS_INNER = [
 const JADE_SLOT_UNLOCK_LVS = [1, 6, 12];
 const TRIGRAM_LABELS = { qian: '乾', kun: '坤', kan: '坎', li: '離', zhen: '震', xun: '巽', gen: '艮', dui: '兌' };
 const DATA_JADE_SLIPS = {
-  // ---- 乾卦（本命：孔子） ----
-  jade_jianyi: {
-    id: 'jade_jianyi', name: '見義勇為', trigram: 'qian', stageId: 'lu_kuang', sourceLabel: '首通【魯・匡城】掉落',
-    shortBase: '滿血敵必暴穿30%',
-    baseDesc: '對滿血敵軍（HP ≥ 95%）必定暴擊且無視 30% 防禦。',
-    awakenDesc: '【本命乾覺醒】擊殺敵軍時額外回復 +25 浩然氣。'
-  },
+  // ---- v3.0 八大融合本命天賦（每位名將 1 種單一本命天賦） ----
   jade_buqi: {
-    id: 'jade_buqi', name: '君子不器', trigram: 'qian', stageId: 'taishan_huolin', sourceLabel: '首通【泰山・獲麟】掉落',
-    shortBase: '負面增傷/普攻破防',
-    baseDesc: '攻擊帶負面狀態敵軍傷害 +25%；若目標無負面則命中附加 2 回合【破防】。',
-    awakenDesc: '【本命乾覺醒】附加【破防】時同步施加 2 回合【易傷 +35%】。'
+    id: 'jade_buqi', name: '君子不器', trigram: 'qian', stageId: 'lu_kuang', sourceLabel: '乾卦本命天賦（孔子）',
+    shortBase: '滿血必暴穿30%・負面+20%・殺+1戰意',
+    baseDesc: '對滿血敵軍（HP ≥ 95%）必暴且穿防 30%；攻擊帶負面敵軍傷害 +20%，擊殺敵軍額外 +1 階戰意。',
+    awakenDesc: '【乾卦本命天賦】天時為乾卦時，全傷害 +15%、承受傷害 -10%。'
   },
-  // ---- 坤卦（本命：子貢、顏徵在） ----
   jade_houde: {
-    id: 'jade_houde', name: '厚德載物', trigram: 'kun', stageId: 'lu_sandu', sourceLabel: '首通【魯・墮三都】掉落',
-    shortBase: '每回合+15%血護盾',
-    baseDesc: '每回合開始自動獲得 15% 最大生命護盾。',
-    awakenDesc: '【本命坤覺醒】護盾存在期間免疫破防、擊退與控制狀態。'
+    id: 'jade_houde', name: '厚德載物', trigram: 'kun', stageId: 'wei_nanzi', sourceLabel: '坤卦本命天賦（子貢、顏徵在）',
+    shortBase: '防+15%・每回合15%盾・免破防擊退',
+    baseDesc: '防禦 +15%、每大回合自動獲 15% 最大生命護盾；有盾時免疫破防與擊退，回合末為 2 格友軍賦予 +25 盾。',
+    awakenDesc: '【坤卦本命天賦】天時為坤卦時，全傷害 +15%、承受傷害 -10%。'
   },
-  jade_fuqiu: {
-    id: 'jade_fuqiu', name: '富而可求', trigram: 'kun', stageId: 'wei_nanzi', sourceLabel: '首通【衛・帝丘】掉落',
-    shortBase: '防+15% 擊殺+100兩',
-    baseDesc: '防禦 +15%，且擊殺或觸發太極合擊時額外獲得 +100 兩軍資金。',
-    awakenDesc: '【本命坤覺醒】我方回合結束時為周圍 2 格友軍賦予 25 點護盾。'
-  },
-  // ---- 坎卦（本命：顏回、冉伯牛、泰山婦人） ----
   jade_shizhe: {
-    id: 'jade_shizhe', name: '逝者如斯', trigram: 'kan', stageId: 'ex_agu', sourceLabel: '首通【魯南・阿谷】掉落',
-    shortBase: '20%吸血・無視積水',
-    baseDesc: '造成傷害的 20% 轉為自身生命，且無視坎卦積水減速。',
-    awakenDesc: '【本命坎覺醒】溢出的吸血量轉化為護盾（上限 35% 最大生命）。'
-  },
-  jade_keji: {
-    id: 'jade_keji', name: '克己復禮', trigram: 'kan', stageId: 'chencai', sourceLabel: '首通【陳蔡荒野】掉落',
-    shortBase: '回合自淨+回血8%',
-    baseDesc: '每回合開始自動淨化自身 1 個負面狀態並回復 8% 最大生命。',
-    awakenDesc: '【本命坎覺醒】淨化成功時額外 +20 氣，並令周圍 2 格敵軍【內傷】。'
-  },
-  // ---- 離卦（本命：子路、子夏） ----
-  jade_wengu: {
-    id: 'jade_wengu', name: '溫故知新', trigram: 'li', stageId: 'chu_boss', sourceLabel: '首通【楚・葉邑】掉落',
-    shortBase: '大絕/合體返還30氣',
-    baseDesc: '施放大絕或合體奧義後，立即返還 30 點浩然氣。',
-    awakenDesc: '【本命離覺醒】普攻與絕招附 2 回合【灼燒】，對灼燒敵軍增傷 20%。'
+    id: 'jade_shizhe', name: '逝者如斯', trigram: 'kan', stageId: 'chencai', sourceLabel: '坎卦本命天賦（顏回、冉伯牛、泰山婦人）',
+    shortBase: '20%吸血轉盾・每回合自淨回血8%',
+    baseDesc: '無視積水減速、造成傷害的 20% 轉為生命（溢出轉護盾上限 35% 血）；每大回合自動淨化 1 負面並回血 8%。',
+    awakenDesc: '【坎卦本命天賦】天時為坎卦時，全傷害 +15%、承受傷害 -10%。'
   },
   jade_shashen: {
-    id: 'jade_shashen', name: '殺身成仁', trigram: 'li', stageId: 'qi_jiagu', sourceLabel: '首通【齊魯・夾谷】掉落',
-    shortBase: '殘血加攻最高+54%',
-    baseDesc: '每損失 10% 生命，攻擊力提升 6%（最高 +54%）。',
-    awakenDesc: '【本命離覺醒】血量低於 40% 時，所有攻擊無視目標 35% 防禦。'
+    id: 'jade_shashen', name: '殺身成仁', trigram: 'li', stageId: 'qi_jiagu', sourceLabel: '離卦本命天賦（子路、子夏）',
+    shortBase: '殘血加攻穿防・附灼燒・開大減CD',
+    baseDesc: '每損失 10% 血攻 +5%（血 <40% 穿防 30%）；普攻與絕招附 2 回合灼燒，施放大絕後全技能 CD -1。',
+    awakenDesc: '【離卦本命天賦】天時為離卦時，全傷害 +15%、承受傷害 -10%。'
   },
-  // ---- 震卦（本命：冉有） ----
   jade_leili: {
-    id: 'jade_leili', name: '雷厲風行', trigram: 'zhen', stageId: 'song_huan', sourceLabel: '首通【宋・商丘】掉落',
-    shortBase: '擊殺獲打帶跑撤退',
-    baseDesc: '擊殺敵軍後立即獲得 1 次「打帶跑」撤退位移。',
-    awakenDesc: '【本命震覺醒】撤退位移後本回合閃避 +35% 並回復 +15 氣。'
+    id: 'jade_leili', name: '雷厲風行', trigram: 'zhen', stageId: 'song_huan', sourceLabel: '震卦本命天賦（冉有）',
+    shortBase: '移動增傷破盾・擊殺打帶跑',
+    baseDesc: '本回合每移動 1 格下次傷害 +8%（移 ≥3 格無視護盾）；擊殺敵軍立刻獲得 1 次打帶跑撤退位移。',
+    awakenDesc: '【震卦本命天賦】天時為震卦時，全傷害 +15%、承受傷害 -10%。'
   },
-  jade_xiannan: {
-    id: 'jade_xiannan', name: '先難後獲', trigram: 'zhen', stageId: 'ex_feiyi', sourceLabel: '首通【魯・費邑】掉落',
-    shortBase: '每移1格增傷+8%',
-    baseDesc: '本回合每移動 1 格，下次攻擊傷害 +8%（最高 +40%）。',
-    awakenDesc: '【本命震覺醒】移動 ≥ 3 格後出招，該次攻擊直接無視護盾扣血。'
-  },
-  // ---- 巽卦（本命：宰我、阿谷處女） ----
   jade_minxing: {
-    id: 'jade_minxing', name: '敏於行', trigram: 'xun', stageId: 'wei_xihe', sourceLabel: '首通【衛西・西河】掉落',
-    shortBase: '無視阻滯與警戒',
-    baseDesc: '無視敵方盾兵【ZOC 阻滯】與弓手【張弓警戒】攔截。',
-    awakenDesc: '【本命巽覺醒】移動力永久 +1，且普攻射程 +1。'
+    id: 'jade_minxing', name: '敏於行', trigram: 'xun', stageId: 'wei_xihe', sourceLabel: '巽卦本命天賦（宰我、阿谷處女）',
+    shortBase: '移/程+1・反傷-35%・殘血暴+20%',
+    baseDesc: '移動與普攻射程 +1、無視積水；主動攻擊令對手反擊傷 -35%，攻擊殘血或負面目標暴擊 +20%。',
+    awakenDesc: '【巽卦本命天賦】天時為巽卦時，全傷害 +15%、承受傷害 -10%。'
   },
-  jade_wushi: {
-    id: 'jade_wushi', name: '無適無莫', trigram: 'xun', stageId: 'ex_taishan', sourceLabel: '首通【泰山之側】掉落',
-    shortBase: '傷殘/負面敵暴傷1.8×',
-    baseDesc: '攻擊未滿血或帶負面狀態敵軍時，暴擊 +25%、暴擊傷害升至 1.8×。',
-    awakenDesc: '【本命巽覺醒】暴擊命中時奪取目標 20% 當前護盾轉為自身護盾。'
-  },
-  // ---- 艮卦（本命：閔子騫、仲弓） ----
   jade_budong: {
-    id: 'jade_budong', name: '不動如山', trigram: 'gen', stageId: 'ex_xingtan', sourceLabel: '首通【曲阜・杏壇】掉落',
-    shortBase: '反擊+40%傷＋防姿',
-    baseDesc: '反擊傷害 +40%，且反擊後立即進入【防禦姿態】。',
-    awakenDesc: '【本命艮覺醒】所有主動選擇或被動觸發的反擊必定暴擊。'
+    id: 'jade_budong', name: '不動如山', trigram: 'gen', stageId: 'ex_xingtan', sourceLabel: '艮卦本命天賦（閔子騫、仲弓）',
+    shortBase: '未移減傷增傷20%・反擊+35%・杏壇+40盾',
+    baseDesc: '本回合未移動時減傷 20%、增傷 20%；反擊傷害 +35% 並進防禦姿態，站杏壇結算額外 +40 護盾。',
+    awakenDesc: '【艮卦本命天賦】天時為艮卦時，全傷害 +15%、承受傷害 -10%。'
   },
-  jade_zhishan: {
-    id: 'jade_zhishan', name: '止於至善', trigram: 'gen', towerFloor: 5, sourceLabel: '首通【天道之塔・5F】獲得',
-    shortBase: '未移減傷20%/增傷25%',
-    baseDesc: '本回合未移動時，承受傷害 -20%、攻擊傷害 +25%。',
-    awakenDesc: '【本命艮覺醒】敵方伏兵現身時，自身立即獲得 +30 氣與 40 護盾。'
-  },
-  // ---- 兌卦（本命：子游、南子） ----
   jade_heer: {
-    id: 'jade_heer', name: '和而不同', trigram: 'dui', stageId: 'lu_wucheng', sourceLabel: '首通【魯・武城】掉落',
-    shortBase: '太極合擊周圍1格濺射',
-    baseDesc: '觸發【太極合擊】時，真實傷害擴散至目標周圍 1 格敵軍。',
-    awakenDesc: '【本命兌覺醒】觸發太極合擊時，我方全軍額外回復 +12 浩然氣。'
-  },
-  jade_qiaoyan: {
-    id: 'jade_qiaoyan', name: '巧言令色', trigram: 'dui', stageId: 'ex_weimu', sourceLabel: '首通【衛宮・帷幕】掉落',
-    shortBase: '技50%易傷/補附30盾',
-    baseDesc: '施放絕招／大絕命中敵軍 50% 附加【易傷】；補血／增益技附 +30 護盾。',
-    awakenDesc: '【本命兌覺醒】易傷機率升至 100%，且補血／增益護盾提升至 +55。'
+    id: 'jade_heer', name: '和而不同', trigram: 'dui', stageId: 'lu_wucheng', sourceLabel: '兌卦本命天賦（子游、南子）',
+    shortBase: '太極濺射全隊+1戰意・補+35盾/攻50%易傷',
+    baseDesc: '太極合擊真傷擴散周圍 1 格且全隊 +1 階戰意；補血／增益技附 +35 盾，攻技 50% 附易傷。',
+    awakenDesc: '【兌卦本命天賦】天時為兌卦時，全傷害 +15%、承受傷害 -10%。'
   }
+};
+const TRIGRAM_NATAL_JADE_ID = {
+  qian: 'jade_buqi', kun: 'jade_houde', kan: 'jade_shizhe', li: 'jade_shashen',
+  zhen: 'jade_leili', xun: 'jade_minxing', gen: 'jade_budong', dui: 'jade_heer'
 };
 const TALENTS_OUTER = [];
 const DATA_ENEMY_TRAITS = {
@@ -615,7 +565,7 @@ function clearUnitTempSealBuffs(u) {
 
 function captureUnitSealSnap(u) {
   return {
-    hp: u.hp, qi: u.qi, shield: u.shield || 0, haoranGuard: u.haoranGuard || 0,
+    hp: u.hp, qi: u.qi, skillCd: u.skillCd || 0, ultCd: u.ultCd || 0, shield: u.shield || 0, haoranGuard: u.haoranGuard || 0,
     sealAtkPct: u.sealAtkPct || 0, sealCritBonus: u.sealCritBonus || 0,
     sealPen30: Boolean(u.sealPen30), sealBurnOnHit: Boolean(u.sealBurnOnHit),
     sealPostMove: Boolean(u.sealPostMove), sealRangeBonus: u.sealRangeBonus || 0,
@@ -665,12 +615,14 @@ function tryPickupHexSealAt(unit, r, c, recordForUndo = false) {
     }
     spawnFloatText(r, c, cleansed ? '坤印：+60盾 淨化！' : '坤印：+60護盾', 'heal');
   } else if (seal.hexId === 'kan') {
-    unit.qi = Math.min(100, (unit.qi || 0) + 35);
+    gainMorale(unit, 1);
+    unit.skillCd = Math.max(0, (unit.skillCd || 0) - 1);
+    unit.ultCd = Math.max(0, (unit.ultCd || 0) - 1);
     if (getHeroKey(unit) === 'p_gong') {
       addTeamGold(unit.team, 150);
-      spawnFloatText(r, c, '坎印：+35氣 +150兩', 'taiji');
+      spawnFloatText(r, c, '坎印：+1戰意 CD-1 +150兩', 'taiji');
     } else {
-      spawnFloatText(r, c, '坎印：+35浩然氣', 'taiji');
+      spawnFloatText(r, c, '坎印：+1戰意 全CD-1', 'taiji');
     }
   } else if (seal.hexId === 'li') {
     unit.sealPen30 = true;
@@ -682,8 +634,8 @@ function tryPickupHexSealAt(unit, r, c, recordForUndo = false) {
     spawnFloatText(r, c, '震印：攻+15%＋打帶跑', 'taiji');
   } else if (seal.hexId === 'xun') {
     unit.sealRangeBonus = (unit.sealRangeBonus || 0) + 1;
-    unit.qi = Math.min(100, (unit.qi || 0) + 20);
-    spawnFloatText(r, c, '巽印：射程+1 +20氣', 'taiji');
+    gainMorale(unit, 1);
+    spawnFloatText(r, c, '巽印：射程+1 +1戰意', 'taiji');
   } else if (seal.hexId === 'gen') {
     unit.haoranGuard = (unit.haoranGuard || 0) + 1;
     unit.sealDmgRedTurns = Math.max(unit.sealDmgRedTurns || 0, 1);
@@ -763,28 +715,69 @@ function gainEnemyShaQi(u, amt) {
   u.qi = Math.min(100, before + amt);
   return u.qi - before;
 }
+function hasExclusiveActive(u, eqId) {
+  if (!u || !u.equip || u.equip.weapon !== eqId) return false;
+  if (isHumanControlledTeam(u.team)) return (u.qi || 0) >= 2;
+  return true;
+}
+function gainMorale(u, amt = 1, label = '') {
+  if (!u || u.hp <= 0 || u.isTower || u.isNeutral || amt <= 0) return 0;
+  if (!isHumanControlledTeam(u.team)) return 0;
+  const before = u.qi || 0;
+  u.qi = Math.min(MAX_MORALE, before + amt);
+  const real = u.qi - before;
+  if (real > 0 && label) spawnFloatText(u.r, u.c, `${label}+${real}戰意`, 'taiji');
+  if (before < 2 && u.qi >= 2 && u.equip && u.equip.weapon && u.equip.weapon.startsWith('ex_')) {
+    spawnFloatText(u.r, u.c, '⚔ 專武開鋒！', 'taiji');
+    if (u.equip.weapon === 'ex_hui' && !u.huiExShieldGranted) {
+      u.huiExShieldGranted = true;
+      u.fatalShield = true;
+      spawnFloatText(u.r, u.c, '簞瓢抵死盾！', 'heal');
+    }
+  }
+  return real;
+}
+function loseMorale(u, amt = 1, label = '挫銳') {
+  if (!u || u.hp <= 0 || u.isTower || u.isNeutral || amt <= 0) return 0;
+  if (!isHumanControlledTeam(u.team)) return 0;
+  if (u.tauntTurns > 0 && getHeroKey(u) === 'p_zhonggong') {
+    spawnFloatText(u.r, u.c, '嘲諷免挫銳！', 'info');
+    return 0;
+  }
+  const lw = (typeof getLoneWolfTier === 'function') ? getLoneWolfTier(u.team) : null;
+  if (lw && lw.immuneMoraleDrop) {
+    spawnFloatText(u.r, u.c, '孤軍免挫銳！', 'taiji');
+    return 0;
+  }
+  const before = u.qi || 0;
+  if (before <= 0) return 0;
+  const real = amt >= 99 ? before : Math.min(before, amt);
+  u.qi = Math.max(0, before - real);
+  if (real > 0) {
+    spawnFloatText(u.r, u.c, `${label}-${real}階`, 'info');
+  }
+  return real;
+}
 function drainEnemyShaQi(u, amt, label = '') {
   if (!u || u.hp <= 0 || amt <= 0) return 0;
+  if (isHumanControlledTeam(u.team)) {
+    const drop = amt >= 999 ? 99 : (amt >= 45 ? 2 : 1);
+    return loseMorale(u, drop, label ? label.replace(/化煞|化氣/g, '挫銳') : '挫銳');
+  }
   if (!isPvpBattle() && u.team !== 'enemy') return 0;
   const before = u.qi || 0;
   if (before <= 0) return 0;
-  const effAmt = (isPvpBattle() && amt < 999) ? Math.max(8, Math.round(amt * 0.7)) : amt;
-  const real = effAmt >= 999 ? before : Math.min(before, effAmt);
+  const real = amt >= 999 ? before : Math.min(before, amt);
   u.qi = Math.max(0, before - real);
   if (real > 0) {
-    if (isPvpBattle()) {
-      const cleanLbl = label ? label.replace('化煞', '化氣') : '';
-      spawnFloatText(u.r, u.c, cleanLbl ? `${cleanLbl}-${real}氣` : (amt >= 999 ? '浩然氣歸零！' : `化氣-${real}`), 'info');
-    } else {
-      spawnFloatText(u.r, u.c, label ? `${label}-${real}煞` : (amt >= 999 ? '煞氣歸零！' : `煞氣-${real}`), 'info');
-    }
+    spawnFloatText(u.r, u.c, label ? `${label}-${real}煞` : (amt >= 999 ? '煞氣歸零！' : `煞氣-${real}`), 'info');
   }
   return real;
 }
 function isYanPurifyBoost(target) {
   if (!target) return false;
-  if (isPvpBattle()) {
-    return Boolean((target.qi || 0) >= 80 || target.buffTurns > 0 || target.hasteBuffTurns > 0 || (target.shield || 0) > 0);
+  if (isHumanControlledTeam(target.team)) {
+    return Boolean((target.qi || 0) >= 3);
   }
   return target.enemyType === 'boss';
 }
@@ -875,16 +868,16 @@ function getPvpHeroStatSummary(heroId) {
   const jb = getUnitJadeSlotBonuses(prog);
   const slotStatM = 1 + jb.statPct;
   const jades = (prog.jadeSlots || []).filter(jid => jid && jid !== 'none');
-  const fuqiuDefM = jades.includes('jade_fuqiu') ? 1.15 : 1.0;
-  const minxingBonus = (jades.includes('jade_minxing') && tpl.trigram === 'xun') ? 1 : 0;
+  const houdeDefM = jades.includes('jade_houde') ? 1.15 : 1.0;
+  const minxingBonus = jades.includes('jade_minxing') ? 1 : 0;
   const hp = tpl.maxHp + lvB * 10 + (inner.li || 0) * 18 + jb.hpBonus;
   const atk = Math.round((tpl.baseAtk + lvB * 3 + (inner.she || 0) * 5 + eqB.atk) * slotStatM);
-  const def = Math.round((tpl.baseDef + lvB * 2 + (inner.shu || 0) * 3) * slotStatM * fuqiuDefM);
+  const def = Math.round((tpl.baseDef + lvB * 2 + (inner.shu || 0) * 3) * slotStatM * houdeDefM);
   const move = tpl.baseMove + (inner.yu || 0) + minxingBonus;
   const baseRange = tpl.range || (tpl.basicId ? DATA_SKILLS[tpl.basicId].range : 1);
-  const range = baseRange + (prog.equip.weapon === 'ex_zixia' ? 1 : 0) + minxingBonus;
+  const range = baseRange + minxingBonus;
   const critPct = Math.round(((inner.num || 0) * 0.08 + eqB.crit) * 100);
-  const startQi = Math.round(Math.min(85, 35 + (inner.yue || 0) * 12 + eqB.qi) * 0.85);
+  const startQi = 0;
   return { hp, atk, def, move, range, critPct, startQi, prog, jades };
 }
 
@@ -920,12 +913,12 @@ function openPvpHeroPreview(heroId) {
         <div style="flex:1; min-width:0;">
           <div style="font-weight:900; color:#ecd29b;">${tpl.role}｜${tpl.yinYang}・本命${TRIGRAM_LABELS[tpl.trigram]}卦</div>
           <div style="font-size:0.73rem; color:#cfc7b8; margin-top:3px;">血 <strong>${st.hp}</strong>｜攻 <strong>${st.atk}</strong>｜防 <strong>${st.def}</strong></div>
-          <div style="font-size:0.72rem; color:#8ec9c2; margin-top:2px;">移 ${st.move}格｜程 ${st.range}格｜暴 +${st.critPct}%｜開局氣 ${st.startQi}</div>
+          <div style="font-size:0.72rem; color:#8ec9c2; margin-top:2px;">移 ${st.move}格｜程 ${st.range}格｜暴 +${st.critPct}%｜戰意 0/5</div>
         </div>
       </div>
       ${aura ? `<div style="background:linear-gradient(180deg,#2a2010,#17120a); border:1px solid #d4af6a; border-radius:6px; padding:6px 8px; font-size:0.74rem; color:#fff0cc; margin-bottom:5px; line-height:1.45;">👑 <strong style="color:#ffd98a;">#1 主帥光環【${aura.name}】</strong>：${aura.desc}</div>` : ''}
       ${passiveTxt ? `<div style="background:#101e1d; border:1px solid #3f756e; border-radius:6px; padding:5px 8px; font-size:0.71rem; color:#cdeae6; margin-bottom:5px; line-height:1.45;">✦ <strong style="color:#8ec9c2;">專屬特性</strong>：${passiveTxt}</div>` : ''}
-      ${wEq ? `<div style="font-size:0.72rem; color:#d6cebf; margin-bottom:6px;"><strong>專武【${wEq.name}】：</strong>${wEq.shortDesc}</div>` : ''}
+      ${wEq ? `<div style="font-size:0.72rem; color:#d6cebf; margin-bottom:6px;"><strong>專武【${wEq.name}】（戰意≥2開鋒）：</strong>${wEq.shortDesc}</div>` : ''}
       ${jHtml}
       <div class="skill-orb-bar${skillCnt >= 5 ? ' count-5' : ''}" style="margin-top:6px;">${skillsHtml}</div>`,
     actions
@@ -951,7 +944,7 @@ function buildUnitStatusDetailsHtml(u) {
     else if (qbLv === 1) buffs.push(`⚡ <strong>奇兵不器 Lv.1</strong>：最大血+12%、開局+45盾`);
   }
   if (hasHexResonance(u)) {
-    buffs.push(`☯ <strong>天時共鳴【${hex.name}】</strong>：全傷害 +15%、技能耗氣 -15%`);
+    buffs.push(`☯ <strong>天時共鳴【${hex.name}】</strong>：全傷害 +15%、承受傷害 -10%`);
   }
   if (isPvpBattle() && getHeroKey(u) === 'p_zhonggong' && PVP_ALTAR_SET.has(keyOf(u.r, u.c))) {
     buffs.push(`⛰ <strong>杏壇坐鎮</strong>：防禦 +25%、免疫擊退`);
@@ -1111,9 +1104,9 @@ function openPvpUnitDetail(unitId) {
       <div class="detail-hero-row">
         ${buildAvatarHtml(hk, 'md', false)}
         <div style="flex:1; min-width:0;">
-          <div style="font-weight:900; color:#ecd29b;">HP ${u.hp}/${u.maxHp}${u.shield > 0 ? ` ＋ 盾${u.shield}` : ''}｜氣 ${u.qi}/100</div>
+          <div style="font-weight:900; color:#ecd29b;">HP ${u.hp}/${u.maxHp}${u.shield > 0 ? ` ＋ 盾${u.shield}` : ''}｜戰意 ${u.qi}/${MAX_MORALE}${u.qi >= 2 ? '（專武開鋒）' : '（蓄勢）'}</div>
           <div style="font-size:0.73rem; color:#cfc7b8; margin-top:2px;">攻 ${atkStr}｜防 ${defStr}｜移 ${s.move}｜射程 ${s.range}</div>
-          <div style="font-size:0.71rem; color:#8ec9c2; margin-top:2px;">專武：${wEq ? wEq.name : '無'}｜本命：${TRIGRAM_LABELS[tpl.trigram]}卦</div>
+          <div style="font-size:0.71rem; color:#8ec9c2; margin-top:2px;">專武：${wEq ? `${wEq.name}${u.qi >= 2 ? '(開鋒)' : '(2階開鋒)'}` : '無'}｜CD：技${u.skillCd || 0} / 絕${u.ultCd || 0}</div>
         </div>
       </div>
       ${buildUnitStatusDetailsHtml(u)}
@@ -1138,16 +1131,16 @@ function applyHealAmount(u, rawAmt) {
 
 // 全部 10 組跨角色羈絆合體奧義（全 15 名將皆有專屬合體技）
 const BOND_PAIRS = [
-  { id: 'kong_hui',         name: '孔子 × 顏回',         comboName: '吾與點也', unlockLv: 2, desc: '相鄰滿氣：全軍滿血淨化、其餘友軍滿氣＋全場聖光審判真傷' },
-  { id: 'kong_lu',          name: '孔子 × 子路',         comboName: '死生有命', unlockLv: 2, desc: '相鄰滿氣：雙人合攻 2.2× 穿防 50% 必暴斬首＋暈眩＋孔子瞬移！' },
-  { id: 'gong_wo',          name: '子貢 × 宰我',         comboName: '端木賜問', unlockLv: 2, desc: '夾擊或相鄰滿氣：強制扣目標50%現血、清空煞氣歸零＋懷疑人生3回合' },
-  { id: 'ziyou_zixia',      name: '子游 × 子夏',         comboName: '文學雙璧', unlockLv: 2, desc: '距離≤3滿氣：天籟聚攏全敵＋萬箭齊發毀滅清場' },
+  { id: 'kong_hui',         name: '孔子 × 顏回',         comboName: '吾與點也', unlockLv: 2, desc: '相鄰戰意≥4：全軍滿血淨化、其餘友軍滿氣＋全場聖光審判真傷' },
+  { id: 'kong_lu',          name: '孔子 × 子路',         comboName: '死生有命', unlockLv: 2, desc: '相鄰戰意≥4：雙人合攻 2.2× 穿防 50% 必暴斬首＋暈眩＋孔子瞬移！' },
+  { id: 'gong_wo',          name: '子貢 × 宰我',         comboName: '端木賜問', unlockLv: 2, desc: '夾擊或相鄰戰意≥4：強制扣目標50%現血、清空煞氣歸零＋懷疑人生3回合' },
+  { id: 'ziyou_zixia',      name: '子游 × 子夏',         comboName: '文學雙璧', unlockLv: 2, desc: '距離≤3戰意≥4：天籟聚攏全敵＋萬箭齊發毀滅清場' },
   { id: 'trio',             name: '孔門三傑(孔/路/回)',   comboName: '君子固窮', unlockLv: 2, desc: '全軍均血<25%：全軍血量百分比反轉＋無敵3回合＋雙倍攻' },
-  { id: 'kong_nanzi',       name: '孔子 × 南子',         comboName: '天厭之！', unlockLv: 2, desc: '相鄰滿氣：全場敵軍混亂自相殘殺＋九天神雷雙倍暴擊' },
-  { id: 'lu_taishan',       name: '子路 × 泰山婦人',      comboName: '以直報怨', unlockLv: 2, desc: '相鄰滿氣：白額猛虎衝陣造成範圍真傷並附大範圍暈眩' },
-  { id: 'min_boniu',        name: '閔子騫 × 冉伯牛',      comboName: '冰心同命', unlockLv: 2, desc: '相鄰滿氣：將全軍所有負面狀態轉嫁給3格內敵軍並附極寒緩速、破防與真傷，同時全隊獲厚護盾＋減傷' },
-  { id: 'zhonggong_ranyou', name: '仲弓 × 冉有',         comboName: '南面治賦', unlockLv: 2, desc: '距離≤2滿氣：仲弓震地範圍嘲諷＋破防，冉有側翼瞬召2座滿血箭塔並立即齊射壓制全敵' },
-  { id: 'agu_yanzhengzai',  name: '阿谷處女 × 顏徵在',    comboName: '清流聖庇', unlockLv: 2, desc: '距離≤2滿氣：全軍大幅回血淨化，並賦予全隊1回合80%高閃避反擊與反傷護盾' }
+  { id: 'kong_nanzi',       name: '孔子 × 南子',         comboName: '天厭之！', unlockLv: 2, desc: '相鄰戰意≥4：全場敵軍混亂自相殘殺＋九天神雷雙倍暴擊' },
+  { id: 'lu_taishan',       name: '子路 × 泰山婦人',      comboName: '以直報怨', unlockLv: 2, desc: '相鄰戰意≥4：白額猛虎衝陣造成範圍真傷並附大範圍暈眩' },
+  { id: 'min_boniu',        name: '閔子騫 × 冉伯牛',      comboName: '冰心同命', unlockLv: 2, desc: '相鄰戰意≥4：將全軍所有負面狀態轉嫁給3格內敵軍並附極寒緩速、破防與真傷，同時全隊獲厚護盾＋減傷' },
+  { id: 'zhonggong_ranyou', name: '仲弓 × 冉有',         comboName: '南面治賦', unlockLv: 2, desc: '距離≤2戰意≥4：仲弓震地範圍嘲諷＋破防，冉有側翼瞬召2座滿血箭塔並立即齊射壓制全敵' },
+  { id: 'agu_yanzhengzai',  name: '阿谷處女 × 顏徵在',    comboName: '清流聖庇', unlockLv: 2, desc: '距離≤2戰意≥4：全軍大幅回血淨化，並賦予全隊1回合80%高閃避反擊與反傷護盾' }
 ];
 
 // 12 關春秋列國輿圖（7 主線 + 5 隱藏支線，完整覆蓋 12 位新武將首通收徒）

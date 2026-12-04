@@ -1,4 +1,4 @@
-// 《論語戰棋・墨韻》v2.5 — 精靈圖載入 / 存檔 / 輿圖 / 圖鑑 / 天道之塔 / 瀏覽器檢測
+// 《論語戰棋・墨韻》v3.0 — 浩然戰意・單一本命天賦・專武二階開鋒 UI 模組
 // ============================================================================
 // 二、 資料夾自動載入精靈圖引擎（找不到圖自動維持白盒，絕不當機）
 // ============================================================================
@@ -908,21 +908,25 @@ function buildCompactStatsHtml(tpl, prog) {
   const inner = prog.inner || {};
   const eqB = getEquipStatBonus(prog.equip);
   const jb = getUnitJadeSlotBonuses(prog);
+  const slotStatM = 1 + jb.statPct;
+  const jades = (prog.jadeSlots || []).filter(jid => jid && jid !== 'none');
+  const houdeDefM = jades.includes('jade_houde') ? 1.15 : 1.0;
+  const minxingBonus = jades.includes('jade_minxing') ? 1 : 0;
   const hpVal = tpl.maxHp + lvB * 10 + (inner.li || 0) * 18 + jb.hpBonus;
-  const atkVal = tpl.baseAtk + lvB * 3 + (inner.she || 0) * 5 + eqB.atk;
-  const defVal = tpl.baseDef + lvB * 2 + (inner.shu || 0) * 3;
-  const moveVal = tpl.baseMove + (inner.yu || 0);
+  const atkVal = Math.round((tpl.baseAtk + lvB * 3 + (inner.she || 0) * 5 + eqB.atk) * slotStatM);
+  const defVal = Math.round((tpl.baseDef + lvB * 2 + (inner.shu || 0) * 3) * slotStatM * houdeDefM);
+  const moveVal = tpl.baseMove + (inner.yu || 0) + minxingBonus;
   const critVal = Math.round(((inner.num || 0) * 0.08 + eqB.crit) * 100);
   const basicSk = DATA_SKILLS[tpl.basicId];
   const baseRng = (basicSk && basicSk.range) ? basicSk.range : (tpl.range || 1);
-  const rngVal = baseRng + (prog.equip && prog.equip.weapon === 'ex_zixia' ? 1 : 0);
+  const rngVal = baseRng + minxingBonus;
 
   const norm = (v, lo, hi) => Math.max(0.22, Math.min(1, 0.22 + ((v - lo) / Math.max(1, hi - lo)) * 0.78));
   const axes = [
-    { key: 'hp',   label: '生命', valText: `${hpVal}`,     ratio: norm(hpVal, 285, 362),  color: '#79c997' },
-    { key: 'atk',  label: '攻擊', valText: `${atkVal}`,    ratio: norm(atkVal, 94, 116),  color: '#f08c7a' },
-    { key: 'def',  label: '防禦', valText: `${defVal}`,    ratio: norm(defVal, 44, 60),   color: '#8ec9c2' },
-    { key: 'move', label: '機動', valText: `${moveVal}格`, ratio: norm(moveVal, 3.5, 6),  color: '#ecd29b' },
+    { key: 'hp',   label: '生命', valText: `${hpVal}`,     ratio: norm(hpVal, 290, 415),  color: '#79c997' },
+    { key: 'atk',  label: '攻擊', valText: `${atkVal}`,    ratio: norm(atkVal, 118, 152), color: '#f08c7a' },
+    { key: 'def',  label: '防禦', valText: `${defVal}`,    ratio: norm(defVal, 56, 88),   color: '#8ec9c2' },
+    { key: 'move', label: '機動', valText: `${moveVal}格`, ratio: norm(moveVal, 3.5, 6.5),color: '#ecd29b' },
     { key: 'rng',  label: '射程', valText: `${rngVal}格`,  ratio: Math.min(1, 0.22 + (rngVal - 1) * 0.195), color: '#c792ea' },
     { key: 'crit', label: '暴擊', valText: `${critVal}%`,  ratio: norm(critVal, 12, 27),  color: '#f5b864' }
   ];
@@ -1056,7 +1060,7 @@ function showSkillDetailDialog(uid, slotType) {
           <div class="detail-hero-icon" style="border-color:${isGong ? '#d4af6a' : '#9370a8'};">${getInkSvgIcon('sk_hex', isGong ? '#ecd29b' : '#dfc7ed')}</div>
           <div>
             <div style="font-weight:900; color:${isGong ? '#ecd29b' : '#dfc7ed'};">${isGong ? '子貢專屬・不耗行動點' : '孔子專屬・不耗行動點'}</div>
-            <div style="font-size:0.72rem; color:#8ec9c2; margin-top:2px;">${isGong ? '0 AP｜耗 300 兩｜每場限 1 次｜無戰吼' : '0 AP｜耗 40 氣｜5v5 限 2 次 / 3v3 限 1 次'}</div>
+            <div style="font-size:0.72rem; color:#8ec9c2; margin-top:2px;">${isGong ? '0 AP｜耗 300 兩｜每場限 1 次｜無戰吼' : '0 AP｜戰意 ≥2（非主帥降 1 階）｜每場限 2 次'}</div>
           </div>
         </div>
         <div style="font-size:0.76rem; color:#d6cebf; line-height:1.5; margin-bottom:8px;">
@@ -1101,23 +1105,17 @@ function showSkillDetailDialog(uid, slotType) {
   let dispDesc = sk.desc;
   let dispRange = sk.rangeText;
   if (inPvpCtx) {
-    if (sk.type === 'yan_purify') {
-      dispRange = '遠程 2 格(制高氣)';
-      dispDesc = '【實戰效果】溫和禮法光波（1.15×攻，+25 氣），命中削去對手浩然氣；若目標浩然氣 ≥ 80 或帶有增益／護盾，傷害 +35% 並大幅化氣！';
-    } else if (sk.type === 'bribe') {
-      dispRange = '敵將 3 格(重金買命)';
-      dispDesc = '【實戰效果・重金買命】消耗 50 氣＋300 兩：對 3 格內敵將造成 1.25× 攻真實傷害（目標血量 ≤55% 時觸發 1.75× 重金斬殺真傷），並奪取對手 30 浩然氣！';
-    } else if (sk.type === 'harsh_tax_curse') {
-      dispDesc = '【演武改寫】消耗 50 氣：為敵方全體施加 2 回合【苛政】詛咒，大回合結算遭猛虎撕咬承受 45 真傷並化氣（專武咒殺額外 +25 氣）。';
-    } else if (sk.type === 'wo_confuse' || sk.type === 'stealth_charm') {
-      dispDesc += '<br><span style="color:#8ec9c2;">★ 演武【混亂】效果：封鎖絕招／大絕／合體，且普攻傷害 -35%（1 回合）。</span>';
+    if (sk.type === 'wo_confuse' || sk.type === 'stealth_charm') {
+      dispDesc += '<br><span style="color:#8ec9c2;">★ 【混亂】效果：封鎖絕招／大絕／合體，且普攻傷害 -35%（1 回合）。</span>';
     } else if (sk.type === 'taunt_thorns') {
-      dispDesc += '<br><span style="color:#8ec9c2;">★ 演武【嘲諷】效果：3 格內對手所有攻擊型招式強制鎖定仲弓！</span>';
-    } else if (dispDesc.includes('煞氣')) {
-      dispDesc = dispDesc.replace(/煞氣/g, '對手浩然氣');
+      dispDesc += '<br><span style="color:#8ec9c2;">★ 【嘲諷】效果：3 格內對手所有攻擊型招式強制鎖定仲弓，且仲弓免疫挫銳！</span>';
     }
   }
-  const costTxt = sk.qiCost > 0 ? `消耗 ${sk.qiCost} 浩然氣${sk.goldCost ? ` ＋ ${sk.goldCost} 兩` : ''}` : '無消耗（命中回復 +25 氣）';
+  const costTxt = slotType === 'basic'
+    ? '戰意 0 階（命中獲得 +1 階浩然戰意）'
+    : (slotType === 'skill'
+      ? `戰意門檻 ≥${sk.qiCost || 2} 階（不消耗）｜CD ${sk.cd || 2} 回合${sk.goldCost ? `｜${sk.goldCost} 兩` : ''}`
+      : `戰意門檻 ≥${sk.qiCost || 4} 階（施放落 ${sk.qiDrop || 2} 階）｜CD ${sk.cd || 3} 回合${sk.goldCost ? `｜${sk.goldCost} 兩` : ''}`);
   showInkDialog({
     seal: slotType === 'ult' ? '絕' : (slotType === 'skill' ? '技' : '攻'),
     sealTone: slotType === 'basic' ? 'info' : 'warn',
@@ -1671,8 +1669,8 @@ function openHeroAltarNodeDialog(uid, nodeType, idx = 0) {
         <div class="detail-hero-row">
           <div class="detail-hero-icon" style="border-color:#d4af6a;">${getInkSvgIcon(getEquipIconKind(wEq.id), '#ecd29b')}</div>
           <div>
-            <div style="font-weight:900; color:#ecd29b;">${tpl.name} 專屬神兵（全場內建滿配）</div>
-            <div style="font-size:0.73rem; color:#8ec9c2; margin-top:2px;">無需鍛造・出戰自動配戴</div>
+            <div style="font-weight:900; color:#ecd29b;">${tpl.name} 專屬神兵（戰意 ≥2 階開鋒）</div>
+            <div style="font-size:0.73rem; color:#8ec9c2; margin-top:2px;">戰意達 2 階時覺醒專武特效・跌回 1 階熄火</div>
           </div>
         </div>
         <div style="font-size:0.82rem; line-height:1.55;">${wEq.shortDesc}</div>`,
@@ -1692,8 +1690,8 @@ function openHeroAltarNodeDialog(uid, nodeType, idx = 0) {
         <div class="detail-hero-row">
           <div class="detail-hero-icon" style="border-color:#d4af6a;">${getInkSvgIcon('jade', '#ecd29b')}</div>
           <div>
-            <div style="font-weight:900; color:#ecd29b;">本命【${triName}】玉簡・自動覺醒</div>
-            <div style="font-size:0.73rem; color:#79c997; margin-top:2px;">天時切至${triName}時再享全傷+15% / 耗氣-15%</div>
+            <div style="font-weight:900; color:#ecd29b;">本命【${triName}】單一融合天賦</div>
+            <div style="font-size:0.73rem; color:#79c997; margin-top:2px;">天時切至${triName}時享全傷害 +15% / 減傷 10%</div>
           </div>
         </div>
         <div style="font-size:0.8rem; line-height:1.55; margin-bottom:8px;">${c.baseDesc}</div>
@@ -1845,7 +1843,7 @@ function renderCampScene(scrollSelectedIntoView = false) {
               <span class="hero-altar-name">${tpl.name}</span>
               <span class="pill ${owned ? 'green' : ''}" style="font-size:0.6rem;">${owned ? '✓ 已收服' : '🔒 通關收服'}</span>
             </div>
-            <div class="hero-altar-role">${tpl.role}｜開局氣 ${st.startQi}</div>
+            <div class="hero-altar-role">${tpl.role}｜浩然戰意 0/5</div>
           </div>
           <button type="button" class="hero-trigram-portal" onclick="toggleCampHeroLayer(2)">
             ${buildTrigramYaoHtml(tpl.trigram, false)}
@@ -1892,14 +1890,9 @@ function renderCampScene(scrollSelectedIntoView = false) {
                 <div class="orb-label">${wEq ? wEq.name : '內建神兵'}</div>
               </button>
               ${j0 ? `<button type="button" class="hero-orb-node tone-jade" onclick="openHeroAltarNodeDialog('${uid}','jade',0)">
-                <span class="orb-tag">天賦上</span>
+                <span class="orb-tag">本命天賦</span>
                 <div class="orb-medallion">${getInkSvgIcon('jade', '#ecd29b')}</div>
                 <div class="orb-label">${j0.name}</div>
-              </button>` : ''}
-              ${j1 ? `<button type="button" class="hero-orb-node tone-jade" onclick="openHeroAltarNodeDialog('${uid}','jade',1)">
-                <span class="orb-tag">天賦下</span>
-                <div class="orb-medallion">${getInkSvgIcon('jade', '#79c997')}</div>
-                <div class="orb-label">${j1.name}</div>
               </button>` : ''}
             </div>
           </div>
@@ -1913,7 +1906,7 @@ function renderCampScene(scrollSelectedIntoView = false) {
               ${buildAvatarHtml(uid, 'sm', false)}
               <div>
                 <div style="font-family:var(--font-serif); font-size:0.88rem; font-weight:900; color:#fff;">${tpl.name}・六維星圖</div>
-                <div style="font-size:0.64rem; color:#8ec9c2;">全角滿配基準・開局氣 ${st.startQi}</div>
+                <div style="font-size:0.64rem; color:#8ec9c2;">全角滿配實戰基準・浩然戰意 0/5</div>
               </div>
             </div>
             <div class="hero-altar-l2-actions">
