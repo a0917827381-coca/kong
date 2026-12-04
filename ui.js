@@ -1554,6 +1554,8 @@ const HERO_COMBO_MAP = {
   p_taishan: ['lu_taishan']
 };
 let campHeroViewLayer = 1;
+let campHeroSwipeDir = '';
+let campSwipeSuppressClickUntil = 0;
 
 function getHeroComboPairs(uid) {
   const ids = HERO_COMBO_MAP[uid] || [];
@@ -1676,17 +1678,77 @@ function openHeroAltarNodeDialog(uid, nodeType, idx = 0) {
   }
 }
 
-function selectCampChar(uid) {
+function getCampVisibleHeroIds() {
+  const recSet = new Set(Object.keys(saveData.roster || {}));
+  return (campRosterFilter === 'deployed')
+    ? ALL_PLAYER_IDS.filter(id => recSet.has(id))
+    : ALL_PLAYER_IDS;
+}
+
+function selectCampChar(uid, keepLayer = true) {
   campTalentCharId = uid;
-  campHeroViewLayer = 1;
+  if (!keepLayer) campHeroViewLayer = 1;
+  campHeroSwipeDir = '';
   renderCampScene();
 }
 
-function renderCampScene() {
+function stepCampChar(delta) {
+  const visibleIds = getCampVisibleHeroIds();
+  if (visibleIds.length <= 1) return;
+  const curIdx = visibleIds.indexOf(campTalentCharId);
+  const nextIdx = (curIdx < 0)
+    ? 0
+    : (curIdx + delta + visibleIds.length) % visibleIds.length;
+  campTalentCharId = visibleIds[nextIdx];
+  campHeroSwipeDir = delta > 0 ? 'next' : 'prev';
+  AudioManager.play('click');
+  renderCampScene(true);
+}
+
+function initCampStageSwipe() {
+  const el = document.getElementById('focusCharHeader');
+  if (!el || el.dataset.swipeBound) return;
+  el.dataset.swipeBound = '1';
+
+  let startX = 0, startY = 0, tracking = false, pointerId = null;
+
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    tracking = true;
+    pointerId = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+  }, { passive: true });
+
+  const finishSwipe = e => {
+    if (!tracking || e.pointerId !== pointerId) return;
+    tracking = false;
+    pointerId = null;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      campSwipeSuppressClickUntil = Date.now() + 320;
+      // 往左滑 (dx < 0) -> 下一個角色；往右滑 (dx > 0) -> 上一個角色
+      stepCampChar(dx < 0 ? 1 : -1);
+    }
+  };
+
+  el.addEventListener('pointerup', finishSwipe, { passive: true });
+  el.addEventListener('pointercancel', () => { tracking = false; pointerId = null; }, { passive: true });
+
+  // 滑動切換時攔截殘留點擊，避免誤觸玉符彈窗
+  el.addEventListener('click', e => {
+    if (Date.now() < campSwipeSuppressClickUntil) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+}
+
+function renderCampScene(scrollSelectedIntoView = false) {
+  initCampStageSwipe();
   const recSet = new Set(Object.keys(saveData.roster || {}));
-  const visibleIds = (campRosterFilter === 'deployed')
-    ? ALL_PLAYER_IDS.filter(id => recSet.has(id))
-    : ALL_PLAYER_IDS;
+  const visibleIds = getCampVisibleHeroIds();
 
   if (!visibleIds.includes(campTalentCharId)) {
     campTalentCharId = visibleIds[0] || 'p_kong';
@@ -1715,6 +1777,12 @@ function renderCampScene() {
       <span class="roster-tile-name">${tpl.name}</span>`;
     carousel.appendChild(tile);
   });
+  if (scrollSelectedIntoView) {
+    const selTile = carousel.querySelector('.roster-tile.selected');
+    if (selTile && selTile.scrollIntoView) {
+      selTile.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }
 
   const uid = campTalentCharId;
   const tpl = DATA_UNITS[uid];
@@ -1732,9 +1800,12 @@ function renderCampScene() {
     const passiveTitleMatch = rawPassive.match(/【([^】]+)】/);
     const passiveShortTitle = passiveTitleMatch ? passiveTitleMatch[1].slice(0, 6) : '專屬特性';
 
+    const swipeAnimCls = campHeroSwipeDir === 'next' ? ' swipe-in-next' : (campHeroSwipeDir === 'prev' ? ' swipe-in-prev' : '');
+    campHeroSwipeDir = '';
+
     if (campHeroViewLayer === 1) {
       document.getElementById('focusCharHeader').innerHTML = `
-        <div class="hero-altar-stage layer-1">
+        <div class="hero-altar-stage layer-1${swipeAnimCls}">
           <button type="button" class="hero-stage-seal-btn" onclick="toggleCampHeroLayer(3)" title="檢視六維星圖">
             <span class="seal-glyph">六維</span>
           </button>
@@ -1760,7 +1831,7 @@ function renderCampScene() {
     } else if (campHeroViewLayer === 2) {
       const j0 = jList[0], j1 = jList[1];
       document.getElementById('focusCharHeader').innerHTML = `
-        <div class="hero-altar-stage layer-2">
+        <div class="hero-altar-stage layer-2${swipeAnimCls}">
           <div class="hero-altar-bg-watermark">${buildTrigramYaoHtml(tpl.trigram, true)}</div>
           <div class="hero-altar-l2-head">
             <div class="hero-altar-l2-who">
@@ -1806,10 +1877,11 @@ function renderCampScene() {
               </button>` : ''}
             </div>
           </div>
+          <div class="hero-swipe-hint">‹ 左右滑動切換名將 ›</div>
         </div>`;
     } else {
       document.getElementById('focusCharHeader').innerHTML = `
-        <div class="hero-altar-stage layer-3">
+        <div class="hero-altar-stage layer-3${swipeAnimCls}">
           <div class="hero-altar-l2-head">
             <div class="hero-altar-l2-who">
               ${buildAvatarHtml(uid, 'sm', false)}
@@ -1826,6 +1898,7 @@ function renderCampScene() {
           <div class="hero-stats-stage-body">
             ${buildCompactStatsHtml(tpl, prog)}
           </div>
+          <div class="hero-swipe-hint">‹ 左右滑動切換名將 ›</div>
         </div>`;
     }
 

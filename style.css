@@ -3530,3 +3530,37 @@
 .skill-orb-bar.count-5 .skill-orb-name {
   font-size: 0.63rem;
 }
+
+
+/* ==================== v2.5.4 主舞台左右滑動切換名將 ==================== */
+.mobile-shell.in-camp .hero-altar-stage {
+  touch-action: pan-y;
+  cursor: grab;
+}
+.mobile-shell.in-camp .hero-altar-stage:active {
+  cursor: grabbing;
+}
+.hero-altar-stage.swipe-in-next {
+  animation: altarSwipeNext 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero-altar-stage.swipe-in-prev {
+  animation: altarSwipePrev 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes altarSwipeNext {
+  from { opacity: 0.35; transform: translateX(28px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes altarSwipePrev {
+  from { opacity: 0.35; transform: translateX(-28px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.hero-swipe-hint {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  font-size: 0.64rem;
+  color: rgba(181, 173, 158, 0.62);
+  letter-spacing: 2px;
+  pointer-events: none;
+  padding-top: 2px;
+}
