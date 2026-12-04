@@ -3625,3 +3625,392 @@ html, body {
   max-width: 144px;
   height: auto;
 }
+
+
+/* ==================== v2.5.6 杏壇演武・水墨點將台＋精選 3 隊本機儲存 ==================== */
+.pvp-stage-modal {
+  padding: 12px 11px 11px !important;
+  gap: 7px !important;
+  max-height: 92dvh !important;
+  overflow-y: auto;
+}
+.pvp-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pvp-stage-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.pvp-stage-title-wrap h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.pvp-stage-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  background: #1a1815;
+  border: 1px solid #6e5938;
+  color: #cfc7b8;
+}
+.pvp-stage-pill.ready {
+  background: #122923;
+  border-color: #6ea8a1;
+  color: #9dd4cc;
+}
+.pvp-stage-head-btns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.pvp-head-circle-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #594b34;
+  background: #171614;
+  color: #ecd29b;
+  font-size: 0.78rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.pvp-head-circle-btn:active { transform: scale(0.92); }
+.pvp-enemy-intel {
+  font-size: 0.69rem;
+  line-height: 1.4;
+  background: #211112;
+  border: 1px solid #a8352e;
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: #ffd6d2;
+}
+
+/* 精選 3 組隊伍頁籤列 */
+.pvp-preset-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pvp-preset-tabs {
+  display: flex;
+  gap: 5px;
+  flex: 1;
+}
+.pvp-preset-tab {
+  flex: 1;
+  background: linear-gradient(180deg, #1b1a18 0%, #111112 100%);
+  border: 1px solid #453c2e;
+  border-radius: 6px;
+  padding: 5px 4px;
+  color: #a89f8f;
+  font-family: var(--font-serif);
+  font-size: 0.76rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+}
+.pvp-preset-tab:active { transform: scale(0.96); }
+.pvp-preset-tab.active {
+  background: linear-gradient(180deg, #3c2c15 0%, #22190c 100%);
+  border-color: #ecd29b;
+  color: #fff3d6;
+  box-shadow: 0 0 10px rgba(212, 175, 106, 0.25);
+}
+.pvp-tab-cnt {
+  font-family: var(--font-sans);
+  font-size: 0.6rem;
+  font-weight: 800;
+  opacity: 0.78;
+}
+.pvp-preset-tools {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.pvp-mini-tool-btn {
+  width: 30px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid #4d4334;
+  background: #181715;
+  color: #ecd29b;
+  font-size: 0.82rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.pvp-mini-tool-btn:active { transform: scale(0.92); }
+
+/* 5 席位橫排出戰陣容 */
+.pvp-formation-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  padding: 7px 5px 6px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 0%, rgba(212, 175, 106, 0.10) 0%, rgba(15, 15, 16, 0.88) 80%);
+  border: 1px solid rgba(212, 175, 106, 0.26);
+}
+.pvp-slot-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.pvp-slot-circle {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  padding: 0;
+  border: 1.8px solid #5ea8a0;
+  background: radial-gradient(circle at 50% 40%, #24211c 0%, #111112 85%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.pvp-slot-circle:active { transform: scale(0.92); }
+.pvp-slot-item.is-cmd .pvp-slot-circle.filled {
+  border: 2px solid #f0d290;
+  box-shadow: 0 0 12px rgba(236, 210, 155, 0.42);
+}
+.pvp-slot-circle.empty {
+  border: 1.5px dashed #4a4337;
+  background: rgba(14, 14, 15, 0.65);
+  color: #6e6659;
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  font-weight: 900;
+  cursor: default;
+}
+.pvp-slot-circle .sprite-avatar-frame.sm,
+.pvp-slot-circle .char-chip {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+.pvp-slot-crown,
+.pvp-slot-idx {
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  z-index: 3;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 999px;
+  font-family: var(--font-serif);
+  font-size: 0.56rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pvp-slot-crown {
+  background: linear-gradient(135deg, #c99738, #8c5e14);
+  border: 1px solid #fff0cc;
+  color: #fff8e6;
+}
+.pvp-slot-idx {
+  background: #1b4340;
+  border: 1px solid #6ea8a1;
+  color: #dff5f2;
+}
+.pvp-slot-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 100%;
+}
+.pvp-slot-name {
+  font-family: var(--font-serif);
+  font-size: 0.65rem;
+  font-weight: 900;
+  color: #eae3d5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.pvp-slot-name.muted { color: #756e62; font-weight: 700; }
+.pvp-cmd-tag {
+  font-size: 0.54rem;
+  font-weight: 900;
+  color: #f0d290;
+  letter-spacing: 0.5px;
+}
+.pvp-promote-btn {
+  border: 1px solid rgba(212, 175, 106, 0.45);
+  background: rgba(34, 26, 15, 0.85);
+  color: #ecd29b;
+  border-radius: 999px;
+  font-size: 0.52rem;
+  font-weight: 800;
+  padding: 0 5px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.pvp-promote-btn:active { transform: scale(0.92); background: #4a3518; }
+
+/* 動態主帥＋合體技條 */
+.pvp-synergy-bar {
+  background: rgba(20, 18, 14, 0.88);
+  border: 1px solid rgba(140, 109, 59, 0.45);
+  border-radius: 7px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pvp-syn-cmd {
+  font-size: 0.68rem;
+  color: #ecd29b;
+  line-height: 1.35;
+}
+.pvp-syn-cmd.muted { color: #8c8476; }
+.pvp-syn-combos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pvp-combo-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  background: rgba(92, 54, 128, 0.34);
+  border: 1px solid #9e74bd;
+  color: #ebd0ff;
+}
+
+/* 15 名將 5×3 一屏無捲軸點將盤 */
+.pvp-stage-modal .pvp-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+}
+.pvp-stage-modal .pvp-pick-card {
+  padding: 6px 2px 4px;
+  border-radius: 7px;
+  gap: 2px;
+  border: 1.2px solid #353028;
+  background: linear-gradient(180deg, #191816 0%, #101112 100%);
+}
+.pvp-stage-modal .pvp-pick-card.picked-p1 {
+  border-color: #6ea8a1;
+  background: linear-gradient(180deg, #152b29 0%, #0d1a19 100%);
+  box-shadow: 0 0 8px rgba(110, 168, 161, 0.32);
+}
+.pvp-stage-modal .pvp-pick-card.picked-cmd {
+  border-color: #ecd29b;
+  background: linear-gradient(180deg, #332613 0%, #1a140b 100%);
+  box-shadow: 0 0 10px rgba(236, 210, 155, 0.35);
+}
+.pvp-stage-modal .pvp-pick-card .sprite-avatar-frame.sm,
+.pvp-stage-modal .pvp-pick-card .char-chip {
+  width: 36px;
+  height: 36px;
+  margin-top: 4px;
+}
+.pvp-stage-modal .pvp-pick-num {
+  top: 2px;
+  left: 2px;
+  font-size: 0.52rem;
+  padding: 0 3px;
+  border-radius: 3px;
+}
+.pvp-stage-modal .pvp-pick-card.picked-cmd .pvp-pick-num {
+  background: #b88428;
+  color: #fff8e6;
+}
+.pvp-pick-rng {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  font-size: 0.48rem;
+  font-weight: 800;
+  padding: 0 3px;
+  border-radius: 3px;
+  line-height: 1.25;
+}
+.pvp-pick-rng.melee { background: rgba(168, 53, 46, 0.28); color: #f0a49e; }
+.pvp-pick-rng.ranged { background: rgba(94, 168, 160, 0.26); color: #9ad8d1; }
+.pvp-stage-modal .pvp-pick-yy {
+  top: 2px;
+  right: 3px;
+  font-size: 0.52rem;
+  color: #c7b48b;
+}
+.pvp-stage-modal .pvp-pick-name {
+  font-size: 0.64rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.pvp-stage-modal .pvp-info-btn {
+  bottom: 16px;
+  right: 2px;
+  width: 15px;
+  height: 15px;
+  font-size: 0.54rem;
+}
+
+/* 底部連線操作區 */
+.pvp-action-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 2px;
+}
+.pvp-create-btn {
+  width: 100%;
+  min-height: 38px;
+}
+.pvp-join-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pvp-join-btn {
+  min-width: 82px;
+  min-height: 38px;
+}
+.pvp-status-msg {
+  font-size: 0.7rem;
+  color: #f0a45d;
+  text-align: center;
+  min-height: 0;
+}
+.pvp-status-msg:empty { display: none; }

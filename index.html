@@ -423,48 +423,64 @@
   </div>
 </div>
 
-<!-- 彈窗 0.5：杏壇演武・5v5 跨機 4 碼房號連線對戰 -->
+<!-- 彈窗 0.5：杏壇演武・水墨點將台（含本機 3 組精選隊伍儲存） -->
 <div class="modal-backdrop center" id="pvpSetupModal" onclick="if(event.target===this) closePvpSetupModal()">
-  <div class="modal-sheet briefing-modal-sheet">
-    <div class="row-between">
-      <div>
-        <div id="pvpModalSub" style="font-size:0.7rem; color:#8ec9c2; font-weight:800;">5v5 跨機連線公平競技（全角 Lv.15＋專武＋本命雙玉簡）</div>
-        <h3 id="pvpModalTitle" style="margin:2px 0 0;">⚔ 杏壇演武・跨機連線</h3>
+  <div class="modal-sheet briefing-modal-sheet pvp-stage-modal">
+    <div class="pvp-stage-head">
+      <div class="pvp-stage-title-wrap">
+        <h3 id="pvpModalTitle">⚔ 杏壇演武・點將台</h3>
+        <span class="pvp-stage-pill" id="pvpOnlinePickCount">5/5</span>
       </div>
-      <button class="icon-btn" style="min-height:28px; padding:2px 8px;" onclick="closePvpSetupModal()">✕</button>
+      <div class="pvp-stage-head-btns">
+        <button type="button" class="pvp-head-circle-btn" onclick="openPvpRulesDialog()" title="演武規則">?</button>
+        <button type="button" class="pvp-head-circle-btn" onclick="closePvpSetupModal()" title="關閉">✕</button>
+      </div>
     </div>
-    <div id="pvpModalRules" style="font-size:0.71rem; color:#cfc7b8; line-height:1.45; background:#111214; border:1px solid #3f382d; border-radius:6px; padding:6px 8px;">
-      • <strong>交替單隻行動</strong>：開局卜陰陽定先手（純粹互補制），<strong>#1 順位即為主帥</strong>提供全隊光環。<br>
-      • <strong>雙重勝利</strong>：全滅對手，或大回合結束佔領中央<strong>【杏壇十字 5 格】</strong>先滿 <strong>3 分</strong>勝。
+
+    <div id="pvpEnemyIntelBox" class="pvp-enemy-intel" style="display:none;"></div>
+
+    <!-- 精選 3 組本機隊伍頁籤 ＋ 隨機/清空 -->
+    <div class="pvp-preset-bar" id="pvpPresetBar">
+      <div class="pvp-preset-tabs" id="pvpPresetTabs">
+        <button type="button" class="pvp-preset-tab active" data-pidx="0" onclick="selectPvpPreset(0)">陣一</button>
+        <button type="button" class="pvp-preset-tab" data-pidx="1" onclick="selectPvpPreset(1)">陣二</button>
+        <button type="button" class="pvp-preset-tab" data-pidx="2" onclick="selectPvpPreset(2)">陣三</button>
+      </div>
+      <div class="pvp-preset-tools">
+        <button type="button" class="pvp-mini-tool-btn" onclick="randomizePvpSide()" title="隨機挑選5人">🎲</button>
+        <button type="button" class="pvp-mini-tool-btn" onclick="clearPvpPicks()" title="清空目前陣容">↺</button>
+      </div>
     </div>
-    <div id="pvpEnemyIntelBox" style="display:none; font-size:0.7rem; line-height:1.45; background:#211112; border:1px solid #a8352e; border-radius:6px; padding:6px 8px; color:#ffd6d2;"></div>
-    <div id="pvpCommanderPreview" style="font-size:0.7rem; line-height:1.45; background:#181410; border:1px solid #8c6d3b; border-radius:6px; padding:6px 8px; color:#ecd29b;"></div>
-    <div id="pvpOnlinePickHead" style="display:flex; font-size:0.76rem; color:#ecd29b; font-weight:800; justify-content:space-between; align-items:center;">
-      <span id="pvpOnlinePickCount">請挑選你的出戰 5 人 (5/5)</span>
-      <button class="btn sm" onclick="randomizePvpSide()">🎲 隨機5人</button>
-    </div>
+
+    <!-- 5 席位橫排出戰陣容 -->
+    <div class="pvp-formation-bar" id="pvpFormationSlots"></div>
+
+    <!-- 動態主帥光環 ＋ 本陣合體奧義條 -->
+    <div class="pvp-synergy-bar" id="pvpCommanderPreview"></div>
+
+    <!-- 15 名將 5×3 一屏無捲軸點將盤 -->
     <div class="pvp-pick-grid" id="pvpPickGrid"></div>
-    <div id="pvpTower15Panel" class="pvp-online-box" style="display:none;">
+
+    <!-- 天道15F / 關卡道館 / 跨機連線 操作區 -->
+    <div id="pvpTower15Panel" class="pvp-action-footer" style="display:none;">
       <button class="btn primary" id="btnStartTower15Mirror" style="width:100%;" onclick="startTower15MirrorMatch()">⚔ 迎戰心魔鏡像（滿配 5v5）</button>
-      <div style="font-size:0.71rem; color:#9a9284; text-align:center;">對面 5 名心魔將 100% 複製你的出戰陣容、主帥光環與奇兵紅利！</div>
     </div>
-    <div id="pvpCampaignPanel" class="pvp-online-box" style="display:none;">
+    <div id="pvpCampaignPanel" class="pvp-action-footer" style="display:none;">
       <button class="btn primary" id="btnStartCampaignDojo" style="width:100%;" onclick="confirmStartCampaignDojo()">⚔ 開戰！攻克城池</button>
-      <div id="pvpCampaignHint" style="font-size:0.71rem; color:#9a9284; text-align:center;">全角皆以滿配專屬神兵＋雙本命天賦出戰，看穿敵陣軟克制即可破局！</div>
     </div>
-    <div id="pvpOnlinePanel" class="pvp-online-box">
-      <div id="pvpOnlineIdleView" style="display:flex; flex-direction:column; gap:7px;">
-        <button class="btn primary" id="btnCreateOnlineRoom" style="width:100%;" onclick="createOnlinePvpRoom()">🏠 建立 4 碼房間（當房主）</button>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <input class="pvp-room-input" id="pvpJoinCodeInput" type="tel" maxlength="4" placeholder="4碼房號" inputmode="numeric">
-          <button class="btn gold" id="btnJoinOnlineRoom" onclick="joinOnlinePvpRoom()">🚪 加入房間</button>
+    <div id="pvpOnlinePanel" class="pvp-action-footer">
+      <div id="pvpOnlineIdleView" style="display:flex; flex-direction:column; gap:6px;">
+        <button class="btn primary pvp-create-btn" id="btnCreateOnlineRoom" onclick="createOnlinePvpRoom()">🏠 建立 4 碼房間（當房主）</button>
+        <div class="pvp-join-row">
+          <input class="pvp-room-input" id="pvpJoinCodeInput" type="tel" maxlength="4" placeholder="輸入 4 碼房號" inputmode="numeric">
+          <button class="btn gold pvp-join-btn" id="btnJoinOnlineRoom" onclick="joinOnlinePvpRoom()">🚪 加入</button>
         </div>
-        <div id="pvpOnlineStatusMsg" style="font-size:0.72rem; color:#9a9284; text-align:center;">選滿 5 名武將後，即可建立房間或輸入好友的 4 碼房號開戰！</div>
+        <div id="pvpOnlineStatusMsg" class="pvp-status-msg"></div>
       </div>
       <div id="pvpOnlineWaitingView" style="display:none; flex-direction:column; gap:7px; text-align:center;">
-        <div style="font-size:0.76rem; color:#8ec9c2; font-weight:800;">房間已建立！請將 4 碼房號告訴對手：</div>
+        <div style="font-size:0.74rem; color:#8ec9c2; font-weight:800;">房間已建立！請將 4 碼房號傳給對手：</div>
         <div class="pvp-room-code-big" id="pvpHostedCodeDisplay">----</div>
-        <div style="font-size:0.74rem; color:#ecd29b;">⏳ 等待對手輸入房號加入中…</div>
+        <div style="font-size:0.72rem; color:#ecd29b;">⏳ 等待對手輸入房號加入中…</div>
         <div class="row-between" style="gap:6px;">
           <button class="btn sm gold" style="flex:1;" onclick="copyOnlineRoomCode()">📋 複製房號</button>
           <button class="btn sm danger" style="flex:1;" onclick="cancelOnlinePvpRoom()">✕ 取消房間</button>
