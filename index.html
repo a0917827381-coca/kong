@@ -217,11 +217,10 @@
             <button class="focus-subtab-btn" id="focusTab_talent" onclick="switchFocusSubTab('talent')">✨ 天賦盤</button>
           </div>
 
-          <!-- 子頁 1：履歷招式 -->
+          <!-- 子頁 1：底部單排技能玉符列（六維已整合進中央主舞台第三層） -->
           <div class="focus-subpane active" id="focusPane_profile">
-            <div class="stat-ribbon" id="focusStatsGrid"></div>
-            <div class="section-divider">《論語》招式（點擊圖示檢視詳解）</div>
-            <div class="ink-icon-grid cols-4" id="focusSkillsList"></div>
+            <div class="stat-ribbon" id="focusStatsGrid" style="display:none;"></div>
+            <div class="skill-orb-bar" id="focusSkillsList"></div>
           </div>
 
           <!-- 子頁 2：裝備配戴（三格並排神兵圖示框） -->
@@ -494,7 +493,7 @@
     <div class="section-divider">八卦玉簡星盤（點擊檢視詞條）</div>
     <div class="jade-slot-grid" id="cdJadeSummary"></div>
     <div class="section-divider">《論語》招式（點擊圖示檢視詳解）</div>
-    <div class="ink-icon-grid cols-4" id="cdSkillsList"></div>
+    <div class="skill-orb-bar" id="cdSkillsList"></div>
   </div>
 </div>
 

@@ -3257,3 +3257,276 @@
 .hex-ref-tag.sky { border-color: #6ea8a1; color: #9dd4cc; background: #102422; }
 .hex-ref-tag.cry { border-color: #c86437; color: #f7c3a8; background: #291510; }
 .hex-ref-tag.seal { background: #171512; }
+
+
+/* ==================== v2.5.3 名將錄一屏鎖死（零下拉）＋ 單排圓形技能玉符 ==================== */
+.mobile-shell.in-camp {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+.mobile-shell.in-camp #sceneCamp {
+  overflow: hidden;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.mobile-shell.in-camp .camp-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  padding: 6px 8px 6px;
+  gap: 5px;
+  overflow: hidden;
+}
+.mobile-shell.in-camp #campMode_char {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  gap: 5px;
+  overflow: hidden;
+}
+.mobile-shell.in-camp .roster-strip-head {
+  flex: 0 0 auto;
+  padding: 0 2px;
+}
+.mobile-shell.in-camp .roster-carousel {
+  flex: 0 0 auto;
+  padding: 2px 2px 4px;
+  gap: 6px;
+}
+.mobile-shell.in-camp .roster-tile {
+  flex: 0 0 68px;
+  padding: 4px 3px 4px;
+  gap: 2px;
+}
+.mobile-shell.in-camp .roster-tile .sprite-avatar-frame.md {
+  width: 44px;
+  height: 44px;
+  margin-top: 12px;
+}
+
+/* 主舞台去表單卡片化：無厚邊框、自動撐滿剩餘高度 */
+.mobile-shell.in-camp .focus-char-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.mobile-shell.in-camp #focusCharHeader {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mobile-shell.in-camp .hero-altar-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 14px;
+  padding: clamp(8px, 1.6dvh, 14px) 12px clamp(8px, 1.4dvh, 12px);
+  background: radial-gradient(circle at 50% 30%, rgba(212, 175, 106, 0.14) 0%, rgba(16, 15, 14, 0.72) 64%, rgba(10, 11, 12, 0.35) 100%);
+  border: 1px solid rgba(212, 175, 106, 0.22);
+  box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.55);
+}
+.mobile-shell.in-camp .hero-altar-stage.layer-1 {
+  justify-content: center;
+  gap: clamp(4px, 1.1dvh, 9px);
+}
+.mobile-shell.in-camp .hero-altar-avatar .sprite-avatar-frame.lg {
+  width: clamp(72px, 11.5dvh, 94px);
+  height: clamp(72px, 11.5dvh, 94px);
+}
+.mobile-shell.in-camp .hero-altar-halo {
+  width: clamp(92px, 14.5dvh, 118px);
+  height: clamp(92px, 14.5dvh, 118px);
+}
+.mobile-shell.in-camp .hero-trigram-portal {
+  margin-top: clamp(2px, 0.7dvh, 6px);
+  padding: clamp(8px, 1.4dvh, 12px) 10px clamp(7px, 1.2dvh, 10px);
+  gap: clamp(3px, 0.7dvh, 6px);
+}
+.mobile-shell.in-camp .hero-altar-stage.layer-2,
+.mobile-shell.in-camp .hero-altar-stage.layer-3 {
+  min-height: 0;
+  justify-content: space-between;
+}
+.mobile-shell.in-camp .hero-arch-grid {
+  margin: auto 0;
+  gap: clamp(8px, 1.8dvh, 16px);
+  padding: 2px 0;
+}
+.hero-stats-stage-body {
+  margin: auto 0;
+  width: 100%;
+}
+.hero-stats-stage-body .stat-visual-panel {
+  background: rgba(14, 14, 15, 0.78);
+  border-color: rgba(212, 175, 106, 0.26);
+}
+
+/* 第一層右上角浮動「六維」水墨印章 */
+.hero-stage-seal-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(212, 175, 106, 0.65);
+  background: radial-gradient(circle at 35% 30%, #2d251a 0%, #14120f 80%);
+  color: #f3d89b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(212, 175, 106, 0.2);
+  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.hero-stage-seal-btn .seal-glyph {
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+.hero-stage-seal-btn:active {
+  transform: scale(0.92);
+}
+.hero-stage-seal-btn:hover {
+  border-color: #ffe7b3;
+  box-shadow: 0 0 14px rgba(212, 175, 106, 0.35);
+}
+
+.hero-altar-l2-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.hero-altar-back-btn.alt {
+  border-color: rgba(110, 168, 161, 0.55);
+  color: #9ad8d1;
+}
+
+/* 底部單排圓形技能玉符列（去表單方框、強制單排絕不換行） */
+.mobile-shell.in-camp #focusPane_profile {
+  flex: 0 0 auto;
+  gap: 0;
+}
+.skill-orb-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: clamp(8px, 3vw, 18px);
+  padding: 4px 2px 2px;
+  width: 100%;
+}
+.skill-orb-bar.count-5 {
+  gap: clamp(4px, 1.5vw, 10px);
+}
+.skill-orb-node {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 78px;
+  background: transparent;
+  border: none;
+  padding: 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: inherit;
+  transition: transform 0.14s ease;
+}
+.skill-orb-node:active {
+  transform: scale(0.92);
+}
+.skill-orb-circle {
+  width: clamp(46px, 12.6vw, 54px);
+  height: clamp(46px, 12.6vw, 54px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 38% 30%, #24221d 0%, #111112 78%, #09090a 100%);
+  border: 1.8px solid #6e5c3e;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), inset 0 0 10px rgba(0, 0, 0, 0.55);
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.skill-orb-bar.count-5 .skill-orb-circle {
+  width: clamp(42px, 11.4vw, 48px);
+  height: clamp(42px, 11.4vw, 48px);
+}
+.skill-orb-circle svg {
+  width: 60%;
+  height: 60%;
+  display: block;
+}
+.skill-orb-node.tone-basic .skill-orb-circle {
+  border-color: #5ea8a0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), 0 0 10px rgba(94, 168, 160, 0.24);
+}
+.skill-orb-node.tone-skill .skill-orb-circle {
+  border-color: #d4af6a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), 0 0 10px rgba(212, 175, 106, 0.24);
+}
+.skill-orb-node.tone-ult .skill-orb-circle {
+  border-color: #d9524a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), 0 0 12px rgba(217, 82, 74, 0.30);
+}
+.skill-orb-node.tone-hex .skill-orb-circle {
+  border-color: #9e74bd;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), 0 0 10px rgba(158, 116, 189, 0.28);
+}
+.skill-orb-node.tone-combo .skill-orb-circle {
+  border-color: #c885f2;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), 0 0 12px rgba(200, 133, 242, 0.30);
+}
+.skill-orb-seal {
+  position: absolute;
+  top: 0;
+  right: calc(50% - 28px);
+  z-index: 3;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 0.56rem;
+  font-weight: 900;
+  background: #141311;
+  color: #ecd29b;
+  border: 1px solid #8c6d3b;
+}
+.skill-orb-bar.count-5 .skill-orb-seal {
+  right: calc(50% - 25px);
+}
+.skill-orb-node.tone-basic .skill-orb-seal { color: #9ad8d1; border-color: #5ea8a0; }
+.skill-orb-node.tone-ult .skill-orb-seal   { color: #ffb3ad; border-color: #d9524a; }
+.skill-orb-node.tone-hex .skill-orb-seal   { color: #e2c7f5; border-color: #9e74bd; }
+.skill-orb-node.tone-combo .skill-orb-seal { color: #f0c9ff; border-color: #c885f2; }
+.skill-orb-name {
+  font-family: var(--font-serif);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #ebe3d3;
+  line-height: 1.15;
+  text-align: center;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+.skill-orb-bar.count-5 .skill-orb-name {
+  font-size: 0.63rem;
+}

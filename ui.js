@@ -372,6 +372,7 @@ function switchScene(scene) {
   if (shell) {
     shell.classList.toggle('in-battle', scene === 'battle');
     shell.classList.toggle('in-map', scene === 'map');
+    shell.classList.toggle('in-camp', scene === 'camp');
   }
   document.getElementById('bottomNav').style.display = (scene === 'battle') ? 'none' : 'grid';
   document.getElementById('navMap').classList.toggle('active', scene === 'map');
@@ -961,66 +962,60 @@ function buildCompactStatsHtml(tpl, prog) {
 function buildSkillIconGridHtml(uid) {
   const tpl = DATA_UNITS[uid];
   if (!tpl) return '';
-  const tiles = [];
+  const orbs = [];
   const basicSk = tpl.basicId ? DATA_SKILLS[tpl.basicId] : null;
   const skillSk = tpl.skillId ? DATA_SKILLS[tpl.skillId] : null;
   const ultSk = tpl.ultId ? DATA_SKILLS[tpl.ultId] : null;
 
   if (basicSk) {
-    tiles.push(`
-      <button class="ink-tile skill-basic" onclick="showSkillDetailDialog('${uid}','basic')">
-        <span class="tile-badge-tl">普攻</span>
-        <span class="tile-badge-tr cyan">+25氣</span>
-        <div class="ink-tile-svg">${getInkSvgIcon('sk_basic', '#8ec9c2')}</div>
-        <div class="ink-tile-name">${basicSk.name}</div>
+    orbs.push(`
+      <button type="button" class="skill-orb-node tone-basic" onclick="showSkillDetailDialog('${uid}','basic')">
+        <span class="skill-orb-seal">攻</span>
+        <div class="skill-orb-circle">${getInkSvgIcon('sk_basic', '#8ec9c2')}</div>
+        <div class="skill-orb-name">${basicSk.name}</div>
       </button>`);
   }
   if (skillSk) {
-    tiles.push(`
-      <button class="ink-tile skill-active" onclick="showSkillDetailDialog('${uid}','skill')">
-        <span class="tile-badge-tl">絕招</span>
-        <span class="tile-badge-tr">${skillSk.qiCost}氣</span>
-        <div class="ink-tile-svg">${getInkSvgIcon('sk_skill', '#ecd29b')}</div>
-        <div class="ink-tile-name">${skillSk.name}</div>
+    orbs.push(`
+      <button type="button" class="skill-orb-node tone-skill" onclick="showSkillDetailDialog('${uid}','skill')">
+        <span class="skill-orb-seal">技</span>
+        <div class="skill-orb-circle">${getInkSvgIcon('sk_skill', '#ecd29b')}</div>
+        <div class="skill-orb-name">${skillSk.name}</div>
       </button>`);
   }
   if (ultSk) {
-    tiles.push(`
-      <button class="ink-tile skill-ult" onclick="showSkillDetailDialog('${uid}','ult')">
-        <span class="tile-badge-tl">大絕</span>
-        <span class="tile-badge-tr red">${ultSk.qiCost}氣</span>
-        <div class="ink-tile-svg">${getInkSvgIcon('sk_ult', '#f0a45d')}</div>
-        <div class="ink-tile-name">${ultSk.name}</div>
+    orbs.push(`
+      <button type="button" class="skill-orb-node tone-ult" onclick="showSkillDetailDialog('${uid}','ult')">
+        <span class="skill-orb-seal">絕</span>
+        <div class="skill-orb-circle">${getInkSvgIcon('sk_ult', '#f0a45d')}</div>
+        <div class="skill-orb-name">${ultSk.name}</div>
       </button>`);
   }
   if (uid === 'p_kong') {
-    tiles.push(`
-      <button class="ink-tile skill-hex" onclick="showSkillDetailDialog('${uid}','hex')">
-        <span class="tile-badge-tl">天時</span>
-        <span class="tile-badge-tr">0AP</span>
-        <div class="ink-tile-svg">${getInkSvgIcon('sk_hex', '#dfc7ed')}</div>
-        <div class="ink-tile-name">韋編三絕</div>
+    orbs.push(`
+      <button type="button" class="skill-orb-node tone-hex" onclick="showSkillDetailDialog('${uid}','hex')">
+        <span class="skill-orb-seal">卦</span>
+        <div class="skill-orb-circle">${getInkSvgIcon('sk_hex', '#dfc7ed')}</div>
+        <div class="skill-orb-name">韋編三絕</div>
       </button>`);
   } else if (uid === 'p_gong') {
-    tiles.push(`
-      <button class="ink-tile skill-hex" onclick="showSkillDetailDialog('${uid}','gong_hex')">
-        <span class="tile-badge-tl">天時</span>
-        <span class="tile-badge-tr">0AP</span>
-        <div class="ink-tile-svg">${getInkSvgIcon('sk_hex', '#ecd29b')}</div>
-        <div class="ink-tile-name">以財易卦</div>
+    orbs.push(`
+      <button type="button" class="skill-orb-node tone-hex" onclick="showSkillDetailDialog('${uid}','gong_hex')">
+        <span class="skill-orb-seal">財</span>
+        <div class="skill-orb-circle">${getInkSvgIcon('sk_hex', '#ecd29b')}</div>
+        <div class="skill-orb-name">以財易卦</div>
       </button>`);
   }
   const heroCombos = getHeroComboPairs(uid);
   if (heroCombos.length > 0) {
-    tiles.push(`
-      <button class="ink-tile skill-combo" onclick="showSkillDetailDialog('${uid}','combo')">
-        <span class="tile-badge-tl">合體</span>
-        <span class="tile-badge-tr">${heroCombos.length}招</span>
-        <div class="ink-tile-svg">${getInkSvgIcon('sk_combo', '#e0a8ff')}</div>
-        <div class="ink-tile-name">${heroCombos.length === 1 ? heroCombos[0].comboName : '合體奧義'}</div>
+    orbs.push(`
+      <button type="button" class="skill-orb-node tone-combo" onclick="showSkillDetailDialog('${uid}','combo')">
+        <span class="skill-orb-seal">合</span>
+        <div class="skill-orb-circle">${getInkSvgIcon('sk_combo', '#e0a8ff')}</div>
+        <div class="skill-orb-name">${heroCombos.length === 1 ? heroCombos[0].comboName : '合體奧義'}</div>
       </button>`);
   }
-  return tiles.join('');
+  return orbs.join('');
 }
 
 function showSkillDetailDialog(uid, slotType) {
@@ -1402,7 +1397,9 @@ function openCharDetail(uid) {
   document.getElementById('cdEquipSummary').innerHTML = buildEquipSlotsGridHtml(uid, false);
   const cdJadeEl = document.getElementById('cdJadeSummary');
   if (cdJadeEl) cdJadeEl.innerHTML = buildJadeSlotsHtml(uid, false);
-  document.getElementById('cdSkillsList').innerHTML = buildSkillIconGridHtml(uid);
+  const cdSkillsEl = document.getElementById('cdSkillsList');
+  cdSkillsEl.innerHTML = buildSkillIconGridHtml(uid);
+  cdSkillsEl.classList.toggle('count-5', cdSkillsEl.children.length >= 5);
   document.getElementById('charDetailModal').classList.add('show');
   refreshAllSpriteCanvases();
 }
@@ -1695,11 +1692,11 @@ function renderCampScene() {
     campTalentCharId = visibleIds[0] || 'p_kong';
   }
 
-  document.getElementById('campDeploySummary').textContent = `孔門名將錄：已收服 ${recSet.size} / 15 位（零養成・全角滿配專武與本命天賦）`;
+  document.getElementById('campDeploySummary').textContent = `孔門名將 ${recSet.size} / 15`;
   const fbAll = document.getElementById('filterBtn_all');
   const fbDep = document.getElementById('filterBtn_deployed');
-  if (fbAll) fbAll.textContent = '全15名將';
-  if (fbDep) fbDep.textContent = '已收服';
+  if (fbAll) fbAll.textContent = '全15';
+  if (fbDep) fbDep.textContent = '已收';
 
   const carousel = document.getElementById('campRosterCarousel');
   carousel.innerHTML = '';
@@ -1738,6 +1735,9 @@ function renderCampScene() {
     if (campHeroViewLayer === 1) {
       document.getElementById('focusCharHeader').innerHTML = `
         <div class="hero-altar-stage layer-1">
+          <button type="button" class="hero-stage-seal-btn" onclick="toggleCampHeroLayer(3)" title="檢視六維星圖">
+            <span class="seal-glyph">六維</span>
+          </button>
           <div class="hero-altar-portrait-wrap">
             <div class="hero-altar-halo"></div>
             <div class="hero-altar-avatar">${buildAvatarHtml(uid, 'lg', true)}</div>
@@ -1746,7 +1746,7 @@ function renderCampScene() {
           <div class="hero-altar-identity">
             <div class="hero-altar-name-row">
               <span class="hero-altar-name">${tpl.name}</span>
-              <span class="pill ${owned ? 'green' : ''}" style="font-size:0.62rem;">${owned ? '✓ 已收服' : '🔒 通關收服'}</span>
+              <span class="pill ${owned ? 'green' : ''}" style="font-size:0.6rem;">${owned ? '✓ 已收服' : '🔒 通關收服'}</span>
             </div>
             <div class="hero-altar-role">${tpl.role}｜開局氣 ${st.startQi}</div>
           </div>
@@ -1757,7 +1757,7 @@ function renderCampScene() {
             <div class="hero-trigram-cta">✦ 點擊啟卦・觀五德命盤 ✦</div>
           </button>
         </div>`;
-    } else {
+    } else if (campHeroViewLayer === 2) {
       const j0 = jList[0], j1 = jList[1];
       document.getElementById('focusCharHeader').innerHTML = `
         <div class="hero-altar-stage layer-2">
@@ -1766,11 +1766,14 @@ function renderCampScene() {
             <div class="hero-altar-l2-who">
               ${buildAvatarHtml(uid, 'sm', false)}
               <div>
-                <div style="font-family:var(--font-serif); font-size:0.9rem; font-weight:900; color:#fff;">${tpl.name}・${trigramName}命盤</div>
-                <div style="font-size:0.66rem; color:#8ec9c2;">點擊圖示檢視五德詳解</div>
+                <div style="font-family:var(--font-serif); font-size:0.88rem; font-weight:900; color:#fff;">${tpl.name}・${trigramName}命盤</div>
+                <div style="font-size:0.64rem; color:#8ec9c2;">點擊玉符檢視五德詳解</div>
               </div>
             </div>
-            <button type="button" class="hero-altar-back-btn" onclick="toggleCampHeroLayer(1)">↩ 收卦</button>
+            <div class="hero-altar-l2-actions">
+              <button type="button" class="hero-altar-back-btn alt" onclick="toggleCampHeroLayer(3)">六維</button>
+              <button type="button" class="hero-altar-back-btn" onclick="toggleCampHeroLayer(1)">↩ 收卦</button>
+            </div>
           </div>
           <div class="hero-arch-grid">
             <div class="hero-arch-row top-row">
@@ -1804,10 +1807,31 @@ function renderCampScene() {
             </div>
           </div>
         </div>`;
+    } else {
+      document.getElementById('focusCharHeader').innerHTML = `
+        <div class="hero-altar-stage layer-3">
+          <div class="hero-altar-l2-head">
+            <div class="hero-altar-l2-who">
+              ${buildAvatarHtml(uid, 'sm', false)}
+              <div>
+                <div style="font-family:var(--font-serif); font-size:0.88rem; font-weight:900; color:#fff;">${tpl.name}・六維星圖</div>
+                <div style="font-size:0.64rem; color:#8ec9c2;">全角滿配基準・開局氣 ${st.startQi}</div>
+              </div>
+            </div>
+            <div class="hero-altar-l2-actions">
+              <button type="button" class="hero-altar-back-btn alt" onclick="toggleCampHeroLayer(2)">五德</button>
+              <button type="button" class="hero-altar-back-btn" onclick="toggleCampHeroLayer(1)">↩ 返回</button>
+            </div>
+          </div>
+          <div class="hero-stats-stage-body">
+            ${buildCompactStatsHtml(tpl, prog)}
+          </div>
+        </div>`;
     }
 
-    document.getElementById('focusStatsGrid').innerHTML = buildCompactStatsHtml(tpl, prog);
-    document.getElementById('focusSkillsList').innerHTML = buildSkillIconGridHtml(uid);
+    const focusSkillsEl = document.getElementById('focusSkillsList');
+    focusSkillsEl.innerHTML = buildSkillIconGridHtml(uid);
+    focusSkillsEl.classList.toggle('count-5', focusSkillsEl.children.length >= 5);
 
     // 子頁 2：裝備配戴（三格並排神兵圖示框）
     document.getElementById('focusEquipSlots').innerHTML = buildEquipSlotsGridHtml(uid, true);
