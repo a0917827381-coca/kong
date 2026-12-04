@@ -5416,16 +5416,24 @@ async function executePlayerAction(unit, mode, tr, tc) {
         focusCameraOn(unit.r, unit.c);
       } else if (sk.type === 'nanzi_assassinate') {
         const enemies = units.filter(x => x.team === foeT && x.hp > 0);
+        const nanziMult = isPvpBattle() ? 1.15 : 1.30;
+        const nanziDefM = isPvpBattle() ? 0.80 : 0.70;
+        window._activeAoeHit = true;
         for (const e of enemies) {
           if (e.hp <= 0) continue;
           focusCameraOn(e.r, e.c);
           await sleep(165);
-          primaryEnemy = e; e.shakenTurns = 2;
+          primaryEnemy = e;
           triggerImpactFrame(); triggerCameraShake(5, 160);
           VfxEngine.spawnCrossSlash(e.r, e.c, '#e0827c', true);
-          await applyDamage(e, calcDamage(stats.atk * 1.45, getEffectiveStats(e).def * 0.6, true, e), true, false, unit);
+          await applyDamage(e, calcDamage(stats.atk * nanziMult, getEffectiveStats(e).def * nanziDefM, false, e, unit), false, false, unit);
+          if (e.hp > 0) {
+            e.shakenTurns = getBoniuAdjustedDebuffTurns(e, 2);
+            spawnFloatText(e.r, e.c, '心神動搖・防-40%', 'info');
+          }
           await sleep(110);
         }
+        window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
       } else if (sk.type === 'three_tigers') {
         focusCameraOn(tr, tc); await sleep(140);
@@ -5617,6 +5625,9 @@ async function executePlayerAction(unit, mode, tr, tc) {
         renderUnits();
         await sleep(160);
         VfxEngine.spawnArrowRain(4, 4, isEcoVfx() ? 18 : 30, '#8ec9c2');
+        const zzyU = getTeamUnitByHero(allyT, 'p_ziyou'), zzxU = getTeamUnitByHero(allyT, 'p_zixia');
+        const avgLitAtk = Math.round(((zzyU ? getEffectiveStats(zzyU).atk : stats.atk) + (zzxU ? getEffectiveStats(zzxU).atk : stats.atk)) / 2);
+        const litMult = isPvpBattle() ? 1.55 : 1.90;
         window._activeAoeHit = true;
         for (const e of enemies) {
           if (e.hp <= 0) continue;
@@ -5627,12 +5638,15 @@ async function executePlayerAction(unit, mode, tr, tc) {
           VfxEngine.spawnCrossSlash(e.r, e.c, '#8ec9c2', false);
           VfxEngine.spawnGroundScar(e.r, e.c, 'crack', '#8ec9c2', 1.2);
           primaryEnemy = e;
-          await applyDamage(e, calcDamage(stats.atk * 1.9, getEffectiveStats(e).def * 0.6, true, e, unit), true, false, unit);
+          await applyDamage(e, calcDamage(avgLitAtk * litMult, getEffectiveStats(e).def * 0.6, true, e, unit), true, false, unit);
         }
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
       } else if (cdef.id === 'combo_kong_nanzi') {
         const targets = units.filter(x => x.team === foeT && x.hp > 0);
+        const knK = getTeamUnitByHero(allyT, 'p_kong'), knN = getTeamUnitByHero(allyT, 'p_nanzi');
+        const avgKnAtk = Math.round(((knK ? getEffectiveStats(knK).atk : stats.atk) + (knN ? getEffectiveStats(knN).atk : stats.atk)) / 2);
+        const knMult = isPvpBattle() ? 1.60 : 1.95;
         spawnScreenInkWash('天', '#e0827c');
         window._activeAoeHit = true;
         for (const e of targets) {
@@ -5641,11 +5655,11 @@ async function executePlayerAction(unit, mode, tr, tc) {
           await sleep(120);
           AudioManager.play('thunder');
           triggerImpactFrame(); triggerCameraShake(7, 170);
-          e.confusedTurns = 1;
           VfxEngine.spawnSkyPillar(e.r, e.c, '#e0827c', true);
           VfxEngine.spawnGroundScar(e.r, e.c, 'crack', '#e0827c', 1.3);
           primaryEnemy = e;
-          await applyDamage(e, calcDamage(stats.atk * 1.95, getEffectiveStats(e).def * 0.55, true, e, unit), true, false, unit);
+          await applyDamage(e, calcDamage(avgKnAtk * knMult, getEffectiveStats(e).def * 0.55, true, e, unit), true, false, unit);
+          if (e.hp > 0) e.confusedTurns = 1;
         }
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
@@ -6197,8 +6211,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   let finalDmg = dmg, woke = false;
   if (target.sleepTurns > 0) { target.sleepTurns = 0; finalDmg = Math.round(dmg * 1.5); woke = true; }
   const targetHadDebuffs = countUnitDebuffs(target) > 0;
-  // v1.27 八卦玉簡星盤：攻防倍率與天時共鳴
-  if (attacker && attacker.team === 'player') {
+  // v1.27 八卦玉簡星盤：攻防倍率與天時共鳴（演武甲乙雙方對稱生效）
+  if (attacker && isHumanControlledTeam(attacker.team)) {
     let jadeDmgMult = 1.0;
     const ajb = getUnitJadeSlotBonuses(attacker);
     if (ajb.dmgPct > 0) jadeDmgMult += ajb.dmgPct;
@@ -6482,8 +6496,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     }
     await checkAndSpawnReinforcements(true);
   }
-  // v1.27 玉簡命中附加狀態（《君子不器》《溫故知新》覺醒《巧言令色》）
-  if (target.hp > 0 && target.team === 'enemy' && attacker && attacker.team === 'player') {
+  // v1.27 玉簡命中附加狀態（《君子不器》《溫故知新》覺醒《巧言令色》，演武甲乙對稱）
+  if (target.hp > 0 && attacker && isHumanControlledTeam(attacker.team) && target.team !== attacker.team) {
     if (hasJade(attacker, 'jade_buqi') && !targetHadDebuffs) {
       target.defBreakTurns = Math.max(target.defBreakTurns, 2);
       if (isJadeAwakened(attacker, 'jade_buqi')) {
