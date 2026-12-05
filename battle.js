@@ -3012,7 +3012,7 @@ function showBattleGoalDialog() {
           <div style="color:#ecd29b; font-weight:900; margin-bottom:3px;">③ 雙方主帥光環（v2.4 完全公平制）</div>
           <div>🔵 甲方主帥【${DATA_UNITS[pvpState.commanders.player]?.name}・${DATA_COMMANDER_AURAS[pvpState.commanders.player]?.name}】：${DATA_COMMANDER_AURAS[pvpState.commanders.player]?.desc}${pvpState.qibingLevel.player ? ` <strong style="color:#79c997;">[奇兵Lv.${pvpState.qibingLevel.player}]</strong>` : ''}</div>
           <div style="margin-top:3px;">🔴 乙方主帥【${DATA_UNITS[pvpState.commanders.enemy]?.name}・${DATA_COMMANDER_AURAS[pvpState.commanders.enemy]?.name}】：${DATA_COMMANDER_AURAS[pvpState.commanders.enemy]?.desc}${pvpState.qibingLevel.enemy ? ` <strong style="color:#79c997;">[奇兵Lv.${pvpState.qibingLevel.enemy}]</strong>` : ''}</div>
-          <div style="margin-top:4px; color:#8ec9c2;">★ 演武防禦規則：克己防禦減傷 45%(仲弓帥55%)＋免控＋回氣｜每10防降5%暴傷/真傷｜未動首擊-20%｜固窮底線單擊最多扣65%血。</div>
+          <div style="margin-top:4px; color:#8ec9c2;">★ 演武防禦規則：克己防禦減傷 45%(仲弓帥55%)＋免控＋1戰意｜每10防降5%暴傷/真傷｜未動首擊-20%｜固窮底線：普攻/絕招最多扣55%血、大絕最多扣75%血。</div>
         </div>`,
       actions: [{ label: '繼續演武', cls: 'primary' }]
     });
@@ -5009,7 +5009,7 @@ function promptPlayerCounter(attacker, defender, isCrush = false) {
     if (defender.lockHpTurns > 0) {
       passiveNoteHtml = `<div class="counter-passive-note">★ 【結纓而死】生效中：受擊後將額外多觸發 1 次 150% 狂暴反擊！</div>`;
     } else if (defender.dodgeCounterTurns > 0) {
-      passiveNoteHtml = `<div class="counter-passive-note">★ 【贈佩試心】生效中：閃避成功時將額外多觸發 1 次 160% 機鋒反擊＋化氣 30！</div>`;
+      passiveNoteHtml = `<div class="counter-passive-note">★ 【贈佩試心】生效中：閃避成功時將額外多觸發 1 次 160% 機鋒反擊，挫銳對手 -1 階且自身 +1 階戰意！</div>`;
     } else if (hkDef === 'p_lu' && defender.hp < defender.maxHp * 0.5) {
       passiveNoteHtml = `<div class="counter-passive-note">★ 【不屈反刺】血量低於 50%，普攻反擊附帶 30% 穿防！</div>`;
     } else if (hkDef === 'p_zhonggong' && (defender.fortressTurns > 0 || defender.thornsShield > 0)) {
@@ -5061,7 +5061,7 @@ function promptPlayerCounter(attacker, defender, isCrush = false) {
             <span>🛡 克己防禦（不反擊）</span>
             <span style="font-size:0.72rem; color:#79c997;">本次減傷 ${kejiPct}%｜免控免破防｜+1戰意</span>
           </div>
-          <div class="counter-choice-sub">穩固防線大幅減傷、免疫本次攻擊的控場與破防，並蓄勢回氣！</div>
+          <div class="counter-choice-sub">穩固防線大幅減傷、免疫本次攻擊的控場與破防，並穩定累積 +1 階戰意！</div>
         </button>
       </div>`;
     document.getElementById('counterModal').classList.add('show');
@@ -5186,7 +5186,7 @@ async function handleNeutralBeastKilled(beast, killer) {
     });
     killer.hasTurtleShell = true;
     spawnVfx(beast.r, beast.c, true, '擊殺洛水靈龜・龜甲加護！', 'domain', '#6ea8a1');
-    addLog(`🐢 【${killer.name}】尾刀擊破【洛水靈龜】！全軍回血 25%＋50 盾＋20 氣，${killer.name} 永久獲【龜甲（每回合+35盾）】！`, 'taiji');
+    addLog(`🐢 【${killer.name}】尾刀擊破【洛水靈龜】！全軍回血 25%＋50 盾＋1 階戰意，${killer.name} 永久獲【龜甲（每回合+35盾）】！`, 'taiji');
   } else if (beast.neutralKind === 'tiger') {
     allies.forEach(a => {
       a.buffTurns = Math.max(a.buffTurns || 0, 2);
@@ -5195,7 +5195,7 @@ async function handleNeutralBeastKilled(beast, killer) {
     gainMorale(killer, MAX_MORALE, '白虎滿戰意');
     killer.hasTigerPen = true;
     spawnVfx(beast.r, beast.c, true, '擊殺泰山白虎・虎威破甲！', 'domain', '#f0a45d');
-    addLog(`🐯 【${killer.name}】尾刀擊破【泰山白虎】！全軍攻防+20%(2回合)，${killer.name} 瞬間滿氣並永久獲【虎威（穿防25%）】！`, 'taiji');
+    addLog(`🐯 【${killer.name}】尾刀擊破【泰山白虎】！全軍攻防+20%(2回合)，${killer.name} 瞬間滿戰意(5階)並永久獲【虎威（穿防25%）】！`, 'taiji');
   } else if (beast.neutralKind === 'qilin') {
     pvpState.scores[winT] = (pvpState.scores[winT] || 0) + 1;
     allies.forEach(a => {
@@ -5551,7 +5551,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           a.frozenTurns = 0; a.silenceTurns = 0; a.wuchengGuardTurns = 1;
           // v3.0 武城弦歌清控加速減傷
           if (qiaoSh > 0) a.shield = (a.shield || 0) + qiaoSh;
-          spawnFloatText(a.r, a.c, `清控減傷20%${ziyouEx ? ' +15氣' : ''}${qiaoSh ? ` 盾+${qiaoSh}` : ''}`, 'heal');
+          spawnFloatText(a.r, a.c, `清控減傷20%${qiaoSh ? ` 盾+${qiaoSh}` : ''}`, 'heal');
         });
       } else if (sk.type === 'mark_vuln') {
         const e = getUnitAt(tr, tc); if (!e) return; primaryEnemy = e; AudioManager.play('bell');
@@ -6834,7 +6834,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     target.hp = 1;
     spawnFloatText(target.r, target.c, '禮容庇護！', 'taiji');
   } else if (nextHp <= 0 && target.lockHpTurns > 0) { target.hp = 1; spawnFloatText(target.r, target.c, `-${finalDmg}(鎖血)`, 'taiji'); }
-  else if (nextHp <= 0 && target.taiChuFatalReady) { target.taiChuFatalReady = false; target.hp = Math.round(target.maxHp * 0.45); target.qi = MAX_MORALE; spawnFloatText(target.r, target.c, '獲麟免死・滿氣！', 'taiji'); }
+  else if (nextHp <= 0 && target.taiChuFatalReady) { target.taiChuFatalReady = false; target.hp = Math.round(target.maxHp * 0.45); target.qi = MAX_MORALE; spawnFloatText(target.r, target.c, '獲麟免死・滿戰意！', 'taiji'); }
   else if (nextHp <= 0 && target.fatalShield) { target.fatalShield = false; target.hp = Math.round(target.maxHp * 0.35); spawnFloatText(target.r, target.c, '抵死護盾！', 'heal'); }
   else { target.hp = Math.max(0, nextHp); if (!isTrue || woke) spawnFloatText(target.r, target.c, woke ? `驚醒-${finalDmg}` : (isCrit ? `暴擊-${finalDmg}` : `-${finalDmg}`), (isCrit || woke) ? 'crit' : 'dmg'); }
   // 閔子騫主帥光環：全隊首次跌破 50% 血自動獲得 65 護盾
@@ -7272,7 +7272,7 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
               spawnFloatText(p.r, p.c, '沉默・挫銳！', 'dmg');
             });
             renderUnits();
-            addLog(`⚠ ${enemy.name} 發動大絕【禮崩樂壞咒】！周圍敵軍回血+12煞氣，我軍沉默 1 回合並失 20 氣！`, 'enemy');
+            addLog(`⚠ ${enemy.name} 發動大絕【禮崩樂壞咒】！周圍敵軍回血+12煞氣，我軍沉默 1 回合並挫銳 -1 階！`, 'enemy');
           });
         } else if (enemy.enemyType === 'archer') {
           await enemyMoveToward(enemy, primaryTarget.r, primaryTarget.c, players, true);
@@ -7740,7 +7740,7 @@ async function endPlayerTurn() {
         units.filter(e => e.team === 'enemy' && e.hp > 0 && manhattan(p.r, p.c, e.r, e.c) <= 2).forEach(e => {
           e.internalBleedTurns = Math.max(e.internalBleedTurns, 2);
         });
-        spawnFloatText(p.r, p.c, `克己淨化+20氣`, 'taiji');
+        spawnFloatText(p.r, p.c, `克己淨化+1戰意`, 'taiji');
       } else if (cleansed || hh > 0) {
         spawnFloatText(p.r, p.c, `克己${cleansed ? '淨化' : ''}${hh > 0 ? `+${hh}HP` : ''}`, 'heal');
       }
@@ -7962,14 +7962,14 @@ async function triggerBattleVictory() {
       recruitBanner = `<div class="recruit-callout">🏆 【而立境突破】全軍永久 +2 六藝點 ＋ 束脩 ×3 ＋ ☯ 獲得【艮卦玉簡・止於至善】！</div>`;
     } else if (activeStage.floor === 10) {
       saveData.equipInventory.chunqiu_pen = (saveData.equipInventory.chunqiu_pen || 0) + 1;
-      recruitBanner = `<div class="recruit-callout">🏆 【不惑境突破】獲得超越神兵【春秋筆・真】（攻+24、穿防50%、擊殺+35氣並再動）！</div>`;
+      recruitBanner = `<div class="recruit-callout">🏆 【不惑境突破】獲得超越神兵【春秋筆・真】（攻+24、穿防50%、擊殺+1戰意並再動）！</div>`;
     } else if (activeStage.floor === 15) {
       saveData.equipInventory.xingtan_guqin = (saveData.equipInventory.xingtan_guqin || 0) + 1;
-      recruitBanner = `<div class="recruit-callout">🏆 【知命境突破】獲得超越禮器【杏壇古琴・真】（每回合周圍2格+20氣並回血10%）！</div>`;
+      recruitBanner = `<div class="recruit-callout">🏆 【知命境突破】獲得超越禮器【杏壇古琴・真】（每回合周圍2格+1戰意並回血10%）！</div>`;
     } else if (activeStage.floor === 20) {
       saveData.tower.titleUnlocked = true;
       saveData.equipInventory.tai_chu_sword = (saveData.equipInventory.tai_chu_sword || 0) + 1;
-      recruitBanner = `<div class="recruit-callout">👑 【從心境登頂】獲得終極神兵【太初・獲麟神劍】（攻+32、暴+25%、追擊35%真傷＋免死滿氣）並加冕【萬世師表】！<br>🔥 已正式解鎖【無盡天道・21F+ 深淵試刀場】！</div>`;
+      recruitBanner = `<div class="recruit-callout">👑 【從心境登頂】獲得終極神兵【太初・獲麟神劍】（攻+32、暴+25%、追擊35%真傷＋免死滿戰意）並加冕【萬世師表】！<br>🔥 已正式解鎖【無盡天道・21F+ 深淵試刀場】！</div>`;
     }
   }
   if (isTower && activeStage.floor >= 21 && isFirstClear) {
@@ -8687,7 +8687,7 @@ function renderUnits() {
     if (u.stealthTurns > 0) flags.push('隱');
     if (u.buffTurns > 0 || u.hasteBuffTurns > 0) flags.push('增↑');
     const effYY = getEffectiveYinYang(u);
-    const yyShort = effYY === '陽/陰' ? '陰陽' : effYY;
+    const yyShort = u.isNeutral ? '靈獸' : (effYY === '陽/陰' ? '陰陽' : effYY);
 
     const eH = hud._els;
     if (eH.goalMark) {
@@ -8815,7 +8815,7 @@ function renderBottomCapsule() {
     <div class="capsule-bars">
       <div class="capsule-name-row">
         <span>${isCmdUnit ? '👑' : ''}${u.name}${beastIcons}</span>
-        <span style="font-size:0.68rem; color:#ecd29b;">[${getEffectiveYinYang(u)}]</span>
+        <span style="font-size:0.68rem; color:#ecd29b;">[${u.isNeutral ? '中立' : getEffectiveYinYang(u)}]</span>
         ${detailBtn}
       </div>
       <div class="capsule-meter-row">

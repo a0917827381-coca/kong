@@ -812,7 +812,7 @@ function getTierBadgeHtml(eq) {
 const DATA_SHOP_ITEMS = {
   yarrow: { key: 'yarrow', name: '蓍草',     short: '卜卦重骰', price: 150, seal: '卜', desc: '首次使用可預告未來 4 回合天時卦象；再次使用則消耗 1 束立即重骰當前天時！' },
   potion: { key: 'potion', name: '一般傷藥', short: '+40 HP',   price: 100, seal: '藥', desc: '為選定的我方武將回復 40 點生命值。（陳蔡絕糧等禁補環境下無法使用）' },
-  bento:  { key: 'bento',  name: '簞食瓢飲', short: '+50血/20氣', price: 220, seal: '簞', desc: '為選定的我方武將回復 50 點生命值與 20 點浩然氣，且完全豁免【陳蔡絕糧】禁補規則！' },
+  bento:  { key: 'bento',  name: '簞食瓢飲', short: '+50血/+1戰意', price: 220, seal: '簞', desc: '為選定的我方武將回復 50 點生命值與 +1 階浩然戰意，且完全豁免【陳蔡絕糧】禁補規則！' },
   suxiu:  { key: 'suxiu',  name: '束脩',     short: '羈絆送禮', price: 250, seal: '脩', desc: '古代拜師敬禮。可於【孔門營地 → 束脩羈絆】贈送提升羈絆等級，達 Lv.2 即解鎖《論語》合體奧義！' }
 };
 
@@ -2254,7 +2254,7 @@ function showJadeReadonlyDialog(uid, jadeId) {
       <div style="padding:7px 9px; border-radius:5px; background:${awakened ? '#2b1e10' : '#121314'}; border:1px solid ${awakened ? '#d4af6a' : '#3a352c'}; color:${awakened ? '#ffe7b3' : '#9a9284'};">
         ${js.awakenDesc}${awakened ? ' <strong style="color:#79c997;">（已生效！）</strong>' : `（需本命【${TRIGRAM_LABELS[js.trigram]}卦】武將裝備）`}
       </div>
-      <div style="margin-top:6px; font-size:0.72rem; color:#8ec9c2;">天時共鳴：場上為【${TRIGRAM_LABELS[js.trigram]}卦】時，全傷害 +15%、技能耗氣 -15%</div>`,
+      <div style="margin-top:6px; font-size:0.72rem; color:#8ec9c2;">天時共鳴：場上為【${TRIGRAM_LABELS[js.trigram]}卦】時，全傷害 +15%、承受傷害 -10%</div>`,
     actions: [{ label: '關閉', cls: 'primary' }]
   });
 }
@@ -2361,7 +2361,7 @@ function showJadeVaultDetailDialog(uid, slotIdx, jadeId) {
       <div style="padding:7px 9px; border-radius:5px; background:${matchNatal ? '#2b1e10' : '#121314'}; border:1px solid ${matchNatal ? '#d4af6a' : '#3a352c'}; color:${matchNatal ? '#ffe7b3' : '#9a9284'};">
         ${js.awakenDesc}
       </div>
-      <div style="margin-top:6px; font-size:0.72rem; color:#8ec9c2;">天時共鳴：場上天時為【${TRIGRAM_LABELS[js.trigram]}卦】時，全傷害 +15%、技能耗氣 -15%。</div>`,
+      <div style="margin-top:6px; font-size:0.72rem; color:#8ec9c2;">天時共鳴：場上天時為【${TRIGRAM_LABELS[js.trigram]}卦】時，全傷害 +15%、承受傷害 -10%。</div>`,
     actions
   });
 }
@@ -2426,12 +2426,12 @@ function resetSaveData() {
 const DATA_TOWER_AFFIXES = {
   blood_vigor:   { id: 'blood_vigor',   name: '血氣方剛', short: '全場移+2、攻+20%、防-25%', desc: '〈季氏〉戒之在鬥：全場所有單位移動力 +2、攻擊 +20%，但防禦 -25%，進入高速互秒局！' },
   no_impose:     { id: 'no_impose',     name: '己所不欲', short: '全場雙向反擊傷提升至130%', desc: '〈衛靈公〉勿施於人：全場敵我雙向反擊傷害提升至 130%，貼臉普攻前務必先看反擊預覽！' },
-  no_haste:      { id: 'no_haste',      name: '欲速不達', short: '未移出招+20氣；移>2格攻-15%', desc: '〈子路〉無欲速：我方本回合未移動直接出招額外 +20 氣；若移動超過 2 格則本回合攻擊 -15%。' },
+  no_haste:      { id: 'no_haste',      name: '欲速不達', short: '未移出招+1戰意；移>2格攻-15%', desc: '〈子路〉無欲速：我方本回合未移動直接出招額外 +1 階戰意；若移動超過 2 格則本回合攻擊 -15%。' },
   not_alone:     { id: 'not_alone',     name: '德不孤，必有鄰', short: '敵陣亡時周圍2格敵回血20%＋攻防↑', desc: '〈里仁〉敵軍陣亡時，周圍 2 格存活敵軍立即回復 20% 生命並獲得攻防 +20%（1回合），適合控血一波清場！' },
   hollow_fierce: { id: 'hollow_fierce', name: '色厲內荏', short: '每回合開始敵軍全體+30護盾', desc: '〈陽貨〉每回合開始時所有敵軍獲得 30 點護盾，考驗真實傷害、太極合擊與泰山婦人吞盾！' },
   stoic_wood:    { id: 'stoic_wood',    name: '剛毅木訥', short: '敵免暈眠，但破防/易傷效果翻倍', desc: '〈子路〉敵軍免疫暈眩與睡眠，但承受的「破防」（-60%防）與「易傷」（+70%傷）效果翻倍！' },
   no_full_belly: { id: 'no_full_belly', name: '食無求飽', short: '禁回復道具，每回合我方損8%血', desc: '〈學而〉禁用所有回復道具，且每回合開始我方全體損失 8% 最大生命，考驗顏回、顏徵在與切兌卦續航！' },
-  harmony_diff:  { id: 'harmony_diff',  name: '和而不同', short: '絕招耗氣+20%，太極合擊+45真傷', desc: '〈子路〉絕招耗氣 +20%（上限100），但觸發「陽→陰」太極合擊時額外追加 +45 無視防禦真傷！' },
+  harmony_diff:  { id: 'harmony_diff',  name: '和而不同', short: '太極合擊額外+45真傷', desc: '〈子路〉觸發「陽↔陰」太極合擊時，額外追加 +45 點無視防禦真實傷害！' },
   inner_trouble: { id: 'inner_trouble', name: '禍起蕭牆', short: '敵攻擊命中50%附內傷或破防', desc: '〈季氏〉敵軍每次攻擊命中時，50% 機率附加內傷或破防（2回合），正是冉伯牛與孔子淨化的主場！' },
   time_flows:    { id: 'time_flows',    name: '逝者如斯', short: '八純卦改為每1回合強制輪轉', desc: '〈子罕〉天時流速翻倍，八純卦每 1 回合就強制輪轉一次，考驗臨場應變與【韋編三絕】！' }
 };
@@ -2799,7 +2799,7 @@ function showTowerAffixDialog() {
       ${affHtml}
       <div style="margin-top:8px; padding:7px 9px; background:#121d1c; border:1px solid #3f756e; border-radius:5px; font-size:0.75rem; color:#cdeae6;">
         <strong>✨ 本層值日生加護：</strong>${dutyNames}<br>
-        <span style="color:#9a9284;">上述弟子本層出戰享全屬性 +25%、開局滿氣 100！</span>
+        <span style="color:#9a9284;">上述弟子本層出戰享全屬性 +25%、開局 2 階戰意（專武直接開鋒）！</span>
       </div>`,
     actions: [{ label: '明白了', cls: 'primary' }]
   });
@@ -2886,7 +2886,7 @@ function renderTowerScene() {
     let msNote = '';
     if (fl.floor === 5)  msNote = '🎁 首通突破：全軍 +2 六藝點 ＋ 束脩×3 ＋ ☯ 玉簡【止於至善】';
     if (fl.floor === 10) msNote = '🎁 首通突破：超越兵器【春秋筆・真】（攻+24・擊殺再動）';
-    if (fl.floor === 15) msNote = '🎁 首通突破：超越禮器【杏壇古琴・真】（2格回氣回血）';
+    if (fl.floor === 15) msNote = '🎁 首通突破：超越禮器【杏壇古琴・真】（2格+1戰意並回血）';
     if (fl.floor === 20) msNote = '👑 首通登頂：終極神兵【太初・獲麟神劍】＋【萬世師表】＋ 解鎖無盡 21F+';
     if (fl.isEndless && fl.isBossTier) msNote = '🏆 每五層深淵王座首破：全軍永久 +1 悟道點 ＋ 束脩×2 ＋ 簞食瓢飲×2';
 
@@ -2916,7 +2916,7 @@ function renderTowerScene() {
              <div class="affix-chip"><strong>【完全複製・公平滿配】</strong>雙方皆以你營地出戰前 5 人組成 Lv.15＋專武＋本命雙玉簡，迎戰宗師級心魔大腦！</div>
            </div>`
         : `<div class="affix-chip-list">${affixHtml}</div>
-           <div class="duty-row"><span>✨ 值日生(+25%全屬/滿氣)：</span>${dutyHtml}</div>`
+           <div class="duty-row"><span>✨ 值日生(+25%全屬/2階戰意)：</span>${dutyHtml}</div>`
       }
       ${msNote ? `<div style="font-size:0.72rem; color:#ecd29b; font-weight:800;">${msNote}${cleared ? '（已領取）' : ''}</div>` : ''}
       <div class="row-between" style="margin-top:2px;">

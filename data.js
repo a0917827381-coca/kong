@@ -53,7 +53,7 @@ const DATA_EQUIPS = {
   base_slip: {
     id: 'base_slip', slot: 'weapon', tier: 'base', name: '素面竹簡', atkBonus: 4, startQiBonus: 10,
     shortDesc: '【基礎胚體】攻擊 +4、開局氣 +10（法師／輔助胚體）',
-    fullDesc: '【一階・基礎兵器胚體】攻擊力 +4、開局浩然氣 +10。可於【孔門營地 → 器作鍛造】搭配關卡素材合成二階專屬神兵。',
+    fullDesc: '【一階・基礎兵器胚體】攻擊力 +4。可於【孔門營地 → 器作鍛造】搭配關卡素材合成二階專屬神兵。',
     sourceType: 'shop', price: 180, sourceLabel: '列國市集 180 兩購買'
   },
   base_bow: {
@@ -99,126 +99,126 @@ const DATA_EQUIPS = {
   ex_kong: {
     id: 'ex_kong', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_kong', name: '承影儒劍', atkBonus: 15, critBonus: 0.08,
     forgeRecipe: { baseId: 'base_sword', matId: 'mat_huolin', gold: 300 },
-    shortDesc: '【孔子專屬】攻+15 暴+8%｜普攻同時破防+沉默（演武韋編三絕 2 次/40氣）',
-    fullDesc: '【孔子專屬神兵】攻擊 +15、暴擊 +8%。普攻【六藝兼通】對任意敵軍同時附加破防與沉默；每場【韋編三絕】可用次數 +1（達 3 次）。',
+    shortDesc: '【孔子專屬・二階開鋒】攻+15 暴+8%｜戰意≥2普攻同時破防+沉默',
+    fullDesc: '【孔子專屬神兵（戰意 ≥2 階開鋒）】攻擊 +15、暴擊 +8%。開鋒後普攻【六藝兼通】對任意敵軍同時附加破防與沉默！',
     sourceType: 'forge', sourceLabel: '器作鍛造（青銅長劍＋西狩麟角）'
   },
   ex_lu: {
     id: 'ex_lu', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_lu', name: '正冠長纓戟', atkBonus: 16,
     forgeRecipe: { baseId: 'base_halberd', matId: 'mat_jiagu', gold: 300 },
-    shortDesc: '【子路專屬】攻+16｜貫穿普攻必暴；結纓而死門檻放寬至50%血',
-    fullDesc: '【子路專屬神兵】攻擊 +16。普攻【長纓突刺】必定暴擊；大絕【結纓而死】發動門檻由 HP<30% 放寬至 HP<50%！',
+    shortDesc: '【子路專屬・二階開鋒】攻+16｜戰意≥2貫穿普攻必暴；大絕不限血量',
+    fullDesc: '【子路專屬神兵（戰意 ≥2 階開鋒）】攻擊 +16。開鋒後普攻【長纓突刺】必定暴擊；大絕【結纓而死】不限血量即可發動！',
     sourceType: 'forge', sourceLabel: '器作鍛造（玄鐵長戟＋萊夷玄銅）'
   },
   ex_hui: {
     id: 'ex_hui', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_hui', name: '簞瓢靈杖', atkBonus: 12, startQiBonus: 15,
     forgeRecipe: { baseId: 'base_slip', matId: 'mat_chencai', gold: 300 },
-    shortDesc: '【顏回專屬】攻+12 氣+15｜一簞食補量+35%且淨化；開局帶抵死盾',
-    fullDesc: '【顏回專屬神兵】攻擊 +12、開局氣 +15。絕招【一簞食，一瓢飲】治療量 +35% 並清除目標負面狀態；開局自帶 1 次「抵擋致命傷」護盾。',
+    shortDesc: '【顏回專屬・二階開鋒】攻+12｜一簞食補量+35%且淨化；開鋒獲抵死盾',
+    fullDesc: '【顏回專屬神兵（戰意 ≥2 階開鋒）】攻擊 +12。絕招【一簞食，一瓢飲】治療量 +35% 並清除目標負面狀態；戰意首次達 2 階開鋒時獲得 1 次「抵擋致命傷」護盾。',
     sourceType: 'forge', sourceLabel: '器作鍛造（素面竹簡＋陳蔡焦木簞）'
   },
   ex_gong: {
     id: 'ex_gong', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_gong', name: '端木金算盤', atkBonus: 13, critBonus: 0.10,
     forgeRecipe: { baseId: 'base_slip', matId: 'mat_kuang', gold: 300 },
-    shortDesc: '【子貢專屬】攻+13 暴+10%｜普攻必得+150兩；千金散盡門檻放寬≤55%',
-    fullDesc: '【子貢專屬神兵】攻擊 +13、暴擊 +10%。普攻【億則屢中】100% 榨取 +150 兩軍資金；絕招【千金散盡】倒戈血線放寬至 ≤55%！',
+    shortDesc: '【子貢專屬・二階開鋒】攻+13 暴+10%｜開鋒普攻必得+150兩',
+    fullDesc: '【子貢專屬神兵（戰意 ≥2 階開鋒）】攻擊 +13、暴擊 +10%。開鋒後普攻【億則屢中】每次必得 +150 兩軍資金（未開鋒為 +120 兩）！',
     sourceType: 'forge', sourceLabel: '器作鍛造（素面竹簡＋匡城金契）'
   },
   ex_wo: {
     id: 'ex_wo', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_wo', name: '朽木驚堂扇', atkBonus: 13, startQiBonus: 10,
     forgeRecipe: { baseId: 'base_slip', matId: 'mat_wei', gold: 300 },
-    shortDesc: '【宰我專屬】攻+13 氣+10｜普攻70%混亂；朽木睡眠擴至周圍1格+破防',
-    fullDesc: '【宰我專屬神兵】攻擊 +13、開局氣 +10。普攻混亂機率提升至 70%；絕招【朽木不可雕也】改為範圍睡眠目標及周圍 1 格敵軍並附加破防！',
+    shortDesc: '【宰我專屬・二階開鋒】攻+13｜開鋒普攻70%混亂；朽木十字睡眠+破防',
+    fullDesc: '【宰我專屬神兵（戰意 ≥2 階開鋒）】攻擊 +13。開鋒後普攻混亂機率提升至 70%；絕招【朽木不可雕也】改為範圍睡眠目標及周圍 1 格敵軍並附加破防！',
     sourceType: 'forge', sourceLabel: '器作鍛造（素面竹簡＋晝寢沉香木）'
   },
   ex_min: {
     id: 'ex_min', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_min', name: '順母玄鐵盾', atkBonus: 12,
     forgeRecipe: { baseId: 'base_halberd', matId: 'mat_xingtan', gold: 300 },
-    shortDesc: '【閔子騫專屬】攻+12｜分傷轉氣翻倍；蘆衣順母防禦不再歸零',
-    fullDesc: '【閔子騫專屬神兵】攻擊 +12。共患難分傷轉化的浩然氣翻倍；大絕【蘆衣順母】凍結周圍 3 格敵軍時，自身防禦不再歸零！',
+    shortDesc: '【閔子騫專屬・二階開鋒】攻+12｜共患難首傷+1戰意；蘆衣順母免破甲',
+    fullDesc: '【閔子騫專屬神兵（戰意 ≥2 階開鋒）】攻擊 +12。共患難分傷每大回合首次觸發 +1 階戰意；大絕【蘆衣順母】凍結周圍 3 格敵軍時，自身防禦不再歸零！',
     sourceType: 'forge', sourceLabel: '器作鍛造（玄鐵長戟＋蘆花寒絮）'
   },
   ex_boniu: {
     id: 'ex_boniu', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_boniu', name: '問疾玄銀針', atkBonus: 14,
     forgeRecipe: { baseId: 'base_sword', matId: 'mat_chu', gold: 300 },
-    shortDesc: '【冉伯牛專屬】攻+14｜吸狀態每個額外+15氣；天喪予範圍擴至4格',
-    fullDesc: '【冉伯牛專屬神兵】攻擊 +14。絕招每吸收 1 個友軍負面狀態額外回復 +15 氣；大絕【天喪予】厄運引爆反彈範圍擴大至 4 格！',
+    shortDesc: '【冉伯牛專屬・二階開鋒】攻+14｜吸狀態+1戰意；天喪予範圍擴至4格',
+    fullDesc: '【冉伯牛專屬神兵（戰意 ≥2 階開鋒）】攻擊 +14。絕招吸收友軍負面狀態時自身 +1 階戰意；大絕【天喪予】厄運引爆反彈範圍擴大至 4 格！',
     sourceType: 'forge', sourceLabel: '器作鍛造（青銅長劍＋南牖寒玉）'
   },
   ex_zhonggong: {
     id: 'ex_zhonggong', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_zhonggong', name: '南面玄鐵重劍', atkBonus: 15,
     forgeRecipe: { baseId: 'base_halberd', matId: 'mat_song', gold: 300 },
-    shortDesc: '【仲弓專屬】攻+15｜未移普攻+50%傷；宗廟之器每回合回血15%',
-    fullDesc: '【仲弓專屬神兵】攻擊 +15。普攻【南面而立】未移動增傷由 +30% 提升至 +50%；處於【宗廟之器】狀態時每回合開始自動回復 15% HP。',
+    shortDesc: '【仲弓專屬・二階開鋒】攻+15｜開鋒未移普攻+50%傷；宗廟每回合回血15%',
+    fullDesc: '【仲弓專屬神兵（戰意 ≥2 階開鋒）】攻擊 +15。開鋒後普攻【南面而立】未移動增傷提升至 +50%；處於【宗廟之器】狀態時每回合自動回復 15% HP。',
     sourceType: 'forge', sourceLabel: '器作鍛造（玄鐵長戟＋伐樹玄鐵）'
   },
   ex_ranyou: {
     id: 'ex_ranyou', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_ranyou', name: '足民連弩戟', atkBonus: 14,
     forgeRecipe: { baseId: 'base_halberd', matId: 'mat_feiyi', gold: 300 },
-    shortDesc: '【冉有專屬】攻+14｜箭塔射程+1且傷+30%；打帶跑後得25護盾',
-    fullDesc: '【冉有專屬神兵】攻擊 +14。所建【瞭望箭塔】射程提升至 4 格且攻擊 +30%；普攻【策馬奔襲】觸發打帶跑時自身立即獲得 25 點護盾。',
+    shortDesc: '【冉有專屬・二階開鋒】攻+14｜箭塔射程4且傷+30%；打帶跑得25盾',
+    fullDesc: '【冉有專屬神兵（戰意 ≥2 階開鋒）】攻擊 +14。所建【瞭望箭塔】射程提升至 4 格且攻擊 +30%；普攻【策馬奔襲】觸發打帶跑時自身立即獲得 25 點護盾。',
     sourceType: 'forge', sourceLabel: '器作鍛造（玄鐵長戟＋顓臾攻城木）'
   },
   ex_ziyou: {
     id: 'ex_ziyou', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_ziyou', name: '牛刀雅樂琴', atkBonus: 13, startQiBonus: 10,
     forgeRecipe: { baseId: 'base_bow', matId: 'mat_wucheng', gold: 300 },
-    shortDesc: '【子游專屬】攻+13 氣+10｜普攻濺射改為2格全體補血；武城弦歌+15氣',
-    fullDesc: '【子游專屬神兵】攻擊 +13、開局氣 +10。普攻【弦歌之聲】改為替目標周圍 2 格內「全體友軍」補血；【武城弦歌】額外全體回復 +15 氣。',
+    shortDesc: '【子游專屬・二階開鋒】攻+13｜普攻2格全體補血；武城清控減傷20%',
+    fullDesc: '【子游專屬神兵（戰意 ≥2 階開鋒）】攻擊 +13。普攻【弦歌之聲】改為替目標周圍 2 格內「全體友軍」補血 12%；【武城弦歌】解除所有控場並賦予 1 回合減傷 20%。',
     sourceType: 'forge', sourceLabel: '器作鍛造（柘木長弓＋武城焦尾弦）'
   },
   ex_zixia: {
     id: 'ex_zixia', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_zixia', name: '穿楊考據弓', atkBonus: 16, critBonus: 0.10,
     forgeRecipe: { baseId: 'base_bow', matId: 'mat_xihe', gold: 300 },
-    shortDesc: '【子夏專屬】攻+16 暴+10%｜未移動射程+1(達5格)；打易傷目標必暴',
-    fullDesc: '【子夏專屬神兵】攻擊 +16、暴擊 +10%。普攻射程永久 +1（高達 5 格超遠狙擊）；攻擊帶有【易傷】狀態的敵軍必定暴擊！',
+    shortDesc: '【子夏專屬・二階開鋒】攻+16 暴+10%｜開鋒未移射程+1(達5格)；打易傷必暴',
+    fullDesc: '【子夏專屬神兵（戰意 ≥2 階開鋒）】攻擊 +16、暴擊 +10%。開鋒後未移動時普攻射程 +1（達 5 格）；攻擊帶有【易傷】狀態的敵軍必定暴擊！',
     sourceType: 'forge', sourceLabel: '器作鍛造（柘木長弓＋西河竹箋）'
   },
   ex_nanzi: {
     id: 'ex_nanzi', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_nanzi', name: '環佩飛刃', atkBonus: 15, critBonus: 0.10,
     forgeRecipe: { baseId: 'base_bow', matId: 'mat_weimu', gold: 300 },
-    shortDesc: '【南子專屬】攻+15 暴+10%｜帷幕隱身延至2回合；隱身出手傷+40%',
-    fullDesc: '【南子專屬神兵】攻擊 +15、暴擊 +10%。絕招【帷幕之眼】隱身時間延長至 2 回合；隱身狀態下發動任何攻擊傷害提升 +40%！',
+    shortDesc: '【南子專屬・二階開鋒】攻+15 暴+10%｜帷幕隱身2回合；隱身出手傷+35%',
+    fullDesc: '【南子專屬神兵（戰意 ≥2 階開鋒）】攻擊 +15、暴擊 +10%。絕招【帷幕之眼】隱身時間延長至 2 回合；隱身狀態下發動攻擊傷害提升 +35%！',
     sourceType: 'forge', sourceLabel: '器作鍛造（柘木長弓＋衛宮明珠）'
   },
   ex_taishan: {
     id: 'ex_taishan', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_taishan', name: '泣血咒杖', atkBonus: 14,
     forgeRecipe: { baseId: 'base_slip', matId: 'mat_taishan', gold: 300 },
-    shortDesc: '【泰山婦人專屬】攻+14｜苛政猛虎撕咬升至45真傷；咒殺敵軍+25氣',
-    fullDesc: '【泰山婦人專屬神兵】攻擊 +14。絕招【苛政猛於虎】的猛虎撕咬真傷提升至 45 點；若有敵軍死於苛政撕咬，泰山婦人立即回復 +25 氣。',
+    shortDesc: '【泰山婦人專屬・二階開鋒】攻+14｜苛政45真傷；咒殺敵軍+1戰意並刷CD',
+    fullDesc: '【泰山婦人專屬神兵（戰意 ≥2 階開鋒）】攻擊 +14。絕招【苛政猛於虎】真傷提升至 45 點，擊殺敵軍立即刷新 CD 並額外 +1 階戰意。',
     sourceType: 'forge', sourceLabel: '器作鍛造（素面竹簡＋白額虎骨）'
   },
   ex_agu: {
     id: 'ex_agu', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_agu', name: '浣紗青鋒', atkBonus: 15,
     forgeRecipe: { baseId: 'base_sword', matId: 'mat_agu', gold: 300 },
-    shortDesc: '【阿谷處女專屬】攻+15｜常駐閃避+20%；贈佩試心機鋒反擊160%傷',
-    fullDesc: '【阿谷處女專屬神兵】攻擊 +15。常駐獲得 +20% 閃避率；【贈佩試心】閃避觸發的機鋒反擊倍率由 120% 強化至 160%！',
+    shortDesc: '【阿谷處女專屬・二階開鋒】攻+15｜開鋒常駐閃避+20%；機鋒反擊160%',
+    fullDesc: '【阿谷處女專屬神兵（戰意 ≥2 階開鋒）】攻擊 +15。開鋒後常駐獲得 +20% 閃避率；【贈佩試心】閃避觸發的機鋒反擊倍率強化至 160%！',
     sourceType: 'forge', sourceLabel: '器作鍛造（青銅長劍＋清流玉佩）'
   },
   ex_yanzhengzai: {
     id: 'ex_yanzhengzai', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_yanzhengzai', name: '俎豆靈燈', atkBonus: 12, startQiBonus: 15,
     forgeRecipe: { baseId: 'base_slip', matId: 'mat_sandu', gold: 300 },
-    shortDesc: '【顏徵在專屬】攻+12 氣+15｜慈母群盾升至95點；復活友軍65%血+50氣',
-    fullDesc: '【顏徵在專屬神兵】攻擊 +12、開局氣 +15。絕招【慈母教誨】護盾提升至 95 點；大絕【聖母庇佑】復活陣亡友軍直接 100% 滿血滿氣回歸！',
+    shortDesc: '【顏徵在專屬・二階開鋒】攻+12｜慈母十字群盾90免控；復活65%血+2戰意',
+    fullDesc: '【顏徵在專屬神兵（戰意 ≥2 階開鋒）】攻擊 +12。絕招【慈母教誨】十字群盾 90 點且有盾免控；大絕【聖母庇佑】復活友軍帶 65% 血、2 階戰意與 1 回合 50% 減傷！',
     sourceType: 'forge', sourceLabel: '器作鍛造（素面竹簡＋三都古玉）'
   },
 
   // ---- 三階・天道之塔超越神兵（全員通用・全面凌駕專屬兵器） ----
   chunqiu_pen: {
     id: 'chunqiu_pen', slot: 'weapon', tier: 'transcend', name: '春秋筆・真', atkBonus: 24, critBonus: 0.12,
-    shortDesc: '【天道超越】攻+24 暴+12%｜絕招/大絕穿防50%+負面；擊殺+35氣並再動',
-    fullDesc: '【三階・天道超越兵器】全員通用。攻擊 +24、暴擊 +12%。絕招與大絕無視 50% 防禦並追加隨機負面狀態；每回合首次擊殺敵軍時立刻回復 +35 氣並獲得 1 次再動！',
+    shortDesc: '【天道超越】攻+24 暴+12%｜絕招/大絕穿防50%+負面；擊殺+1戰意並再動',
+    fullDesc: '【三階・天道超越兵器】全員通用。攻擊 +24、暴擊 +12%。絕招與大絕無視 50% 防禦並追加隨機負面狀態；每回合首次擊殺敵軍時立刻 +1 階戰意並獲得 1 次再動！',
     sourceType: 'tower', sourceLabel: '首通【天道之塔・第 10 層】獲得'
   },
   xingtan_guqin: {
     id: 'xingtan_guqin', slot: 'ritual', tier: 'transcend', name: '杏壇古琴・真',
-    shortDesc: '【天道超越】每回合開始周圍2格友軍+20氣並回血10%',
-    fullDesc: '【三階・天道超越禮器】全員通用，不佔兵器槽。每逢我方回合開始，自動為裝備者及周圍 2 格內所有友軍回復 20 浩然氣與 10% 最大生命！',
+    shortDesc: '【天道超越】每回合開始周圍2格友軍+1戰意並回血10%',
+    fullDesc: '【三階・天道超越禮器】全員通用，不佔兵器槽。每逢我方回合開始，自動為裝備者及周圍 2 格內所有友軍 +1 階戰意並回復 10% 最大生命！',
     sourceType: 'tower', sourceLabel: '首通【天道之塔・第 15 層】獲得'
   },
   tai_chu_sword: {
     id: 'tai_chu_sword', slot: 'weapon', tier: 'transcend', name: '太初・獲麟神劍', atkBonus: 32, critBonus: 0.25,
-    shortDesc: '【天道終極】攻+32 暴+25%｜追擊35%真傷＋陽陰雙全＋1次免死滿氣',
-    fullDesc: '【三階・天道終極兵器】全員通用。攻擊 +32、暴擊 +25%、轉化為「陽/陰雙全」；所有攻擊額外追加 35% 無視防禦真傷；每場戰鬥自帶 1 次「免疫致命傷並瞬間滿氣 100」！',
+    shortDesc: '【天道終極】攻+32 暴+25%｜追擊35%真傷＋陽陰雙全＋1次免死滿戰意',
+    fullDesc: '【三階・天道終極兵器】全員通用。攻擊 +32、暴擊 +25%、轉化為「陽/陰雙全」；所有攻擊額外追加 35% 無視防禦真傷；每場戰鬥自帶 1 次「免疫致命傷並瞬間滿戰意（5 階）」！',
     sourceType: 'tower', sourceLabel: '首通【天道之塔・第 20 層】獲得'
   }
 };
@@ -346,8 +346,8 @@ const DATA_UNITS = {
   p_yanzhengzai:{ id: 'p_yanzhengzai', char: '徵', name: '顏徵在', role: '英靈守護・復活淨化', team: 'player', color: '#d97706', yinYang: '陰', trigram: 'kun',  maxHp: 125, baseAtk: 31, baseDef: 16, baseMove: 3, basicId: 'yan_basic',     skillId: 'yan_skill',     ultId: 'yan_ult',     spriteSheetKey: 'assets/sprites/yanzhengzai.png' },
 
   // ---- v2.0 第三方中立靈獸（東西翼對稱爭奪） ----
-  neutral_turtle: { id: 'neutral_turtle', char: '龜', name: '洛水靈龜', role: '中立靈獸・擊殺全軍回血+50盾', team: 'neutral', isNeutral: true, neutralKind: 'turtle', color: '#0f766e', yinYang: '陰', trigram: 'kan', maxHp: 260, baseAtk: 44, baseDef: 48, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/turtle.png' },
-  neutral_tiger:  { id: 'neutral_tiger',  char: '虎', name: '泰山白虎', role: '中立靈獸・擊殺全軍攻+20%/尾刀滿氣穿防', team: 'neutral', isNeutral: true, neutralKind: 'tiger',  color: '#b45309', yinYang: '陽', trigram: 'li',  maxHp: 220, baseAtk: 74, baseDef: 24, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/tiger.png' },
+  neutral_turtle: { id: 'neutral_turtle', char: '龜', name: '洛水靈龜', role: '中立靈獸・反傷25%／擊殺全軍回血+50盾+1戰意', team: 'neutral', isNeutral: true, neutralKind: 'turtle', color: '#0f766e', yinYang: '陰', trigram: 'kan', maxHp: 260, baseAtk: 44, baseDef: 48, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/turtle.png' },
+  neutral_tiger:  { id: 'neutral_tiger',  char: '虎', name: '泰山白虎', role: '中立靈獸・擊殺全軍攻+20%／尾刀滿戰意穿防', team: 'neutral', isNeutral: true, neutralKind: 'tiger',  color: '#b45309', yinYang: '陽', trigram: 'li',  maxHp: 220, baseAtk: 74, baseDef: 24, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/tiger.png' },
   neutral_qilin:  { id: 'neutral_qilin',  char: '麟', name: '西狩麒麟', role: '中立聖獸・擊殺+1杏壇分+無敵', team: 'neutral', isNeutral: true, neutralKind: 'qilin',  color: '#9333ea', yinYang: '陽/陰', trigram: 'qian', maxHp: 320, baseAtk: 64, baseDef: 40, baseMove: 0, range: 2, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/qilin.png' },
 
   // ---- 召喚單位與敵軍 ----
@@ -686,8 +686,8 @@ const DATA_ENEMY_SKILLS = {
   strategist: {
     passive: '【軍師策應】優先治癒殘血友軍或針對我方高氣／厚盾單位施法。',
     basic: { name: '詭辯咒言', qiGain: 12, desc: '遠程 3 格（0.95×攻，+12 煞氣），50% 機率附加 1 回合破防。' },
-    skill: { name: '回春／奪氣', qiCost: 45, desc: '消耗 45 煞氣：有友軍 <65% 血時回 35% 血並淨化；否則鎖定高氣/厚盾我軍抽 35 氣並驅散增益。' },
-    ult:   { name: '禮崩樂壞咒', qiCost: 100, desc: '消耗 100 煞氣：3 格內敵軍回血 20% 並 +12 煞氣；3 格內我軍沉默 1 回合並扣 20 氣。' }
+    skill: { name: '回春／奪意', qiCost: 45, desc: '消耗 45 煞氣：有友軍 <65% 血時回 35% 血並淨化；否則鎖定高戰意/厚盾我軍挫銳 -1 階並驅散增益。' },
+    ult:   { name: '禮崩樂壞咒', qiCost: 100, desc: '消耗 100 煞氣：3 格內敵軍回血 20% 並 +12 煞氣；3 格內我軍沉默 1 回合並挫銳 -1 階。' }
   },
   cavalry: {
     passive: '【破盾突襲】移動 ≥3 格攻擊時傷害 +30%，且對護盾造成 2 倍破盾傷。',
@@ -704,7 +704,7 @@ const DATA_ENEMY_SKILLS = {
   boss: {
     passive: '【半血震懾】首次跌至 50% 血鎖血震退並 +25 煞氣；天道塔 15F+ 二階段每回合雙動。',
     basic: { name: '噬魂爪擊', qiGain: 12, desc: '中程 2 格（1.10×攻，+12 煞氣），附帶 20% 傷害吸血。' },
-    skill: { name: '逆天改命', qiCost: 50, desc: '消耗 50 煞氣：強行搶卦改寫天時，並對 2 格內我軍造成 1.15×攻傷害與抽 20 氣。' },
+    skill: { name: '逆天改命', qiCost: 50, desc: '消耗 50 煞氣：強行搶卦改寫天時，並對 2 格內我軍造成 1.15×攻傷害並挫銳 -1 階。' },
     ult:   { name: '赤紅死域・天崩', qiCost: 100, desc: '消耗 100 煞氣：自獲 30% 護盾並標記 3×3 死域蓄力，下回合引爆 1.85×攻＋暈眩＋摧毀建築（控場可打斷並反噬破防）。' }
   }
 };
@@ -838,24 +838,6 @@ function openEnemyDetail(unitId) {
 
 function getJadePvpCopy(j) {
   if (!j) return { baseDesc: '', awakenDesc: '' };
-  if (j.id === 'jade_minxing') {
-    return {
-      baseDesc: '【演武重做】無視坎卦積水減速，且主動攻擊時令對手該次反擊傷害 -35%。',
-      awakenDesc: j.awakenDesc
-    };
-  }
-  if (j.id === 'jade_zhishan') {
-    return {
-      baseDesc: j.baseDesc,
-      awakenDesc: '【本命艮・演武重做】大回合結束時若身處【杏壇十字區】，立即獲得 +25 氣與 45 護盾。'
-    };
-  }
-  if (j.id === 'jade_fuqiu') {
-    return {
-      baseDesc: '【演武補強】防禦 +15%，擊殺或觸發太極合擊時額外 +100 兩軍資金並為自身回復 +15 浩然氣。',
-      awakenDesc: j.awakenDesc
-    };
-  }
   return { baseDesc: j.baseDesc, awakenDesc: j.awakenDesc };
 }
 
@@ -939,9 +921,7 @@ function buildUnitStatusDetailsHtml(u) {
       const isSelfCmd = (getHeroKey(u) === cmdId);
       buffs.push(`👑 <strong>${isSelfCmd ? '本隊主帥' : '主帥光環'}【${DATA_UNITS[cmdId]?.name}・${cmdAura.name}】</strong>：${cmdAura.desc}`);
     }
-    const qbLv = pvpState.qibingLevel?.[u.team] || 0;
-    if (qbLv === 2) buffs.push(`⚡ <strong>奇兵不器 Lv.2</strong>：最大血+25%、開局+70盾${u.haoranGuard > 0 ? `、浩然護體免控剩 ${u.haoranGuard} 次` : ''}`);
-    else if (qbLv === 1) buffs.push(`⚡ <strong>奇兵不器 Lv.1</strong>：最大血+12%、開局+45盾`);
+
   }
   if (hasHexResonance(u)) {
     buffs.push(`☯ <strong>天時共鳴【${hex.name}】</strong>：全傷害 +15%、承受傷害 -10%`);
@@ -977,7 +957,7 @@ function buildUnitStatusDetailsHtml(u) {
   if (u.lockHpTurns > 0) buffs.push(`🔥 <strong>結纓鎖血</strong>：鎖血 1 點、攻擊 ×2、受擊必 150% 反擊（剩 ${u.lockHpTurns} 回合）`);
   if (u.reviveGuardTurns > 0) buffs.push(`🌟 <strong>英靈庇佑</strong>：復活後承受傷害 -50%（剩 ${u.reviveGuardTurns} 回合）`);
   if (u.stealthTurns > 0) buffs.push(`🌫 <strong>帷幕隱身</strong>：無法被單體鎖定，出手傷 +40%（剩 ${u.stealthTurns} 回合）`);
-  if (u.dodgeCounterTurns > 0) buffs.push(`💫 <strong>機鋒反擊</strong>：80% 閃避並反擊化氣（剩 ${u.dodgeCounterTurns} 回合）`);
+  if (u.dodgeCounterTurns > 0) buffs.push(`💫 <strong>機鋒反擊</strong>：80% 閃避並反擊挫銳 -1 階（剩 ${u.dodgeCounterTurns} 回合）`);
   if (u.dodgeBonusTurns > 0) buffs.push(`🌊 <strong>浣紗身法</strong>：閃避率 +30%（剩 ${u.dodgeBonusTurns} 回合）`);
   if (u.motherShieldActive && u.shield > 0) buffs.push(`🏮 <strong>禮容護盾</strong>：當前護盾 ${u.shield} 點，護盾期間免疫控場`);
   if (u.thornsShield > 0) buffs.push(`🦔 <strong>角力反傷</strong>：受近戰攻擊時反彈傷害（餘量 ${u.thornsShield}）`);
@@ -988,7 +968,7 @@ function buildUnitStatusDetailsHtml(u) {
   }
   if ((u.yaAtkBonus || 0) > 0) buffs.push(`🎼 <strong>雅樂共鳴</strong>：攻擊力 +${Math.round(u.yaAtkBonus * 100)}%`);
   if (u.haoranGuard > 0 && !(isPvpBattle() && (pvpState.qibingLevel?.[u.team] || 0) === 2)) {
-    buffs.push(`☯ <strong>浩然護體</strong>：免疫下次硬控並 +20 氣（剩 ${u.haoranGuard} 次）`);
+    buffs.push(`☯ <strong>浩然護體</strong>：免疫下次硬控並 +1 階戰意（剩 ${u.haoranGuard} 次）`);
   }
 
   // 3. 動態負面 Debuff
@@ -999,7 +979,7 @@ function buildUnitStatusDetailsHtml(u) {
   if (u.atkDownTurns > 0) debuffs.push(`⬇ <strong>降攻</strong>：攻擊 -20%（剩 ${u.atkDownTurns} 回合）`);
   if (u.burnTurns > 0) debuffs.push(`🔥 <strong>灼燒</strong>：每回合結算受灼燒真傷（剩 ${u.burnTurns} 回合）`);
   if (u.internalBleedTurns > 0) debuffs.push(`🩸 <strong>內傷</strong>：每回合損 5% 最大生命（剩 ${u.internalBleedTurns} 回合）`);
-  if (u.harshTaxTurns > 0) debuffs.push(`🐅 <strong>苛政詛咒</strong>：結算遭猛虎撕咬真傷＋化氣（剩 ${u.harshTaxTurns} 回合）`);
+  if (u.harshTaxTurns > 0) debuffs.push(`🐅 <strong>苛政詛咒</strong>：結算遭猛虎撕咬真傷＋挫銳（剩 ${u.harshTaxTurns} 回合）`);
   if (u.grievousTurns > 0) debuffs.push(`☠ <strong>重傷</strong>：受治療量 -50%（剩 ${u.grievousTurns} 回合）`);
   if (u.stunned) debuffs.push(`⚡ <strong>暈眩</strong>：本回合無法行動與反擊`);
   if (u.delayedStun) debuffs.push(`⏳ <strong>延遲震暈</strong>：下回合行動前陷入暈眩`);
@@ -1034,19 +1014,19 @@ function openNeutralBeastDetail(unitId) {
   const s = getEffectiveStats(u);
   const infoMap = {
     turtle: {
-      seal: '龜', tag: '西翼守土靈獸・高防續航',
-      teamReward: '全軍立即回復 <strong>25% 最大生命</strong> ＋ 獲得 <strong>50 點護盾</strong> ＋ <strong>+20 浩然氣</strong>',
+      seal: '龜', tag: '西翼守土靈獸・高防反傷 25%',
+      teamReward: '全軍立即回復 <strong>25% 最大生命</strong> ＋ 獲得 <strong>50 點護盾</strong> ＋ <strong>+1 階浩然戰意</strong>',
       killerReward: '尾刀武將永久獲得<strong>【🐢 洛水龜甲】</strong>：每大回合開始自動獲得 <strong>+35 點護盾</strong>！',
-      tip: '防禦高達 48，建議用穿防招式或法系真傷收頭；搶下後極大幅提升站穩杏壇的坦度。'
+      tip: '防禦高達 48 且受擊反傷 25%（真傷不觸發反傷），建議用真傷或高穿防收頭！'
     },
     tiger: {
       seal: '虎', tag: '東翼守土靈獸・高攻破甲',
       teamReward: '全軍獲得 <strong>2 回合【虎威振奮】</strong>（攻擊 +20%、防禦 +20%、移動 +1）',
-      killerReward: '尾刀武將瞬間 <strong>滿氣 100</strong>，並永久獲得<strong>【🐯 泰山虎威】</strong>：所有攻擊無視 <strong>25% 防禦</strong>！',
-      tip: '攻擊高達 74，近身硬打會吃痛反擊！善用遠程白嫖或克己防禦穩步壓血再搶尾刀。'
+      killerReward: '尾刀武將瞬間 <strong>滿戰意（5 階）</strong>，並永久獲得<strong>【🐯 泰山虎威】</strong>：所有攻擊無視 <strong>25% 防禦</strong>！',
+      tip: '攻擊高達 74，近身硬打會吃痛反擊！善用遠程消耗穩步壓血再搶尾刀。'
     },
     qilin: {
-      seal: '麟', tag: '第 4 回合降臨・中立聖獸',
+      seal: '麟', tag: '第 4 回合兩翼清空降臨・中立聖獸',
       teamReward: '所屬陣營直接獲得 <strong>+1 杏壇積分</strong>，且全軍立即淨化並獲 <strong>1 回合無敵</strong>！',
       killerReward: '尾刀瞬間可改寫戰局勝負（達 3 分直接獲勝）！',
       tip: '射程 2 格且雙防紮實，務必提防對手在殘血時用遠程或突進偷走尾刀！'
@@ -1131,7 +1111,7 @@ function applyHealAmount(u, rawAmt) {
 
 // 全部 10 組跨角色羈絆合體奧義（全 15 名將皆有專屬合體技）
 const BOND_PAIRS = [
-  { id: 'kong_hui',         name: '孔子 × 顏回',         comboName: '吾與點也', unlockLv: 2, desc: '相鄰戰意≥4：全軍滿血淨化、其餘友軍滿氣＋全場聖光審判真傷' },
+  { id: 'kong_hui',         name: '孔子 × 顏回',         comboName: '吾與點也', unlockLv: 2, desc: '相鄰戰意≥4：全軍滿血淨化、其餘友軍+2戰意＋全場聖光審判真傷' },
   { id: 'kong_lu',          name: '孔子 × 子路',         comboName: '死生有命', unlockLv: 2, desc: '相鄰戰意≥4：雙人合攻 2.2× 穿防 50% 必暴斬首＋暈眩＋孔子瞬移！' },
   { id: 'gong_wo',          name: '子貢 × 宰我',         comboName: '端木賜問', unlockLv: 2, desc: '夾擊或相鄰戰意≥4：強制扣目標50%現血、清空煞氣歸零＋懷疑人生3回合' },
   { id: 'ziyou_zixia',      name: '子游 × 子夏',         comboName: '文學雙璧', unlockLv: 2, desc: '距離≤3戰意≥4：天籟聚攏全敵＋萬箭齊發毀滅清場' },
