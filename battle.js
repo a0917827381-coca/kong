@@ -244,7 +244,7 @@ const DATA_COMMANDER_AURAS = {
   p_agu:        { name: '清流身法', desc: '全隊常駐閃避 +12%，閃避成功回復 10% 最大生命' },
   p_nanzi:      { name: '帷幕籌謀', desc: '全隊首回合減傷 15%，攻擊帶負面目標傷害 +15%' },
   p_lu:         { name: '勇冠三軍', desc: '全隊近戰攻擊無視 15% 防禦，普攻反擊傷害 +15%' },
-  p_zixia:      { name: '穿楊雅射', desc: '全隊遠程（射程≥2）攻擊暴擊傷害 +15%' },
+  p_zixia:      { name: '穿楊雅射', desc: '全隊射程 +1，暴擊率 +5%' },
   p_taishan:    { name: '破苛伐暴', desc: '全隊對帶有護盾的敵軍傷害 +25%' },
   p_kong:       { name: '浩然正氣', desc: '全隊觸發太極合擊額外回血 15%，且【韋編三絕】不降戰意' },
   p_hui:        { name: '簞瓢樂道', desc: '全隊最大生命 +8%' }
@@ -287,6 +287,13 @@ let pvpState = {
 
 function getTeamCommander(team) {
   return isPvpBattle() ? (pvpState.commanders?.[team] || null) : null;
+}
+function getTeamCmdCritBonus(team) {
+  if (!isPvpBattle()) return 0;
+  const cmd = getTeamCommander(team);
+  if (cmd === 'p_gong') return 0.10;
+  if (cmd === 'p_zixia') return 0.05;
+  return 0;
 }
 function getQibingLevelForPicks(picks) {
   return 0; // v2.4 全角大平衡後全面廢除【奇兵不器】人工補償，回歸 100% 公平對戰
@@ -4340,8 +4347,9 @@ function getEffectiveStats(u) {
   let move = Math.max(1, u.baseMove + mMod + vigorMoveB + minxingBonus + cmdT1Move + (u.buffTurns > 0 ? 1 : 0) + (u.hasteBuffTurns > 0 ? 2 : 0) - (u.slowMoveTurns > 0 ? 1 : 0));
   if (u.isTower || u.frozenTurns > 0 || u.fortressTurns > 0) move = 0;
   const zixiaUnmovedBonus = hasExclusiveActive(u, 'ex_zixia') ? (!u.moved ? 1 : 0) : 0;
+  const cmdRangeBonus = (cmdKey === 'p_zixia') ? 1 : 0;
   return {
-    atk, def, move, range: u.range + hex.rangeMod + zixiaUnmovedBonus + minxingBonus + (u.sealRangeBonus || 0),
+    atk, def, move, range: u.range + hex.rangeMod + zixiaUnmovedBonus + minxingBonus + cmdRangeBonus + (u.sealRangeBonus || 0),
     atkBuffed: atk > u.baseAtk, defBuffed: def > u.baseDef, defDebuffed: def < u.baseDef,
     moveBuffed: move > u.baseMove, moveDebuffed: move < u.baseMove
   };
@@ -4528,7 +4536,7 @@ function computeTargetable(unit, mode) {
     return cb.needTarget ? applyPvpTauntFilter(unit, targets) : targets;
   }
   const sk = DATA_SKILLS[mode === 'skill' ? unit.skillId : unit.ultId]; if (!sk) return targets;
-  const rBonus = (getHex().rangeMod || 0) + (unit.sealRangeBonus || 0);
+  const rBonus = (getHex().rangeMod || 0) + (unit.sealRangeBonus || 0) + ((isPvpBattle() && getTeamCommander(unit.team) === 'p_zixia') ? 1 : 0);
 
   // 自身即時或全場技能
   if (['self_berserk','domain','fortress_stance','taunt_thorns','frost_domain','absorb_debuffs','detonate_debuffs','wucheng_buff','ya_music_all','nanzi_assassinate','counter_stance','revive_aura'].includes(sk.type)) {
@@ -4939,7 +4947,7 @@ function getCounterSkillEligibility(defender, attacker) {
   }
   if ((defender.retortCd || 0) > 0) return { available: false, reason: `冷卻中（剩 ${defender.retortCd} 回合）` };
   const dist = manhattan(defender.r, defender.c, attacker.r, attacker.c);
-  const rBonus = getHex().rangeMod || 0;
+  const rBonus = (getHex().rangeMod || 0) + ((isPvpBattle() && getTeamCommander(defender.team) === 'p_zixia') ? 1 : 0);
   if (dist > 3 + rBonus) return { available: false, reason: '敵軍超出 3 格射程' };
   return {
     available: true,
@@ -5099,7 +5107,7 @@ async function executePlayerCounter(defender, attacker, choice) {
         mult *= (1 + stacks * 0.25);
       }
       const wushiBonus = (hasJade(defender, 'jade_wushi') && (attacker.hp < attacker.maxHp || countUnitDebuffs(attacker) > 0)) ? 0.25 : 0;
-      const critChance = hex.critRate + (defender.bonusCrit || 0) + (sk.extraCrit || 0) + (defender.hasteBuffTurns > 0 ? 0.2 : 0) + wushiBonus;
+      const critChance = hex.critRate + (defender.bonusCrit || 0) + (sk.extraCrit || 0) + (defender.hasteBuffTurns > 0 ? 0.2 : 0) + wushiBonus + getTeamCmdCritBonus(defender.team);
       const forceCrit = Boolean(isJadeAwakened(defender, 'jade_budong') || (hasJade(defender, 'jade_jianyi') && attacker.hp >= attacker.maxHp * 0.95));
       const isCrit = forceCrit || (combatRandom() < critChance);
       let dmg = calcDamage(stats.atk * mult * elemM, getEffectiveStats(attacker).def * (1 - pen), isCrit, attacker);
@@ -5337,8 +5345,8 @@ async function executePlayerAction(unit, mode, tr, tc) {
         mult *= (1 + stacks * 0.20);
       }
       const minxingCrit = (hasJade(unit, 'jade_minxing') && (enemy.hp < enemy.maxHp || countUnitDebuffs(enemy) > 0)) ? 0.20 : 0;
-      const gongCmdCrit = (isPvpBattle() && getTeamCommander(unit.team) === 'p_gong') ? 0.10 : 0;
-      const critChance = hex.critRate + (unit.bonusCrit || 0) + (sk.extraCrit || 0) + (unit.hasteBuffTurns > 0 ? 0.2 : 0) + minxingCrit + gongCmdCrit + (unit.sealCritBonus || 0);
+      const cmdCrit = getTeamCmdCritBonus(unit.team);
+      const critChance = hex.critRate + (unit.bonusCrit || 0) + (sk.extraCrit || 0) + (unit.hasteBuffTurns > 0 ? 0.2 : 0) + minxingCrit + cmdCrit + (unit.sealCritBonus || 0);
       const forceCrit = Boolean((hasExclusiveActive(unit, 'ex_lu') && sk.type === 'pierce') || (hasExclusiveActive(unit, 'ex_zixia') && enemy.vulnerableTurns > 0) || (hasJade(unit, 'jade_buqi') && enemy.hp >= enemy.maxHp * 0.95));
       const isCrit = forceCrit || (combatRandom() < critChance);
       let dmg = calcDamage(stats.atk * mult * elemM, getEffectiveStats(enemy).def * (1 - pen), isCrit, enemy, unit);
@@ -5470,7 +5478,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         const stopR = e.r - dr, stopC = e.c - dc;
         if (stopR >= 0 && stopR < GRID_SIZE && stopC >= 0 && stopC < GRID_SIZE && !getUnitAt(stopR, stopC)) { unit.r = stopR; unit.c = stopC; }
         renderUnits(); triggerCameraShake(5, 180);
-        const csCrit = combatRandom() < (hex.critRate + 0.15);
+        const csCrit = combatRandom() < (hex.critRate + 0.15 + getTeamCmdCritBonus(unit.team));
         await applyDamage(e, calcDamage(stats.atk * sk.mult * hex.yangBoost, getEffectiveStats(e).def * 0.7, csCrit, e, unit), csCrit, false, unit);
         if (e.hp > 0) { if (hasActiveAffix('stoic_wood') || e.ultAlert) spawnFloatText(e.r, e.c, e.ultAlert ? '警覺免暈！' : '剛毅免疫！', 'info'); else if (!tryBlockHardCC(e, '暈眩')) { e.stunned = true; loseMorale(e, 1, '受控挫銳'); spawnFloatText(e.r, e.c, '暈眩！', 'info'); } }
       } else if (sk.type === 'bribe') {
@@ -5557,7 +5565,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         const e = getUnitAt(tr, tc); if (!e) return; primaryEnemy = e; AudioManager.play('bell');
         await VfxEngine.fireProjectile(unit.r, unit.c, e.r, e.c, 'arrow', '#8ec9c2');
         e.vulnerableTurns = 2;
-        const mvCrit = Boolean((unit.equip && unit.equip.weapon === 'ex_zixia') || combatRandom() < (hex.critRate + (unit.bonusCrit || 0)));
+        const mvCrit = Boolean((unit.equip && unit.equip.weapon === 'ex_zixia') || combatRandom() < (hex.critRate + (unit.bonusCrit || 0) + getTeamCmdCritBonus(unit.team)));
         const mvDmg = calcDamage(stats.atk * 1.35, getEffectiveStats(e).def * 0.55, mvCrit, e);
         await applyDamage(e, mvDmg, mvCrit, false, unit);
         if (e.hp > 0) spawnFloatText(e.r, e.c, '易傷+35%！', 'info');
@@ -5874,7 +5882,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
       } else if (sk.type === 'agu_five_hits') {
         const targets = units.filter(x => x.team === foeT && x.hp > 0 && manhattan(tr, tc, x.r, x.c) <= 2);
         let prevR = unit.r, prevC = unit.c;
-        const critCh = hex.critRate + (unit.bonusCrit || 0) + (unit.hasteBuffTurns > 0 ? 0.2 : 0);
+        const critCh = hex.critRate + (unit.bonusCrit || 0) + (unit.hasteBuffTurns > 0 ? 0.2 : 0) + getTeamCmdCritBonus(unit.team);
         for (let i = 0; i < 5; i++) {
           const aliveT = targets.filter(t => t.hp > 0); if (!aliveT.length) break;
           const pick = aliveT[i % aliveT.length]; primaryEnemy = pick;
@@ -6526,9 +6534,6 @@ function calcDamage(atk, def, isCrit, target, attacker = null) {
   const motherCritImm = Boolean(target && target.shield > 0 && target.motherShieldActive);
   if (isCrit && !motherCritImm) {
     let critExtra = 0.5;
-    if (attacker && isPvpBattle() && getTeamCommander(attacker.team) === 'p_zixia' && getEffectiveStats(attacker).range >= 2) {
-      critExtra += 0.15;
-    }
     if (isPvpBattle() && target) {
       const antiCrit = Math.min(0.35, Math.floor(Math.max(0, effDef) / 10) * 0.05);
       critExtra *= (1 - antiCrit);
@@ -9015,7 +9020,7 @@ function computePreviewInfo(u, mode, tr, tc) {
     if (u.stealthTurns > 0 && u.equip && u.equip.weapon === 'ex_nanzi') bMult *= 1.4;
     if (sk.type === 'yan_purify') bMult *= getYanPurifyMult(target);
     const dmg = calcDamage(stats.atk * bMult * elemM, getEffectiveStats(target).def * (1 - pen), false, target);
-    const critPct = Math.min(100, Math.round((hex.critRate + (u.bonusCrit || 0) + (u.sealCritBonus || 0)) * 100));
+    const critPct = Math.min(100, Math.round((hex.critRate + (u.bonusCrit || 0) + (u.sealCritBonus || 0) + getTeamCmdCritBonus(u.team)) * 100));
     const tStats = getEffectiveStats(target);
     const dist = manhattan(u.r, u.c, target.r, target.c);
     let counterTxt = '敵軍反擊：<strong style="color:#8ec9c2;">無（射程外/受控）</strong>';
@@ -9038,7 +9043,7 @@ function computePreviewInfo(u, mode, tr, tc) {
     const sk = DATA_SKILLS[u.skillId];
     if (sk.type === 'charge_stun' && target) {
       const dmg = calcDamage(stats.atk * sk.mult * hex.yangBoost, getEffectiveStats(target).def * 0.7, false, target);
-      const critPct = Math.round((hex.critRate + 0.1) * 100);
+      const critPct = Math.min(100, Math.round((hex.critRate + 0.15 + getTeamCmdCritBonus(u.team)) * 100));
       return {
         title: `✦ ${sk.name} → ${target.name}`,
         metrics: `預計傷害 <strong style="color:#e86b64;">${dmg}</strong>＋暈眩｜暴擊率 <strong style="color:#e8a15d;">${critPct}%</strong>｜太極：${willTaiji ? '<strong style="color:#ecd29b;">★ 觸發！</strong>' : '無'}`,
