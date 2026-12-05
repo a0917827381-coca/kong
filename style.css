@@ -4007,6 +4007,39 @@ html, body {
   min-width: 82px;
   min-height: 38px;
 }
+.pvp-ai-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pvp-ai-select {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #3f6b66;
+  background: #121818;
+  color: #d8efe9;
+  font-size: 0.74rem;
+  font-weight: 700;
+  outline: none;
+}
+.pvp-ai-select:focus {
+  border-color: #6ea8a1;
+}
+.pvp-ai-btn {
+  flex-shrink: 0;
+  min-width: 96px;
+  min-height: 36px;
+  background: linear-gradient(180deg, #215750, #143632);
+  border-color: #6ea8a1;
+  color: #e8faf6;
+  font-weight: 900;
+}
+.pvp-ai-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
 .pvp-status-msg {
   font-size: 0.7rem;
   color: #f0a45d;

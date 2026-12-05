@@ -470,6 +470,19 @@
     </div>
     <div id="pvpOnlinePanel" class="pvp-action-footer">
       <div id="pvpOnlineIdleView" style="display:flex; flex-direction:column; gap:6px;">
+        <div class="pvp-ai-row">
+          <select class="pvp-ai-select" id="pvpAiPresetSelect" aria-label="選擇電腦對手陣容">
+            <option value="smart_rand">🤖 電腦：隨機強陣（陰陽互補）</option>
+            <option value="mirror">🪞 電腦：鏡像同陣（同你5人）</option>
+            <option value="preset_0">📋 電腦：對打【陣一】</option>
+            <option value="preset_1">📋 電腦：對打【陣二】</option>
+            <option value="preset_2">📋 電腦：對打【陣三】</option>
+            <option value="meta_control">⚡ 電腦：強控爆發陣</option>
+            <option value="meta_tank">🛡 電腦：鐵壁反打陣</option>
+            <option value="meta_dodge">🌊 電腦：清流閃反陣</option>
+          </select>
+          <button class="btn pvp-ai-btn" id="btnStartAiPvp" onclick="startAiPvpPracticeMatch()">🤖 電腦對戰</button>
+        </div>
         <button class="btn primary pvp-create-btn" id="btnCreateOnlineRoom" onclick="createOnlinePvpRoom()">🏠 建立 4 碼房間（當房主）</button>
         <div class="pvp-join-row">
           <input class="pvp-room-input" id="pvpJoinCodeInput" type="tel" maxlength="4" placeholder="輸入 4 碼房號" inputmode="numeric">
