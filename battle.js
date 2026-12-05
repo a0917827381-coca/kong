@@ -333,8 +333,14 @@ function triggerLegacyInheritance(fallen) {
   addLog(`🔥 【遺志傳承】${fallen.name} 壯烈成仁！存活友軍全體戰意 +1、獲 15% 護盾且全技能 CD -1！`, 'taiji');
 }
 function applyKejiDefendQi(unit) {
-  gainMorale(unit, 1);
-  spawnFloatText(unit.r, unit.c, '🛡 克己防禦 +1戰意', 'info');
+  if (!unit) return;
+  if (!unit.kejiQiUsedThisRound) {
+    unit.kejiQiUsedThisRound = true;
+    gainMorale(unit, 1);
+    spawnFloatText(unit.r, unit.c, '🛡 克己防禦 +1戰意', 'info');
+  } else {
+    spawnFloatText(unit.r, unit.c, '🛡 克己防禦（本回合已漲意）', 'info');
+  }
 }
 function getBoniuAdjustedDebuffTurns(target, rawTurns) {
   if (!target || rawTurns <= 1) return rawTurns;
@@ -1323,7 +1329,7 @@ function openPvpRulesDialog() {
     title: '⚔ 杏壇演武・5v5 公平對戰規則',
     bodyHtml: `
       <div style="display:flex; flex-direction:column; gap:7px; font-size:0.78rem; line-height:1.55;">
-        <div>• <strong>浩然戰意（0～5階）</strong>：全員 0 階開局，絕無首回合秒殺！普攻/克己/太極/佔壇/擊殺漲戰意；<strong>2 階開鋒專武＋絕招(CD2)</strong>、<strong>4 階開大絕(CD3・落2階)</strong>與合體奧義。</div><div>• <strong>遺志傳承與孤軍雙動</strong>：隊友陣亡觸發【遺志】全隊 +1 戰意/+15%盾/CD-1；僅剩 1～2 人且落後 ≥2 人啟動【孤軍覺醒】2 AP 雙動＋杏壇權重 ×2！</div>
+        <div>• <strong>浩然戰意（0～5階）</strong>：全員 0 階開局，絕無首回合秒殺！普攻/克己(每回合限1次)/太極/擊殺漲戰意；<strong>2 階開鋒專武＋絕招(CD2)</strong>、<strong>4 階開大絕(CD3・落2階)</strong>與合體奧義。</div><div>• <strong>遺志傳承與孤軍雙動</strong>：隊友陣亡觸發【遺志】全隊 +1 戰意/+15%盾/CD-1；僅剩 1～2 人且落後 ≥2 人啟動【孤軍覺醒】2 AP 雙動＋杏壇權重 ×2！</div>
         <div>• <strong>交替單隻行動</strong>：開局卜陰陽定先手（純粹互補制），雙方每次輪流操作 1 位武將，直到全場行動點耗盡結算大回合。</div>
         <div>• <strong>#1 順位為主帥</strong>：陣容第一位（👑帥）提供全隊常駐主帥光環，點選陣容席下方「設帥」即可一鍵更換主帥。</div>
         <div>• <strong>雙重勝利條件</strong>：全滅對手，或大回合結束佔領中央<strong>【杏壇十字 5 格】</strong>先滿 <strong>3 分</strong>即勝！</div>
@@ -2054,16 +2060,14 @@ async function endPvpBigRound() {
   const p2Altar = p2AltarUnits.length * p2Lw.altarWeight;
   if (p1Altar > p2Altar) {
     pvpState.scores.player++;
-    p1AltarUnits.forEach(u => gainMorale(u, 1, '佔壇'));
     AudioManager.play('taiji');
     spawnVfx(4, 4, true, `甲方佔領杏壇！(${pvpState.scores.player}/3)`, 'domain', '#6ea8a1');
-    addLog(`🚩 第 ${turnNumber} 大回合結算：甲方以 ${p1Altar}:${p2Altar} 佔領杏壇（壇內友軍+1戰意），禮樂分 +1（${pvpState.scores.player}/3）！`, 'taiji');
+    addLog(`🚩 第 ${turnNumber} 大回合結算：甲方以 ${p1Altar}:${p2Altar} 佔領杏壇，禮樂分 +1（${pvpState.scores.player}/3）！`, 'taiji');
   } else if (p2Altar > p1Altar) {
     pvpState.scores.enemy++;
-    p2AltarUnits.forEach(u => gainMorale(u, 1, '佔壇'));
     AudioManager.play('taiji');
     spawnVfx(4, 4, true, `乙方佔領杏壇！(${pvpState.scores.enemy}/3)`, 'domain', '#e07b74');
-    addLog(`🚩 第 ${turnNumber} 大回合結算：乙方以 ${p2Altar}:${p1Altar} 佔領杏壇（壇內友軍+1戰意），禮樂分 +1（${pvpState.scores.enemy}/3）！`, 'enemy');
+    addLog(`🚩 第 ${turnNumber} 大回合結算：乙方以 ${p2Altar}:${p1Altar} 佔領杏壇，禮樂分 +1（${pvpState.scores.enemy}/3）！`, 'enemy');
   } else {
     spawnFloatText(4, 4, `杏壇平手 (${p1Altar}:${p2Altar})`, 'info');
     addLog(`⚖ 第 ${turnNumber} 大回合結算：杏壇爭奪平手（${p1Altar}:${p2Altar}），雙方皆未得分。`, 'hex');
@@ -2111,7 +2115,7 @@ async function endPvpBigRound() {
     u.moved = false; u.acted = false; u.hasActedThisTurn = false;
     u.postMoveOnly = false; u.moveDistThisTurn = 0; u.leiliDodgeBoost = false;
     u.unactedGuardUsed = false; u.extraActUsedThisRound = false; u.guardCountThisRound = 0; u.boniuAbsorbUsedThisRound = false;
-    u.minShareQiThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; u.boniuCmdCleanseUsed = false;
+    u.minShareQiThisRound = false; u.kejiQiUsedThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; u.boniuCmdCleanseUsed = false;
     if (u.skillCd > 0) u.skillCd--;
     if (u.ultCd > 0) u.ultCd--;
     if (u.retortCd > 0) u.retortCd--;
@@ -2241,9 +2245,10 @@ function chooseAiPvpCounter(defender, attacker) {
     if (estInDmg >= effHp && estDefDmg < effHp) return 'defend';
   }
 
-  // 2. 評估【克己防禦】價值（減傷 + 免控免破防 + 穩定 +1 戰意，於 1/3 戰意斷點極香）
+  // 2. 評估【克己防禦】價值（減傷 + 免控免破防 + 每大回合首防 +1 戰意，於 1/3 戰意斷點極香）
   const atkHasControl = ['kong_adaptive', 'wo_confuse', 'nanzi_chime', 'min_guard'].includes(bSk?.type);
-  const moraleBreakBonus = (defender.qi === 1 || defender.qi === 3) ? 34 : (defender.qi < 4 ? 18 : 4);
+  const canKejiQi = !defender.kejiQiUsedThisRound;
+  const moraleBreakBonus = canKejiQi ? ((defender.qi === 1 || defender.qi === 3) ? 34 : (defender.qi < 4 ? 18 : 4)) : 0;
   const lowHpSafety = (defender.hp / defender.maxHp < 0.55) ? 28 : 0;
   let bestChoice = 'defend';
   let bestScore = estInDmg * (1 - kejiMult) * 1.15 + moraleBreakBonus + lowHpSafety + (atkHasControl ? 26 : 0);
@@ -3019,7 +3024,7 @@ function showBattleGoalDialog() {
           <div style="color:#ecd29b; font-weight:900; margin-bottom:3px;">③ 雙方主帥光環（v2.4 完全公平制）</div>
           <div>🔵 甲方主帥【${DATA_UNITS[pvpState.commanders.player]?.name}・${DATA_COMMANDER_AURAS[pvpState.commanders.player]?.name}】：${DATA_COMMANDER_AURAS[pvpState.commanders.player]?.desc}${pvpState.qibingLevel.player ? ` <strong style="color:#79c997;">[奇兵Lv.${pvpState.qibingLevel.player}]</strong>` : ''}</div>
           <div style="margin-top:3px;">🔴 乙方主帥【${DATA_UNITS[pvpState.commanders.enemy]?.name}・${DATA_COMMANDER_AURAS[pvpState.commanders.enemy]?.name}】：${DATA_COMMANDER_AURAS[pvpState.commanders.enemy]?.desc}${pvpState.qibingLevel.enemy ? ` <strong style="color:#79c997;">[奇兵Lv.${pvpState.qibingLevel.enemy}]</strong>` : ''}</div>
-          <div style="margin-top:4px; color:#8ec9c2;">★ 演武防禦規則：克己防禦減傷 45%(仲弓帥55%)＋免控＋1戰意｜每10防降5%暴傷/真傷｜未動首擊-20%｜固窮底線：普攻/絕招最多扣55%血、大絕最多扣75%血。</div>
+          <div style="margin-top:4px; color:#8ec9c2;">★ 演武防禦規則：克己防禦減傷 45%(仲弓帥55%)＋免控＋1戰意(每回合限1次)｜每10防降5%暴傷/真傷｜未動首擊-20%｜固窮底線：普攻/絕招最多扣55%血、大絕最多扣75%血。</div>
         </div>`,
       actions: [{ label: '繼續演武', cls: 'primary' }]
     });
@@ -4244,7 +4249,7 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
   return {
     id: customId || tpl.id, tplKey: mirrorTplKey || tpl.id || tpl.enemyType || 'chariot',
     char: mirrorTpl ? mirrorTpl.char : tpl.char, name: tpl.name, team: tpl.team, enemyType: tpl.enemyType || null,
-    eliteSkill: eliteSkill || null, skillCd: 0, ultCd: 0, retortCd: 0, liWarcryTurns: 0, minShareQiThisRound: false, huiExShieldGranted: false, ultUsedThisRound: false, secondActionThisRound: false, boniuCmdCleanseUsed: false,
+    eliteSkill: eliteSkill || null, skillCd: 0, ultCd: 0, retortCd: 0, liWarcryTurns: 0, minShareQiThisRound: false, kejiQiUsedThisRound: false, huiExShieldGranted: false, ultUsedThisRound: false, secondActionThisRound: false, boniuCmdCleanseUsed: false,
     color: tpl.color, yinYang: tpl.yinYang, trigram: tpl.trigram || 'qian',
     r, c, facingLeft: false, maxHp, hp: maxHp,
     qi: initQi, maxQi: isHeroTeam ? MAX_MORALE : 100, dutyBlessed: isDutyBlessed, moveDistThisTurn: 0,
@@ -4977,7 +4982,7 @@ function promptPlayerCounter(attacker, defender, isCrush = false) {
     const incomingMult = isCrush ? 1.35 : 1.0;
     const estIncoming = calcDamage(eStats.atk * incomingMult, dStats.def, false, defender, attacker);
     const kejiPct = getKejiDefendPct(defender);
-    const kejiQi = 1;
+    const kejiQi = defender.kejiQiUsedThisRound ? 0 : 1;
     const estDefend = Math.max(1, Math.round(estIncoming * getKejiDefendMult(defender)));
 
     // 普攻反擊資格
@@ -5067,9 +5072,9 @@ function promptPlayerCounter(attacker, defender, isCrush = false) {
         <button class="counter-choice-btn defend" onclick="resolveCounterChoice('defend')">
           <div class="counter-choice-top">
             <span>🛡 克己防禦（不反擊）</span>
-            <span style="font-size:0.72rem; color:#79c997;">本次減傷 ${kejiPct}%｜免控免破防｜+1戰意</span>
+            <span style="font-size:0.72rem; color:#79c997;">本次減傷 ${kejiPct}%｜免控免破防｜${kejiQi > 0 ? '+1戰意' : '本回合已漲意'}</span>
           </div>
-          <div class="counter-choice-sub">穩固防線大幅減傷、免疫本次攻擊的控場與破防，並穩定累積 +1 階戰意！</div>
+          <div class="counter-choice-sub">${kejiQi > 0 ? '穩固防線大幅減傷、免疫本次攻擊的控場與破防，並累積 +1 階戰意（每大回合限 1 次）！' : '穩固防線大幅減傷、免疫本次攻擊的控場與破防（本大回合克己漲意次數已用畢）！'}</div>
         </button>
       </div>`;
     document.getElementById('counterModal').classList.add('show');
@@ -5140,10 +5145,13 @@ async function executePlayerCounter(defender, attacker, choice) {
         if (needy) { const h = applyHealAmount(needy, Math.round(Math.max(18, needy.maxHp * 0.12) * hex.healMult)); spawnFloatText(needy.r, needy.c, `弦歌+${h}`, 'heal'); }
       }
       if (sk.type === 'nanzi_chime' && attacker.hp > 0) { attacker.defBreakTurns = 2; spawnFloatText(attacker.r, attacker.c, '心神失守', 'info'); drainEnemyShaQi(attacker, 20); }
-      if (sk.type === 'yan_purify' && attacker.hp > 0) { drainEnemyShaQi(attacker, isYanPurifyBoost(attacker) ? 40 : 25); }
+      if (sk.type === 'yan_purify' && attacker.hp > 0 && isYanPurifyBoost(attacker)) {
+        if (isHumanControlledTeam(attacker.team)) loseMorale(attacker, 1, '禮容挫銳');
+        else drainEnemyShaQi(attacker, 40, '禮容化煞');
+      }
       if (sk.type === 'agu_dodge') { defender.dodgeTurns = 1; }
-      if (isPvpBattle() && getTeamCommander(defender.team) === 'p_wo' && attacker.hp > 0) {
-        drainEnemyShaQi(attacker, 8);
+      if (isPvpBattle() && getTeamCommander(defender.team) === 'p_wo' && attacker.hp > 0 && combatRandom() < 0.35) {
+        loseMorale(attacker, 1, '折衝挫銳');
       }
       if (hkDef === 'p_zhonggong' && (defender.fortressTurns > 0 || defender.thornsShield > 0) && attacker.hp > 0 && manhattan(defender.r, defender.c, attacker.r, attacker.c) <= 1) {
         if (!isImmuneToKnockback(attacker)) {
@@ -7678,7 +7686,7 @@ async function endPlayerTurn() {
   lastPlayerAction = null;
   units.forEach(u => {
     if (u.hp <= 0) return;
-    u.ap = u.isTower ? 0 : u.maxAp; u.moved = false; u.acted = false; u.hasActedThisTurn = false; u.chunqiuPendingExtra = false; u.postMoveOnly = false; u.moveDistThisTurn = 0; u.chunqiuExtraUsed = false; u.ultAlert = false; u.minShareQiThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; if (u.skillCd > 0) u.skillCd--; if (u.ultCd > 0) u.ultCd--; if (u.retortCd > 0) u.retortCd--; if (u.liWarcryTurns > 0) u.liWarcryTurns--;
+    u.ap = u.isTower ? 0 : u.maxAp; u.moved = false; u.acted = false; u.hasActedThisTurn = false; u.chunqiuPendingExtra = false; u.postMoveOnly = false; u.moveDistThisTurn = 0; u.chunqiuExtraUsed = false; u.ultAlert = false; u.minShareQiThisRound = false; u.kejiQiUsedThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; if (u.skillCd > 0) u.skillCd--; if (u.ultCd > 0) u.ultCd--; if (u.retortCd > 0) u.retortCd--; if (u.liWarcryTurns > 0) u.liWarcryTurns--;
     if (u.team === 'enemy' && hasEnemyTrait(u, 'cicada')) u.cicadaReady = true;
     ['buffTurns','hasteBuffTurns','defBreakTurns','invincibleTurns','lockHpTurns','vulnerableTurns','frozenTurns','silenceTurns','harshTaxTurns','shakenTurns','doubtTurns','grievousTurns','slowMoveTurns','reflectTurns','defStanceTurns','fortressTurns','armorBrokenTurns','tauntTurns','dodgeTurns','dodgeCounterTurns','stealthTurns','linkTurns','sealDmgRedTurns'].forEach(k => {
       if (u[k] > 0) u[k]--;
