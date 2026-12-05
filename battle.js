@@ -1760,7 +1760,6 @@ function launchPvpStage(stageObj, presetDivRes = null) {
   pvpState.lastActionByTeam = { player: null, enemy: null };
   pvpState.usedCombos = { player: {}, enemy: {} };
   aiPvpThinking = false;
-  if (aiPvpTimer) { clearTimeout(aiPvpTimer); aiPvpTimer = null; }
   selectedUnitId = null; actionMode = 'move'; activeComboDef = null; pendingMove = null;
   activeSkillPen40 = false; activeUltOrCombo = false; ultAlertPendingIds.clear(); reinforcementWaveIdx = 0; bossTelegraphs = [];
   reachableTiles.clear(); targetableTiles.clear(); lastPlayerAction = null;
@@ -1899,7 +1898,7 @@ function launchPvpStage(stageObj, presetDivRes = null) {
       : (isOnlinePvp() ? (pvpState.activeTeam === onlinePvp.myTeam ? '輪到你先手出擊！' : '對手先手，請稍候') : '先手出擊');
     await showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・${myTag}`);
     if (isAiPvpBattle() && pvpState.activeTeam === 'enemy' && gameState !== STATE.GAME_OVER) {
-      scheduleAiPvpTurn(120);
+      runAiPvpSingleTurn();
     }
   })();
 }
@@ -1948,7 +1947,7 @@ async function advancePvpTurnAfterAction(actedUnit) {
     renderAll();
     pushOnlineSnapshot();
     if (isAiPvpBattle() && foeTeam === 'enemy') {
-      scheduleAiPvpTurn(240);
+      setTimeout(() => runAiPvpSingleTurn(), 240);
       return;
     }
     if (!isOnlinePvp() || foeTeam === onlinePvp.myTeam) {
@@ -1968,7 +1967,7 @@ async function advancePvpTurnAfterAction(actedUnit) {
     renderAll();
     pushOnlineSnapshot();
     if (isAiPvpBattle() && curTeam === 'enemy') {
-      scheduleAiPvpTurn(240);
+      setTimeout(() => runAiPvpSingleTurn(), 240);
       return;
     }
     if (!isOnlinePvp() || curTeam === onlinePvp.myTeam) {
@@ -2033,9 +2032,8 @@ async function endPvpBigRound() {
       if (u.hp <= 0) {
         const oppT = u.team === 'player' ? 'enemy' : 'player';
         const tsUnit = getTeamUnitByHero(oppT, 'p_taishan');
-        if (tsUnit && tsUnit.equip && tsUnit.equip.weapon === 'ex_taishan') {
-          tsUnit.qi = Math.min(100, tsUnit.qi + 25);
-          spawnFloatText(tsUnit.r, tsUnit.c, '苛政咒殺+25氣', 'taiji');
+        if (tsUnit && hasExclusiveActive(tsUnit, 'ex_taishan')) {
+          gainMorale(tsUnit, 1, '苛政咒殺');
         }
       }
     }
@@ -2152,7 +2150,7 @@ async function endPvpBigRound() {
   pushOnlineSnapshot();
   await showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・天時【${getHex().name}】`);
   if (isAiPvpBattle() && pvpState.activeTeam === 'enemy' && gameState !== STATE.GAME_OVER) {
-    scheduleAiPvpTurn(220);
+    setTimeout(() => runAiPvpSingleTurn(), 220);
   }
 }
 
@@ -2161,19 +2159,6 @@ async function endPvpBigRound() {
 // 具備：威脅熱度圖、v3.0 戰意斷點、孤軍權重、0-AP 雙人切卦、擋刀/隱身/無敵/閃反感知、行動順位排程
 // ============================================================================
 let aiPvpThinking = false;
-let aiPvpTimer = null;
-function scheduleAiPvpTurn(delayMs = 240) {
-  if (aiPvpTimer) { clearTimeout(aiPvpTimer); aiPvpTimer = null; }
-  aiPvpTimer = setTimeout(() => {
-    aiPvpTimer = null;
-    if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy') return;
-    if (aiPvpThinking || actionLockBusy || gameState === STATE.ANIMATION_BUSY) {
-      scheduleAiPvpTurn(140);
-      return;
-    }
-    runAiPvpSingleTurn();
-  }, delayMs);
-}
 
 function getAiHeroRole(u) {
   const hk = getHeroKey(u);
@@ -2367,16 +2352,10 @@ async function executeAiPvpPostMove(u) {
     if (sc > bestSc) { bestSc = sc; bestPath = info.path; }
   }
   if (bestPath && bestPath.length > 0) {
-    await moveUnitSmooth(u, bestPath, false);
-    u.moveDistThisTurn = (u.moveDistThisTurn || 0) + bestPath.length;
-    if (isJadeAwakened(u, 'jade_leili')) {
-      u.dodgeTurns = Math.max(u.dodgeTurns, 1);
-      u.leiliDodgeBoost = true;
-      gainMorale(u, 1);
-      spawnFloatText(u.r, u.c, '雷厲閃避+35%/+1戰意', 'taiji');
-    }
+    await moveUnitSmooth(u, bestPath, true);
+  } else {
+    u.postMoveOnly = false;
   }
-  u.postMoveOnly = false;
 }
 
 function scoreAiTilePosition(u, r, c, foes, allies, altarUrgency, threatMap) {
@@ -2695,13 +2674,10 @@ async function runAiPvpSingleTurn() {
   if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy' || aiPvpThinking) return;
   aiPvpThinking = true;
   try {
-    let waitTicks = 0;
-    while ((actionLockBusy || gameState === STATE.ANIMATION_BUSY) && waitTicks < 45) {
+    while (actionLockBusy || gameState === STATE.ANIMATION_BUSY) {
       await sleep(70);
-      waitTicks++;
     }
     if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy') return;
-    if (gameState === STATE.ANIMATION_BUSY && !actionLockBusy) setState(STATE.PLAYER_TURN);
 
     const aiTier = (activeStage && activeStage.aiTier) || 'master';
     if (aiTier !== 'novice') {
@@ -2745,11 +2721,6 @@ async function runAiPvpSingleTurn() {
       if (curDanger >= (u.hp + (u.shield || 0)) * 0.95) tempoBonus += 32;
       if (getHeroKey(u) === 'p_hui' && allies.every(a => a.ap > 0) && readyUnits.length > 1) tempoBonus -= 28;
 
-      if (u.postMoveOnly && u.ap <= 0) {
-        await executeAiPvpPostMove(u);
-        await advancePvpTurnAfterAction(u);
-        return;
-      }
       const origR = u.r, origC = u.c;
       const modesToTry = [];
       if (getAvailableCombo(u)) modesToTry.push('combo');
@@ -2763,33 +2734,29 @@ async function runAiPvpSingleTurn() {
       }
       if (u.basicId) modesToTry.push('basic');
 
-      try {
-        for (const pos of candPositions) {
-          u.r = pos.r; u.c = pos.c;
-          const waitScore = pos.posScore + tempoBonus + (u.hp < u.maxHp * 0.5 ? 28 : 4) + (countUnitDebuffs(u) > 0 ? 18 : 0);
-          if (!bestPlan || waitScore > bestPlan.score) {
-            bestPlan = { unit: u, path: pos.path, mode: 'wait', tr: pos.r, tc: pos.c, score: waitScore };
-          }
-          for (const m of modesToTry) {
-            const tSet = computeTargetable(u, m);
-            for (const tk of tSet) {
-              const [tr, tc] = tk.split(',').map(Number);
-              const sc = evaluateAiSingleAction(u, pos.r, pos.c, m, tr, tc, allies, foes, altarUrgency, pos.posScore) + tempoBonus;
-              if (!bestPlan || sc > bestPlan.score) {
-                bestPlan = { unit: u, path: pos.path, mode: m, tr, tc, score: sc };
-              }
+      for (const pos of candPositions) {
+        u.r = pos.r; u.c = pos.c;
+        const waitScore = pos.posScore + tempoBonus + (u.hp < u.maxHp * 0.5 ? 28 : 4) + (countUnitDebuffs(u) > 0 ? 18 : 0);
+        if (!bestPlan || waitScore > bestPlan.score) {
+          bestPlan = { unit: u, path: pos.path, mode: 'wait', tr: pos.r, tc: pos.c, score: waitScore };
+        }
+        for (const m of modesToTry) {
+          const tSet = computeTargetable(u, m);
+          for (const tk of tSet) {
+            const [tr, tc] = tk.split(',').map(Number);
+            const sc = evaluateAiSingleAction(u, pos.r, pos.c, m, tr, tc, allies, foes, altarUrgency, pos.posScore) + tempoBonus;
+            if (!bestPlan || sc > bestPlan.score) {
+              bestPlan = { unit: u, path: pos.path, mode: m, tr, tc, score: sc };
             }
           }
         }
-      } finally {
-        u.r = origR; u.c = origC;
       }
+      u.r = origR; u.c = origC;
     }
 
     if (!bestPlan) {
       const fb = readyUnits[0];
       selectedUnitId = fb.id;
-      setState(STATE.PLAYER_TURN);
       doWait();
       return;
     }
@@ -2799,12 +2766,9 @@ async function runAiPvpSingleTurn() {
     await sleep(180);
     if (bestPlan.path && bestPlan.path.length > 0) {
       await moveUnitSmooth(u, bestPlan.path, false);
-      u.moved = true;
-      u.moveDistThisTurn = (u.moveDistThisTurn || 0) + bestPlan.path.length;
     }
     if (bestPlan.mode === 'wait') {
       selectedUnitId = u.id;
-      setState(STATE.PLAYER_TURN);
       doWait();
     } else {
       if (bestPlan.mode === 'combo') activeComboDef = getAvailableCombo(u);
@@ -2812,7 +2776,6 @@ async function runAiPvpSingleTurn() {
     }
   } catch (err) {
     console.error('AI PvP turn error:', err);
-    setState(STATE.PLAYER_TURN);
     const fb = getTeamActionableUnits('enemy')[0];
     if (fb) { selectedUnitId = fb.id; doWait(); }
     else await advancePvpTurnAfterAction(null);
@@ -4309,7 +4272,6 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
 }
 function retreatToMap() {
   aiPvpThinking = false;
-  if (aiPvpTimer) { clearTimeout(aiPvpTimer); aiPvpTimer = null; }
   if (isOnlinePvp() && gameState !== STATE.GAME_OVER) {
     sendOnlinePvpEvent({ type: 'forfeit' });
   }
@@ -6261,7 +6223,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         for (const p of aliveAllies) {
           clearUnitDebuffs(p);
           const healAmt = Math.round(p.maxHp * 0.45);
-          const realH = applyHealAmount(p, healAmt);
+          const realH = applyHeal(p, healAmt);
           p.dodgeCounterTurns = Math.max(p.dodgeCounterTurns || 0, 1);
           p.thornsShield = Math.max(p.thornsShield || 0, 60);
           p.shield = (p.shield || 0) + 60;
@@ -6400,7 +6362,7 @@ async function checkTaijiCombo(currUnit, targetEnemy) {
       spawnVfx(victim.r, victim.c, true, '太極合擊！', 'taiji', '#ecd29b'); triggerCameraShake(4, 180); spawnFloatText(victim.r, victim.c, `太極 +${dmg}`, 'taiji');
       await applyDamage(victim, dmg, false, true, currUnit);
       if (victim.hp > 0) {
-        if (isPvpBattle()) { victim.qi = Math.max(0, victim.qi - 20); spawnFloatText(victim.r, victim.c, '太極化氣-20', 'info'); }
+        if (isPvpBattle()) { loseMorale(victim, 1, '太極挫銳'); }
         else drainEnemyShaQi(victim, 20, '太極化煞');
       }
       if (hasHeer) {
@@ -6547,9 +6509,9 @@ async function checkAndSpawnReinforcements(forceTrigger = false, fromEnemyTurn =
   }
   // 《止於至善》本命艮覺醒：敵方伏兵現身時立即 +30 氣與 40 護盾
   units.filter(p => p.team === 'player' && p.hp > 0 && !p.isTower && isJadeAwakened(p, 'jade_zhishan')).forEach(p => {
-    p.qi = Math.min(100, p.qi + 30);
+    gainMorale(p, 1);
     p.shield = (p.shield || 0) + 40;
-    spawnFloatText(p.r, p.c, '止於至善+30氣/40盾', 'taiji');
+    spawnFloatText(p.r, p.c, '止於至善+1戰意/40盾', 'taiji');
   });
   renderGrid();
   renderBattleTop();
@@ -6999,8 +6961,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     if (target.team === 'enemy' && attacker && attacker.team === 'player' && attacker.hp > 0 && attacker.equip && attacker.equip.weapon === 'chunqiu_pen' && !attacker.chunqiuExtraUsed) {
       attacker.chunqiuExtraUsed = true;
       attacker.chunqiuPendingExtra = true;
-      attacker.qi = Math.min(100, attacker.qi + 35);
-      spawnFloatText(attacker.r, attacker.c, '春秋筆+35氣/再動！', 'taiji');
+      gainMorale(attacker, 1);
+      spawnFloatText(attacker.r, attacker.c, '春秋筆+1戰意/再動！', 'taiji');
     }
     // 清理已陣亡首領的蓄力死域
     if (target.team === 'enemy' && bossTelegraphs.some(bt => bt.bossId === target.id)) {
@@ -7167,8 +7129,7 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
         drainEnemyShaQi(enemy, 20);
         await applyDamage(enemy, tsEx ? 45 : 28, false, true, null);
         if (enemy.hp <= 0 && tsEx && tsUnit && tsUnit.hp > 0) {
-          tsUnit.qi = Math.min(100, tsUnit.qi + 25);
-          spawnFloatText(tsUnit.r, tsUnit.c, '泣血+25氣', 'taiji');
+          gainMorale(tsUnit, 1, '泣血');
         }
         if (checkVictoryOrDefeat() || enemy.hp <= 0) break;
       }
@@ -7306,9 +7267,9 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
               spawnFloatText(a.r, a.c, `咒癒+${hh}/+12煞`, 'heal');
             });
             players.filter(p => !p.isTower && manhattan(enemy.r, enemy.c, p.r, p.c) <= 3).forEach(p => {
-              p.qi = Math.max(0, p.qi - 20);
+              loseMorale(p, 1, '禮崩挫銳');
               if (!hasZhouJadeBonus(p) && !(p.shield > 0 && isJadeAwakened(p, 'jade_houde'))) p.silenceTurns = Math.max(p.silenceTurns, 1);
-              spawnFloatText(p.r, p.c, '沉默・扣20氣！', 'dmg');
+              spawnFloatText(p.r, p.c, '沉默・挫銳！', 'dmg');
             });
             renderUnits();
             addLog(`⚠ ${enemy.name} 發動大絕【禮崩樂壞咒】！周圍敵軍回血+12煞氣，我軍沉默 1 回合並失 20 氣！`, 'enemy');
@@ -7413,7 +7374,7 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
           for (const p of nearP) {
             const dmg = calcDamage(getEffectiveStats(enemy).atk * 1.15, getEffectiveStats(p).def, false, p);
             await applyDamage(p, dmg, false, false, enemy);
-            if (p.hp > 0 && !p.isTower) { p.qi = Math.max(0, p.qi - 20); spawnFloatText(p.r, p.c, '失氣-20', 'info'); }
+            if (p.hp > 0 && !p.isTower) { loseMorale(p, 1, '逆天挫銳'); }
           }
           addLog(`⚠ ${enemy.name} 耗 50 煞氣發動【逆天改命】搶卦並震傷周圍我軍！`, 'enemy');
         } else if (enemy.enemyType === 'elite' && enemy.eliteSkill === 'rally') {
@@ -7435,7 +7396,7 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
           }
         } else if (enemy.enemyType === 'strategist' && !taunter) {
           const hurtAlly = units.filter(a => a.team === 'enemy' && a.hp > 0 && a.hp < a.maxHp * 0.65).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
-          const drainCand = players.filter(p => !p.isTower && (p.qi >= 80 || p.shield >= 35)).sort((a, b) => (b.qi + b.shield) - (a.qi + a.shield))[0];
+          const drainCand = players.filter(p => !p.isTower && (p.qi >= 3 || p.shield >= 35)).sort((a, b) => (b.qi * 20 + b.shield) - (a.qi * 20 + a.shield))[0];
           if (hurtAlly) {
             await enemyMoveToward(enemy, hurtAlly.r, hurtAlly.c, players, true);
             if (manhattan(enemy.r, enemy.c, hurtAlly.r, hurtAlly.c) <= eRange) {
@@ -7456,8 +7417,7 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
               await playAnimWithHitSync(enemy, 'cast', async () => {
                 AudioManager.play('bell');
                 await VfxEngine.fireProjectile(enemy.r, enemy.c, drainCand.r, drainCand.c, 'orb', '#9370a8');
-                const drained = Math.min(drainCand.qi, 35);
-                drainCand.qi = Math.max(0, drainCand.qi - 35);
+                const drained = loseMorale(drainCand, 1, '奪意');
                 let dispelled = '';
                 if (drainCand.buffTurns > 0) { drainCand.buffTurns = 0; dispelled = '・消受教'; }
                 else if (drainCand.hasteBuffTurns > 0) { drainCand.hasteBuffTurns = 0; dispelled = '・消弦歌'; }
@@ -7749,8 +7709,8 @@ async function endPlayerTurn() {
     units.filter(a => a.team === 'player' && a.hp > 0 && !a.isTower && manhattan(holder.r, holder.c, a.r, a.c) <= 2).forEach(a => {
       const hh = Math.min(a.maxHp - a.hp, Math.round(a.maxHp * 0.10));
       a.hp += hh;
-      a.qi = Math.min(100, a.qi + 20);
-      spawnFloatText(a.r, a.c, `古琴+${hh}HP/+20氣`, 'heal');
+      gainMorale(a, 1);
+      spawnFloatText(a.r, a.c, `古琴+${hh}HP/+1戰意`, 'heal');
     });
   });
   // 【南面玄鐵重劍】仲弓宗廟之器狀態每回合回血 15%
@@ -7776,7 +7736,7 @@ async function endPlayerTurn() {
         if (dk !== 'stunned' && p[dk] > 0) { p[dk] = 0; cleansed = true; break; }
       }
       if (cleansed && isJadeAwakened(p, 'jade_keji')) {
-        p.qi = Math.min(100, p.qi + 20);
+        gainMorale(p, 1);
         units.filter(e => e.team === 'enemy' && e.hp > 0 && manhattan(p.r, p.c, e.r, e.c) <= 2).forEach(e => {
           e.internalBleedTurns = Math.max(e.internalBleedTurns, 2);
         });
