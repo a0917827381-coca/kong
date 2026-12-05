@@ -1760,6 +1760,7 @@ function launchPvpStage(stageObj, presetDivRes = null) {
   pvpState.lastActionByTeam = { player: null, enemy: null };
   pvpState.usedCombos = { player: {}, enemy: {} };
   aiPvpThinking = false;
+  if (aiPvpTimer) { clearTimeout(aiPvpTimer); aiPvpTimer = null; }
   selectedUnitId = null; actionMode = 'move'; activeComboDef = null; pendingMove = null;
   activeSkillPen40 = false; activeUltOrCombo = false; ultAlertPendingIds.clear(); reinforcementWaveIdx = 0; bossTelegraphs = [];
   reachableTiles.clear(); targetableTiles.clear(); lastPlayerAction = null;
@@ -1898,7 +1899,7 @@ function launchPvpStage(stageObj, presetDivRes = null) {
       : (isOnlinePvp() ? (pvpState.activeTeam === onlinePvp.myTeam ? '輪到你先手出擊！' : '對手先手，請稍候') : '先手出擊');
     await showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・${myTag}`);
     if (isAiPvpBattle() && pvpState.activeTeam === 'enemy' && gameState !== STATE.GAME_OVER) {
-      runAiPvpSingleTurn();
+      scheduleAiPvpTurn(120);
     }
   })();
 }
@@ -1947,7 +1948,7 @@ async function advancePvpTurnAfterAction(actedUnit) {
     renderAll();
     pushOnlineSnapshot();
     if (isAiPvpBattle() && foeTeam === 'enemy') {
-      setTimeout(() => runAiPvpSingleTurn(), 240);
+      scheduleAiPvpTurn(240);
       return;
     }
     if (!isOnlinePvp() || foeTeam === onlinePvp.myTeam) {
@@ -1967,7 +1968,7 @@ async function advancePvpTurnAfterAction(actedUnit) {
     renderAll();
     pushOnlineSnapshot();
     if (isAiPvpBattle() && curTeam === 'enemy') {
-      setTimeout(() => runAiPvpSingleTurn(), 240);
+      scheduleAiPvpTurn(240);
       return;
     }
     if (!isOnlinePvp() || curTeam === onlinePvp.myTeam) {
@@ -2151,7 +2152,7 @@ async function endPvpBigRound() {
   pushOnlineSnapshot();
   await showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・天時【${getHex().name}】`);
   if (isAiPvpBattle() && pvpState.activeTeam === 'enemy' && gameState !== STATE.GAME_OVER) {
-    setTimeout(() => runAiPvpSingleTurn(), 220);
+    scheduleAiPvpTurn(220);
   }
 }
 
@@ -2160,6 +2161,19 @@ async function endPvpBigRound() {
 // 具備：威脅熱度圖、v3.0 戰意斷點、孤軍權重、0-AP 雙人切卦、擋刀/隱身/無敵/閃反感知、行動順位排程
 // ============================================================================
 let aiPvpThinking = false;
+let aiPvpTimer = null;
+function scheduleAiPvpTurn(delayMs = 240) {
+  if (aiPvpTimer) { clearTimeout(aiPvpTimer); aiPvpTimer = null; }
+  aiPvpTimer = setTimeout(() => {
+    aiPvpTimer = null;
+    if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy') return;
+    if (aiPvpThinking || actionLockBusy || gameState === STATE.ANIMATION_BUSY) {
+      scheduleAiPvpTurn(140);
+      return;
+    }
+    runAiPvpSingleTurn();
+  }, delayMs);
+}
 
 function getAiHeroRole(u) {
   const hk = getHeroKey(u);
@@ -2353,10 +2367,16 @@ async function executeAiPvpPostMove(u) {
     if (sc > bestSc) { bestSc = sc; bestPath = info.path; }
   }
   if (bestPath && bestPath.length > 0) {
-    await moveUnitSmooth(u, bestPath, true);
-  } else {
-    u.postMoveOnly = false;
+    await moveUnitSmooth(u, bestPath, false);
+    u.moveDistThisTurn = (u.moveDistThisTurn || 0) + bestPath.length;
+    if (isJadeAwakened(u, 'jade_leili')) {
+      u.dodgeTurns = Math.max(u.dodgeTurns, 1);
+      u.leiliDodgeBoost = true;
+      gainMorale(u, 1);
+      spawnFloatText(u.r, u.c, '雷厲閃避+35%/+1戰意', 'taiji');
+    }
   }
+  u.postMoveOnly = false;
 }
 
 function scoreAiTilePosition(u, r, c, foes, allies, altarUrgency, threatMap) {
@@ -2675,10 +2695,13 @@ async function runAiPvpSingleTurn() {
   if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy' || aiPvpThinking) return;
   aiPvpThinking = true;
   try {
-    while (actionLockBusy || gameState === STATE.ANIMATION_BUSY) {
+    let waitTicks = 0;
+    while ((actionLockBusy || gameState === STATE.ANIMATION_BUSY) && waitTicks < 45) {
       await sleep(70);
+      waitTicks++;
     }
     if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy') return;
+    if (gameState === STATE.ANIMATION_BUSY && !actionLockBusy) setState(STATE.PLAYER_TURN);
 
     const aiTier = (activeStage && activeStage.aiTier) || 'master';
     if (aiTier !== 'novice') {
@@ -2722,6 +2745,11 @@ async function runAiPvpSingleTurn() {
       if (curDanger >= (u.hp + (u.shield || 0)) * 0.95) tempoBonus += 32;
       if (getHeroKey(u) === 'p_hui' && allies.every(a => a.ap > 0) && readyUnits.length > 1) tempoBonus -= 28;
 
+      if (u.postMoveOnly && u.ap <= 0) {
+        await executeAiPvpPostMove(u);
+        await advancePvpTurnAfterAction(u);
+        return;
+      }
       const origR = u.r, origC = u.c;
       const modesToTry = [];
       if (getAvailableCombo(u)) modesToTry.push('combo');
@@ -2735,29 +2763,33 @@ async function runAiPvpSingleTurn() {
       }
       if (u.basicId) modesToTry.push('basic');
 
-      for (const pos of candPositions) {
-        u.r = pos.r; u.c = pos.c;
-        const waitScore = pos.posScore + tempoBonus + (u.hp < u.maxHp * 0.5 ? 28 : 4) + (countUnitDebuffs(u) > 0 ? 18 : 0);
-        if (!bestPlan || waitScore > bestPlan.score) {
-          bestPlan = { unit: u, path: pos.path, mode: 'wait', tr: pos.r, tc: pos.c, score: waitScore };
-        }
-        for (const m of modesToTry) {
-          const tSet = computeTargetable(u, m);
-          for (const tk of tSet) {
-            const [tr, tc] = tk.split(',').map(Number);
-            const sc = evaluateAiSingleAction(u, pos.r, pos.c, m, tr, tc, allies, foes, altarUrgency, pos.posScore) + tempoBonus;
-            if (!bestPlan || sc > bestPlan.score) {
-              bestPlan = { unit: u, path: pos.path, mode: m, tr, tc, score: sc };
+      try {
+        for (const pos of candPositions) {
+          u.r = pos.r; u.c = pos.c;
+          const waitScore = pos.posScore + tempoBonus + (u.hp < u.maxHp * 0.5 ? 28 : 4) + (countUnitDebuffs(u) > 0 ? 18 : 0);
+          if (!bestPlan || waitScore > bestPlan.score) {
+            bestPlan = { unit: u, path: pos.path, mode: 'wait', tr: pos.r, tc: pos.c, score: waitScore };
+          }
+          for (const m of modesToTry) {
+            const tSet = computeTargetable(u, m);
+            for (const tk of tSet) {
+              const [tr, tc] = tk.split(',').map(Number);
+              const sc = evaluateAiSingleAction(u, pos.r, pos.c, m, tr, tc, allies, foes, altarUrgency, pos.posScore) + tempoBonus;
+              if (!bestPlan || sc > bestPlan.score) {
+                bestPlan = { unit: u, path: pos.path, mode: m, tr, tc, score: sc };
+              }
             }
           }
         }
+      } finally {
+        u.r = origR; u.c = origC;
       }
-      u.r = origR; u.c = origC;
     }
 
     if (!bestPlan) {
       const fb = readyUnits[0];
       selectedUnitId = fb.id;
+      setState(STATE.PLAYER_TURN);
       doWait();
       return;
     }
@@ -2767,9 +2799,12 @@ async function runAiPvpSingleTurn() {
     await sleep(180);
     if (bestPlan.path && bestPlan.path.length > 0) {
       await moveUnitSmooth(u, bestPlan.path, false);
+      u.moved = true;
+      u.moveDistThisTurn = (u.moveDistThisTurn || 0) + bestPlan.path.length;
     }
     if (bestPlan.mode === 'wait') {
       selectedUnitId = u.id;
+      setState(STATE.PLAYER_TURN);
       doWait();
     } else {
       if (bestPlan.mode === 'combo') activeComboDef = getAvailableCombo(u);
@@ -2777,6 +2812,7 @@ async function runAiPvpSingleTurn() {
     }
   } catch (err) {
     console.error('AI PvP turn error:', err);
+    setState(STATE.PLAYER_TURN);
     const fb = getTeamActionableUnits('enemy')[0];
     if (fb) { selectedUnitId = fb.id; doWait(); }
     else await advancePvpTurnAfterAction(null);
@@ -4273,6 +4309,7 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
 }
 function retreatToMap() {
   aiPvpThinking = false;
+  if (aiPvpTimer) { clearTimeout(aiPvpTimer); aiPvpTimer = null; }
   if (isOnlinePvp() && gameState !== STATE.GAME_OVER) {
     sendOnlinePvpEvent({ type: 'forfeit' });
   }
@@ -6224,7 +6261,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         for (const p of aliveAllies) {
           clearUnitDebuffs(p);
           const healAmt = Math.round(p.maxHp * 0.45);
-          const realH = applyHeal(p, healAmt);
+          const realH = applyHealAmount(p, healAmt);
           p.dodgeCounterTurns = Math.max(p.dodgeCounterTurns || 0, 1);
           p.thornsShield = Math.max(p.thornsShield || 0, 60);
           p.shield = (p.shield || 0) + 60;
