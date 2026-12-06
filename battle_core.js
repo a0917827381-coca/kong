@@ -3384,12 +3384,33 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
       fallenAllies.push(target);
     }
     spawnFloatText(target.r, target.c, '擊破！', 'info');
-    // v3.0 擊殺獎勵（+2 戰意、乾卦本命額外 +1、震卦打帶跑）＋【遺志傳承】
+    // v3.0 擊殺獎勵（+2 戰意、乾卦本命額外 +1、震卦打帶跑）＋ v3.5.3 純陽擊殺回血 ＋【遺志傳承】
     if (attacker && isHumanControlledTeam(attacker.team) && target.team !== attacker.team && !target.isNeutral && !target.isTower && !target.isSummon && attacker.hp > 0) {
       const killMorale = 2 + (hasJade(attacker, 'jade_buqi') ? 1 : 0);
       gainMorale(attacker, killMorale, '斬敵');
       if (hasJade(attacker, 'jade_leili')) {
         attacker._leiliKillTrigger = true;
+      }
+      const pureAspKill = getTeamPureAspect(attacker.team);
+      if (pureAspKill === 'yang' || pureAspKill === 'dual') {
+        const killTag = (pureAspKill === 'dual') ? '太極歸一' : '純陽無極';
+        const killIcon = (pureAspKill === 'dual') ? '☯' : '🔥';
+        const selfHeal = applyHealAmount(attacker, Math.round(attacker.maxHp * 0.20), attacker);
+        if (selfHeal > 0) spawnFloatText(attacker.r, attacker.c, `${killTag}+${selfHeal}血`, 'heal');
+        const lowestAlly = units
+          .filter(a => a.team === attacker.team && a.hp > 0 && !a.isTower && !a.isSummon && !a.isNeutral && a.id !== attacker.id && a.hp < a.maxHp)
+          .sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+        let allyHeal = 0;
+        if (lowestAlly) {
+          allyHeal = applyHealAmount(lowestAlly, Math.round(lowestAlly.maxHp * 0.20), attacker);
+          if (allyHeal > 0) spawnFloatText(lowestAlly.r, lowestAlly.c, `${killTag}+${allyHeal}血`, 'heal');
+        }
+        if (selfHeal > 0 || allyHeal > 0) {
+          const healParts = [];
+          if (selfHeal > 0) healParts.push(`${attacker.name} +${selfHeal}血`);
+          if (allyHeal > 0 && lowestAlly) healParts.push(`${lowestAlly.name} +${allyHeal}血`);
+          addLog(`${killIcon} 【${killTag}・斬將回春】${healParts.join('、')}！`, 'taiji');
+        }
       }
     }
     triggerLegacyInheritance(target);

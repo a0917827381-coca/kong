@@ -1033,9 +1033,9 @@ function buildUnitStatusDetailsHtml(u) {
   }
   const pureAsp = (typeof getTeamPureAspect === 'function') ? getTeamPureAspect(u.team) : null;
   if (pureAsp === 'dual') {
-    buffs.push(`☯ <strong>太極歸一</strong>：孤軍陰陽雙全；主動暴擊／重創 ≥25% 目標最大生命，或施展治療／護盾／淨化／對敵上負面時額外 +1 戰意（每大回合限 1 次）`);
+    buffs.push(`☯ <strong>太極歸一</strong>：孤軍陰陽雙全；主動暴擊／重創 ≥25% 目標最大生命，或施展治療／護盾／淨化／對敵上負面時額外 +1 戰意（每大回合限 1 次），且擊殺敵方正式武將回血 20%`);
   } else if (pureAsp === 'yang') {
-    buffs.push(`🔥 <strong>純陽無極</strong>：場上全陽；主動攻擊暴擊或單次造成 ≥25% 目標最大生命傷害時額外 +1 戰意（每大回合限 1 次）`);
+    buffs.push(`🔥 <strong>純陽無極</strong>：場上全陽；主動攻擊暴擊或單次造成 ≥25% 目標最大生命傷害時額外 +1 戰意（每大回合限 1 次）；擊殺敵方正式武將時，擊殺者與全隊最低血友軍各回 20% 最大生命`);
   } else if (pureAsp === 'yin') {
     buffs.push(`🌊 <strong>純陰歸元</strong>：場上全陰；主動治療／護盾／淨化或對敵附加負面時額外 +1 戰意（每大回合限 1 次）`);
   }
