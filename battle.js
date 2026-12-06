@@ -1,4 +1,4 @@
-// 《論語戰棋・墨韻》v3.0 — 浩然戰意 / 孤軍翻盤 / 單一本命天賦 / 專武二階開鋒重構版
+// 《論語戰棋・墨韻》v3.2 — 天人合一六十四重卦 / 浩然戰意 / 孤軍翻盤 / 專武二階開鋒
 // ============================================================================
 // 五、 響應式棋盤與戰鬥引擎（含悔步、幀機、Hitstop、震屏）
 // ============================================================================
@@ -5242,8 +5242,8 @@ async function executePlayerCounter(defender, attacker, choice) {
       let pen = (syn.earthSky && hkDef === 'p_kong') ? 0.30 : 0;
       if (sk.type === 'armor_pierce') pen = Math.max(pen, 0.45);
       if (hkDef === 'p_lu' && defender.hp < defender.maxHp * 0.5) { pen = Math.max(pen, 0.30); spawnFloatText(defender.r, defender.c, '不屈穿防30%', 'taiji'); }
-      if (hasJade(defender, 'jade_jianyi') && attacker.hp >= attacker.maxHp * 0.95) pen = Math.max(pen, 0.30);
-      if (isJadeAwakened(defender, 'jade_shashen') && defender.hp < defender.maxHp * 0.40) pen = Math.max(pen, 0.35);
+      if (hasJade(defender, 'jade_buqi') && attacker.hp >= attacker.maxHp * 0.95) pen = Math.max(pen, 0.30);
+      if (hasJade(defender, 'jade_shashen') && defender.hp < defender.maxHp * 0.40) pen = Math.max(pen, 0.30);
       if (getTeamCommander(defender.team) === 'p_lu' && (sk.range || 1) <= 1) pen = Math.max(pen, 0.15);
       let mult = sk.mult || 1.0;
       if (hasJade(defender, 'jade_budong')) mult *= 1.40;
@@ -5254,9 +5254,9 @@ async function executePlayerCounter(defender, attacker, choice) {
         const stacks = (attacker.buffTurns > 0 ? 1 : 0) + (attacker.shield > 0 ? 1 : 0) + countUnitDebuffs(attacker);
         mult *= (1 + stacks * 0.25);
       }
-      const wushiBonus = (hasJade(defender, 'jade_wushi') && (attacker.hp < attacker.maxHp || countUnitDebuffs(attacker) > 0)) ? 0.25 : 0;
-      const critChance = hex.critRate + (defender.bonusCrit || 0) + (sk.extraCrit || 0) + (defender.hasteBuffTurns > 0 ? 0.2 : 0) + wushiBonus + getTeamCmdCritBonus(defender.team);
-      const forceCrit = Boolean(isJadeAwakened(defender, 'jade_budong') || (hasJade(defender, 'jade_jianyi') && attacker.hp >= attacker.maxHp * 0.95));
+      const minxingBonus = (hasJade(defender, 'jade_minxing') && (attacker.hp < attacker.maxHp || countUnitDebuffs(attacker) > 0)) ? 0.20 : 0;
+      const critChance = hex.critRate + (defender.bonusCrit || 0) + (sk.extraCrit || 0) + (defender.hasteBuffTurns > 0 ? 0.2 : 0) + minxingBonus + getTeamCmdCritBonus(defender.team);
+      const forceCrit = Boolean(hasJade(defender, 'jade_buqi') && attacker.hp >= attacker.maxHp * 0.95);
       const isCrit = forceCrit || (combatRandom() < critChance);
       let dmg = calcDamage(stats.atk * mult * elemM, getEffectiveStats(attacker).def * (1 - pen), isCrit, attacker);
       if (isPvpBattle() && defender.confusedTurns > 0) { dmg = Math.max(1, Math.round(dmg * 0.65)); }
@@ -6530,7 +6530,6 @@ async function checkTaijiCombo(currUnit, targetEnemy) {
     const dmg = Math.round(22 + curAtk * 0.45) + (getHex().taijiBonus || 0) + (hasActiveAffix('harmony_diff') ? 45 : 0);
     const victim = (targetEnemy && targetEnemy.hp > 0 && targetEnemy.team !== allyT) ? targetEnemy : units.filter(e => e.team === foeT && e.hp > 0)[0];
     const hasHeer = hasJade(prev, 'jade_heer') || hasJade(currUnit, 'jade_heer');
-    const awakHeer = isJadeAwakened(prev, 'jade_heer') || isJadeAwakened(currUnit, 'jade_heer');
     if (victim) {
       spawnVfx(victim.r, victim.c, true, '太極合擊！', 'taiji', '#ecd29b'); triggerCameraShake(4, 180); spawnFloatText(victim.r, victim.c, `太極 +${dmg}`, 'taiji');
       await applyDamage(victim, dmg, false, true, currUnit);
@@ -6685,12 +6684,6 @@ async function checkAndSpawnReinforcements(forceTrigger = false, fromEnemyTurn =
     renderUnits();
     await sleep(145);
   }
-  // 《止於至善》本命艮覺醒：敵方伏兵現身時立即 +30 氣與 40 護盾
-  units.filter(p => p.team === 'player' && p.hp > 0 && !p.isTower && isJadeAwakened(p, 'jade_zhishan')).forEach(p => {
-    gainMorale(p, 1);
-    p.shield = (p.shield || 0) + 40;
-    spawnFloatText(p.r, p.c, '止於至善+1戰意/40盾', 'taiji');
-  });
   renderGrid();
   renderBattleTop();
   addLog(`⚠ 【第 ${waveNum}/${totalWaves} 波伏兵增援】${spawned.map(u => u.name).join('、')} 殺出（${fromEnemyTurn ? '敵回合奇襲立即行動' : '附百分比護盾＋首回合奇襲減傷50%'}）！`, 'enemy');
@@ -6803,7 +6796,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   let finalDmg = dmg, woke = false;
   if (target.sleepTurns > 0) { target.sleepTurns = 0; finalDmg = Math.round(dmg * 1.5); woke = true; }
   const targetHadDebuffs = countUnitDebuffs(target) > 0;
-  // v1.27 八卦玉簡星盤：攻防倍率與天時共鳴（演武甲乙雙方對稱生效）
+  // v3.2 天人合一重卦與單一本命天賦：攻防倍率結算（甲乙雙方對稱生效）
   if (attacker && isHumanControlledTeam(attacker.team)) {
     let jadeDmgMult = 1.0;
     const ajb = getUnitJadeSlotBonuses(attacker);
@@ -6958,13 +6951,6 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     target.shield -= stolenS;
     attacker.shield = (attacker.shield || 0) + stolenS;
     spawnFloatText(attacker.r, attacker.c, `山澤損竊盾+${stolenS}`, 'taiji');
-  }
-  // 《無適無莫》本命巽覺醒：暴擊奪取目標 20% 當前護盾
-  if (isCrit && attacker && isHumanControlledTeam(attacker.team) && isJadeAwakened(attacker, 'jade_wushi') && target.shield > 0) {
-    const steal = Math.max(8, Math.round(target.shield * 0.2));
-    target.shield = Math.max(0, target.shield - steal);
-    attacker.shield = (attacker.shield || 0) + steal;
-    spawnFloatText(attacker.r, attacker.c, `奪盾+${steal}`, 'taiji');
   }
   // 《先難後獲》本命震覺醒：移動 ≥ 3 格後出招直接無視護盾
   const bypassShield = Boolean(attacker && isHumanControlledTeam(attacker.team) && hasJade(attacker, 'jade_leili') && (attacker.moveDistThisTurn || 0) >= 3);
@@ -7124,9 +7110,6 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
       } else {
         spawnFloatText(target.r, target.c, '不器・破防', 'info');
       }
-    }
-    if ((activeActionMode === 'basic' || activeActionMode === 'skill') && isJadeAwakened(attacker, 'jade_wengu')) {
-      target.burnTurns = Math.max(target.burnTurns, 2);
     }
     if ((activeActionMode === 'skill' || activeActionMode === 'ult') && hasJade(attacker, 'jade_heer')) {
       const qChance = 0.5;
@@ -7826,11 +7809,11 @@ async function endPlayerTurn() {
     await sleep(320);
   }
 
-  // 《富而可求》本命坤覺醒：我方回合結束時為周圍 2 格友軍賦予 25 點護盾
-  units.filter(p => p.team === 'player' && p.hp > 0 && !p.isTower && isJadeAwakened(p, 'jade_fuqiu')).forEach(holder => {
+  // 《厚德載物》：我方回合結束時為周圍 2 格友軍賦予 25 點護盾
+  units.filter(p => p.team === 'player' && p.hp > 0 && !p.isTower && hasJade(p, 'jade_houde')).forEach(holder => {
     units.filter(a => a.team === 'player' && a.hp > 0 && !a.isTower && manhattan(holder.r, holder.c, a.r, a.c) <= 2).forEach(a => {
       a.shield = (a.shield || 0) + 25;
-      spawnFloatText(a.r, a.c, '富而+25盾', 'heal');
+      spawnFloatText(a.r, a.c, '厚德+25盾', 'heal');
     });
   });
   // 冉有【瞭望箭塔】於玩家回合結束自動射擊 3 格內敵軍
@@ -7937,25 +7920,6 @@ async function endPlayerTurn() {
       const sh = Math.round(p.maxHp * 0.15);
       p.shield = (p.shield || 0) + sh;
       spawnFloatText(p.r, p.c, `厚德+${sh}盾`, 'heal');
-    }
-    if (hasJade(p, 'jade_keji')) {
-      const hh = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * 0.08));
-      if (hh > 0) p.hp += hh;
-      let cleansed = false;
-      const debuffKeys = ['stunned','sleepTurns','defBreakTurns','burnTurns','internalBleedTurns','vulnerableTurns','confusedTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns'];
-      for (const dk of debuffKeys) {
-        if (dk === 'stunned' && p.stunned) { p.stunned = false; cleansed = true; break; }
-        if (dk !== 'stunned' && p[dk] > 0) { p[dk] = 0; cleansed = true; break; }
-      }
-      if (cleansed && isJadeAwakened(p, 'jade_keji')) {
-        gainMorale(p, 1);
-        units.filter(e => e.team === 'enemy' && e.hp > 0 && manhattan(p.r, p.c, e.r, e.c) <= 2).forEach(e => {
-          e.internalBleedTurns = Math.max(e.internalBleedTurns, 2);
-        });
-        spawnFloatText(p.r, p.c, `克己淨化+1戰意`, 'taiji');
-      } else if (cleansed || hh > 0) {
-        spawnFloatText(p.r, p.c, `克己${cleansed ? '淨化' : ''}${hh > 0 ? `+${hh}HP` : ''}`, 'heal');
-      }
     }
   });
   const firstP = units.find(u => u.team === 'player' && u.hp > 0 && !u.isTower);
@@ -8169,9 +8133,7 @@ async function triggerBattleVictory() {
     if (activeStage.floor === 5) {
       Object.values(saveData.roster).forEach(r => { r.liuyiPts = (r.liuyiPts || 0) + 2; });
       saveData.items.suxiu = (saveData.items.suxiu || 0) + 3;
-      if (!saveData.jadeSlips) saveData.jadeSlips = {};
-      saveData.jadeSlips.jade_zhishan = 1;
-      recruitBanner = `<div class="recruit-callout">🏆 【而立境突破】全軍永久 +2 六藝點 ＋ 束脩 ×3 ＋ ☯ 獲得【艮卦玉簡・止於至善】！</div>`;
+      recruitBanner = `<div class="recruit-callout">🏆 【而立境突破】全軍永久 +2 六藝點 ＋ 束脩 ×3！</div>`;
     } else if (activeStage.floor === 10) {
       saveData.equipInventory.chunqiu_pen = (saveData.equipInventory.chunqiu_pen || 0) + 1;
       recruitBanner = `<div class="recruit-callout">🏆 【不惑境突破】獲得超越神兵【春秋筆・真】（攻+24、穿防50%、擊殺+1戰意並再動）！</div>`;

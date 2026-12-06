@@ -1,4 +1,4 @@
-// 《論語戰棋・墨韻》v3.0 — 浩然戰意・單一本命天賦・專武二階開鋒 UI 模組
+// 《論語戰棋・墨韻》v3.2 — 天人合一六十四重卦・浩然戰意 UI 模組
 // ============================================================================
 // 二、 資料夾自動載入精靈圖引擎（找不到圖自動維持白盒，絕不當機）
 // ============================================================================
@@ -287,10 +287,6 @@ function isJadeAwakened(u, jadeId) {
   if (!hasJade(u, jadeId)) return false;
   const js = DATA_JADE_SLIPS[jadeId];
   return Boolean(js && js.trigram === u.trigram);
-}
-function hasHexResonance(u) {
-  if (!u || !isHumanControlledTeam(u.team)) return false;
-  return getUnitHexTier(u) === 'pure';
 }
 function getJadeForStage(stageId) {
   return Object.values(DATA_JADE_SLIPS).find(j => j.stageId === stageId) || null;
@@ -1680,7 +1676,11 @@ function openHeroAltarNodeDialog(uid, nodeType, idx = 0) {
     const j = jList[idx];
     if (!j) return;
     const c = getJadePvpCopy(j);
-    const triName = DATA_HEXAGRAMS.find(h => h.id === j.trigram)?.name || '本命卦';
+    const hexMeta = DATA_HEXAGRAMS.find(h => h.id === j.trigram) || DATA_HEXAGRAMS[0];
+    const triName = hexMeta.name || '本命卦';
+    const oppId = hexMeta.opposite;
+    const pureDef = getCompoundHexDef(j.trigram, j.trigram);
+    const ctrDef = oppId ? getCompoundHexDef(oppId, j.trigram) : null;
     showInkDialog({
       seal: TRIGRAM_LABELS[j.trigram] || '簡',
       sealTone: 'info',
@@ -1689,12 +1689,13 @@ function openHeroAltarNodeDialog(uid, nodeType, idx = 0) {
         <div class="detail-hero-row">
           <div class="detail-hero-icon" style="border-color:#d4af6a;">${getInkSvgIcon('jade', '#ecd29b')}</div>
           <div>
-            <div style="font-weight:900; color:#ecd29b;">本命【${triName}】單一融合天賦</div>
-            <div style="font-size:0.73rem; color:#79c997; margin-top:2px;">天時切至${triName}時享全傷害 +15% / 減傷 10%</div>
+            <div style="font-weight:900; color:#ecd29b;">本命【${triName}】・天人合一重卦</div>
+            <div style="font-size:0.73rem; color:#79c997; margin-top:2px;">上卦(天時) × 下卦(本命) 觸發專屬六十四卦奇變</div>
           </div>
         </div>
-        <div style="font-size:0.8rem; line-height:1.55; margin-bottom:8px;">${c.baseDesc}</div>
-        <div style="background:#10221c; border:1px solid #3f756e; border-radius:6px; padding:7px 9px; font-size:0.78rem; color:#8be0b0; line-height:1.5;">${c.awakenDesc}</div>`,
+        <div style="font-size:0.8rem; line-height:1.55; margin-bottom:8px;"><strong>常駐天賦：</strong>${c.baseDesc}</div>
+        ${pureDef ? `<div style="background:#231b0e; border:1px solid #d4af6a; border-radius:6px; padding:7px 9px; font-size:0.76rem; color:#ffe6a3; line-height:1.5; margin-bottom:6px;"><strong>${pureDef.symbol} 【${pureDef.name}・天人合一】</strong>（遇${TRIGRAM_LABELS[j.trigram]}卦）：${pureDef.desc}</div>` : ''}
+        ${ctrDef ? `<div style="background:#10221c; border:1px solid #3f756e; border-radius:6px; padding:7px 9px; font-size:0.76rem; color:#aef0e8; line-height:1.5;"><strong>${ctrDef.symbol} 【${ctrDef.name}・陰陽相濟】</strong>（遇${TRIGRAM_LABELS[oppId]}卦）：${ctrDef.desc}</div>` : ''}`,
       actions: [{ label: '知道了', cls: 'primary' }]
     });
   }
@@ -2883,7 +2884,7 @@ function renderTowerScene() {
     }).join('');
 
     let msNote = '';
-    if (fl.floor === 5)  msNote = '🎁 首通突破：全軍 +2 六藝點 ＋ 束脩×3 ＋ ☯ 玉簡【止於至善】';
+    if (fl.floor === 5)  msNote = '🎁 首通突破：全軍 +2 六藝點 ＋ 束脩×3';
     if (fl.floor === 10) msNote = '🎁 首通突破：超越兵器【春秋筆・真】（攻+24・擊殺再動）';
     if (fl.floor === 15) msNote = '🎁 首通突破：超越禮器【杏壇古琴・真】（2格+1戰意並回血）';
     if (fl.floor === 20) msNote = '👑 首通登頂：終極神兵【太初・獲麟神劍】＋【萬世師表】＋ 解鎖無盡 21F+';
