@@ -4327,3 +4327,141 @@ html, body {
 }
 .hex-choice-syn .syn-pure { color: #ffd98a; font-weight: 800; }
 .hex-choice-syn .syn-counter { color: #8ec9c2; font-weight: 800; }
+
+  /* ==================== v3.3.1 招式／天賦／合體 條列式排版系統 ==================== */
+  .skill-meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 5px;
+  }
+  .skill-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    line-height: 1.25;
+    border: 1px solid #4e4538;
+    background: #1a1815;
+    color: #d8d0c1;
+  }
+  .skill-pill.gold { border-color: #b89149; background: #261e11; color: #ffe3a8; }
+  .skill-pill.cyan { border-color: #467d76; background: #102220; color: #9dd4cc; }
+  .skill-pill.crimson { border-color: #a63d37; background: #291212; color: #ffb3ad; }
+  .skill-pill.purple { border-color: #7d5b9c; background: #1e1427; color: #e2c2ff; }
+
+  .skill-section-box {
+    background: #121315;
+    border: 1px solid #353028;
+    border-radius: 7px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+  }
+  .skill-section-label {
+    font-size: 0.67rem;
+    font-weight: 900;
+    color: #9e9585;
+    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+  .skill-bullet-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .skill-bullet-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: #e6dfd1;
+  }
+  .skill-bullet-dot {
+    flex-shrink: 0;
+    color: #d4af6a;
+    font-size: 0.62rem;
+    margin-top: 5px;
+    line-height: 1;
+  }
+  .skill-bullet-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .sk-num {
+    color: #ffd98a;
+    font-weight: 800;
+  }
+  .sk-term {
+    color: #9dd4cc;
+    font-weight: 800;
+  }
+
+  .skill-callout {
+    border-radius: 7px;
+    padding: 8px 10px;
+    margin-bottom: 7px;
+    font-size: 0.77rem;
+    line-height: 1.58;
+  }
+  .skill-callout:last-child { margin-bottom: 0; }
+  .skill-callout.solo {
+    background: linear-gradient(180deg, #271e10 0%, #171209 100%);
+    border: 1px solid #c9a156;
+    color: #f7e6c4;
+  }
+  .skill-callout.note {
+    background: #10201d;
+    border: 1px solid #3f756e;
+    color: #cdeae6;
+  }
+  .skill-callout-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    margin-bottom: 4px;
+    letter-spacing: 0.4px;
+  }
+  .skill-callout.solo .skill-callout-head { color: #ffd98a; }
+  .skill-callout.note .skill-callout-head { color: #8ec9c2; }
+
+  .combo-card {
+    background: linear-gradient(180deg, #1a1421 0%, #131018 100%);
+    border: 1px solid #6e4e8a;
+    border-radius: 7px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+  }
+  .combo-card:last-child { margin-bottom: 0; }
+  .combo-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .combo-card-title {
+    color: #ead0ff;
+    font-size: 0.84rem;
+    font-weight: 900;
+  }
+  .combo-card-partners {
+    font-size: 0.68rem;
+    color: #ecd29b;
+    font-weight: 800;
+  }
+  .combo-cond-pill {
+    display: inline-block;
+    font-size: 0.67rem;
+    font-weight: 800;
+    color: #9dd4cc;
+    background: #102220;
+    border: 1px solid #3b6f69;
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin-bottom: 5px;
+  }

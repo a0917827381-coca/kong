@@ -1036,6 +1036,119 @@ function buildSkillIconGridHtml(uid) {
   return orbs.join('');
 }
 
+
+function highlightSkillInline(text) {
+  if (!text) return '';
+  let out = String(text);
+  // 高亮【狀態／招式專有名詞】
+  out = out.replace(/【([^】]+)】/g, '<span class="sk-term">【$1】</span>');
+  // 高亮關鍵數值（倍率、百分比、加減數值、回合、格數、CD、軍資金）
+  out = out.replace(/(CD\s*[-+]?\d+|[≥≤<>]?\s*[+-]?\d+(?:\.\d+)?(?:\s*(?:×|%|兩|格|回合|階|點|名|輛|次|段))?)/g, (m) => {
+    // 避免誤傷單純純數字但保留所有帶符號或單位的關鍵數值
+    if (/^\d+$/.test(m.trim())) return m;
+    return `<span class="sk-num">${m}</span>`;
+  });
+  return out;
+}
+
+function splitSkillClauses(text, splitPipe = false) {
+  if (!text) return [];
+  let s = String(text).trim();
+  const parts = [];
+  let buf = '';
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '（' || ch === '(') depth++;
+    else if (ch === '）' || ch === ')') depth = Math.max(0, depth - 1);
+    const isBreak = depth === 0 && (
+      ch === '；' ||
+      (splitPipe && ch === '｜') ||
+      (ch === '。' && i < s.length - 1)
+    );
+    if (isBreak) {
+      const cleaned = buf.trim().replace(/^[，、。；]+|[，、。；]+$/g, '');
+      if (cleaned) parts.push(cleaned);
+      buf = '';
+    } else {
+      buf += ch;
+    }
+  }
+  const tail = buf.trim().replace(/^[，、。；]+|[，、。；]+$/g, '');
+  if (tail) parts.push(tail);
+  return parts;
+}
+
+function renderSkillBulletsHtml(clauses, dotChar = '◆') {
+  if (!clauses || !clauses.length) return '';
+  return `<div class="skill-bullet-list">${clauses.map(cl => `
+    <div class="skill-bullet-item">
+      <span class="skill-bullet-dot">${dotChar}</span>
+      <span class="skill-bullet-text">${highlightSkillInline(cl)}</span>
+    </div>`).join('')}</div>`;
+}
+
+function formatSkillBodyHtml(rawDesc, extraNotes = []) {
+  let clean = String(rawDesc || '').trim();
+  // 移除開頭重複的【戰意≥...】前綴（上方標籤膠囊已完整呈現）
+  clean = clean.replace(/^【戰意[^】]+】\s*/, '');
+  let mainText = clean;
+  let soloTitle = '';
+  let soloText = '';
+  const starIdx = clean.indexOf('★');
+  if (starIdx >= 0) {
+    mainText = clean.slice(0, starIdx).trim();
+    const afterStar = clean.slice(starIdx + 1).trim();
+    const m = afterStar.match(/^【([^】]+)】\s*(.*)$/);
+    if (m) {
+      soloTitle = m[1];
+      soloText = m[2];
+    } else {
+      soloTitle = '特殊變體';
+      soloText = afterStar;
+    }
+  }
+  const mainClauses = splitSkillClauses(mainText, false);
+  let html = `
+    <div class="skill-section-box">
+      <div class="skill-section-label">招式效果</div>
+      ${renderSkillBulletsHtml(mainClauses, '◆')}
+    </div>`;
+  if (soloText) {
+    const soloClauses = splitSkillClauses(soloText, false);
+    html += `
+      <div class="skill-callout solo">
+        <div class="skill-callout-head">★ ${soloTitle}</div>
+        ${renderSkillBulletsHtml(soloClauses, '▸')}
+      </div>`;
+  }
+  extraNotes.forEach(n => {
+    html += `
+      <div class="skill-callout note">
+        <div class="skill-callout-head">✦ ${n.title}</div>
+        <div>${highlightSkillInline(n.body)}</div>
+      </div>`;
+  });
+  return html;
+}
+
+function formatComboCardHtml(bp) {
+  const raw = String(bp.desc || '');
+  const colonIdx = raw.indexOf('：');
+  const cond = colonIdx > 0 ? raw.slice(0, colonIdx).trim() : '';
+  const eff = colonIdx > 0 ? raw.slice(colonIdx + 1).trim() : raw;
+  const clauses = splitSkillClauses(eff.replace(/＋/g, '；'), false);
+  return `
+    <div class="combo-card">
+      <div class="combo-card-head">
+        <span class="combo-card-title">☯【${bp.comboName}】</span>
+        <span class="combo-card-partners">${bp.name}</span>
+      </div>
+      ${cond ? `<div class="combo-cond-pill">觸發條件：${cond}</div>` : ''}
+      ${renderSkillBulletsHtml(clauses, '▸')}
+    </div>`;
+}
+
 function showSkillDetailDialog(uid, slotType) {
   const tpl = DATA_UNITS[uid];
   if (!tpl) return;
@@ -1046,6 +1159,12 @@ function showSkillDetailDialog(uid, slotType) {
         <span class="hex-ref-char">${TRIGRAM_LABELS[h.id]}</span>
         <span class="hex-ref-name">${h.name}</span>
       </button>`).join('');
+    const hexPills = isGong
+      ? '<span class="skill-pill cyan">0 AP</span><span class="skill-pill gold">耗 300 兩</span><span class="skill-pill">每場限 1 次</span><span class="skill-pill">無戰吼</span>'
+      : '<span class="skill-pill cyan">0 AP</span><span class="skill-pill gold">戰意 ≥2（非主帥落 1 階）</span><span class="skill-pill purple">每場限 2 次</span>';
+    const hexBullets = isGong
+      ? ['從八純卦中任選一卦改寫天時，倒數重置為 2 回合', '於戰場對稱刷新 2 顆對應卦印（不觸發全軍戰吼）']
+      : ['從八純卦中任選一卦改寫天時，倒數重置為 2 回合', '立即觸發該卦【全軍戰吼】，並於場上對稱刷新 2 顆對應卦印'];
     showInkDialog({
       seal: isGong ? '財' : '卦',
       sealTone: 'info',
@@ -1053,15 +1172,14 @@ function showSkillDetailDialog(uid, slotType) {
       bodyHtml: `
         <div class="detail-hero-row">
           <div class="detail-hero-icon" style="border-color:${isGong ? '#d4af6a' : '#9370a8'};">${getInkSvgIcon('sk_hex', isGong ? '#ecd29b' : '#dfc7ed')}</div>
-          <div>
+          <div style="flex:1; min-width:0;">
             <div style="font-weight:900; color:${isGong ? '#ecd29b' : '#dfc7ed'};">${isGong ? '子貢專屬・不耗行動點' : '孔子專屬・不耗行動點'}</div>
-            <div style="font-size:0.72rem; color:#8ec9c2; margin-top:2px;">${isGong ? '0 AP｜耗 300 兩｜每場限 1 次｜無戰吼' : '0 AP｜戰意 ≥2（非主帥降 1 階）｜每場限 2 次'}</div>
+            <div class="skill-meta-pills">${hexPills}</div>
           </div>
         </div>
-        <div style="font-size:0.76rem; color:#d6cebf; line-height:1.5; margin-bottom:8px;">
-          ${isGong
-            ? '從八純卦中<strong>任選一卦改寫天時</strong>（倒數重置為 2 回合），並在場上對稱刷新 <strong>2 顆對應卦印</strong>（無全軍戰吼）。'
-            : '從八純卦中<strong>任選一卦改寫天時</strong>（倒數重置為 2 回合），立即觸發該卦<strong>全軍戰吼</strong>，並在場上對稱刷新 <strong>2 顆對應卦印</strong>。'}
+        <div class="skill-section-box">
+          <div class="skill-section-label">天時改寫規則</div>
+          ${renderSkillBulletsHtml(hexBullets, '◆')}
         </div>
         <div style="font-size:0.68rem; color:#9a9284; margin-bottom:5px;">✦ 點選下方卦象查看對應效果：</div>
         <div class="hex-ref-grid" id="hexRefGrid">${btnsHtml}</div>
@@ -1073,19 +1191,12 @@ function showSkillDetailDialog(uid, slotType) {
   }
   if (slotType === 'combo') {
     const combos = getHeroComboPairs(uid);
-    const listHtml = combos.map(bp => `
-      <div style="background:#17131c; border:1px solid #7c5998; border-radius:7px; padding:8px 10px; margin-bottom:7px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-          <strong style="color:#e9c8ff; font-size:0.84rem;">☯【${bp.comboName}】</strong>
-          <span style="font-size:0.68rem; color:#d4af6a;">${bp.name}</span>
-        </div>
-        <div style="font-size:0.74rem; color:#dcd4c6; margin-top:4px; line-height:1.45;">${bp.desc}</div>
-      </div>`).join('');
+    const listHtml = combos.map(bp => formatComboCardHtml(bp)).join('');
     showInkDialog({
       seal: '合',
       sealTone: 'info',
       title: `${tpl.name}・《論語》合體奧義`,
-      bodyHtml: `<div style="font-size:0.72rem; color:#9a9284; margin-bottom:8px;">演武與名將道館中所有合體奧義<strong>皆已自動解鎖</strong>，滿足站位與氣條條件即可發動：</div>${listHtml}`,
+      bodyHtml: `<div style="font-size:0.72rem; color:#9a9284; margin-bottom:8px;">演武與名將道館中所有合體奧義<strong>皆已自動解鎖</strong>，滿足站位與戰意條件即可發動：</div>${listHtml}`,
       actions: [{ label: '查看全部 10 組', cls: '', onClick: () => openAllCombosDialog() }, { label: '知道了', cls: 'primary' }]
     });
     return;
@@ -1097,20 +1208,27 @@ function showSkillDetailDialog(uid, slotType) {
   const iconKind = slotType === 'basic' ? 'sk_basic' : (slotType === 'skill' ? 'sk_skill' : 'sk_ult');
   const tone = slotType === 'basic' ? '#8ec9c2' : (slotType === 'skill' ? '#ecd29b' : '#f0a45d');
   const inPvpCtx = Boolean(isPvpBattle() || currentScene === 'camp' || document.getElementById('pvpSetupModal')?.classList.contains('show'));
-  let dispDesc = sk.desc;
-  let dispRange = sk.rangeText;
+  const extraNotes = [];
   if (inPvpCtx) {
     if (sk.type === 'wo_confuse' || sk.type === 'stealth_charm') {
-      dispDesc += '<br><span style="color:#8ec9c2;">★ 【混亂】效果：封鎖絕招／大絕／合體，且普攻傷害 -35%（1 回合）。</span>';
+      extraNotes.push({ title: '【混亂】狀態說明', body: '封鎖絕招／大絕／合體，且普攻傷害 -35%（持續 1 回合）。' });
     } else if (sk.type === 'taunt_thorns') {
-      dispDesc += '<br><span style="color:#8ec9c2;">★ 【嘲諷】效果：3 格內對手所有攻擊型招式強制鎖定仲弓，且仲弓免疫挫銳！</span>';
+      extraNotes.push({ title: '【嘲諷】狀態說明', body: '3 格內對手所有攻擊型招式強制鎖定仲弓，且嘲諷期間免疫挫銳！' });
     }
   }
-  const costTxt = slotType === 'basic'
-    ? '戰意 0 階（命中獲得 +1 階浩然戰意）'
-    : (slotType === 'skill'
-      ? `戰意門檻 ≥${sk.qiCost || 2} 階（不消耗）｜CD ${sk.cd || 2} 回合${sk.goldCost ? `｜${sk.goldCost} 兩` : ''}`
-      : `戰意門檻 ≥${sk.qiCost || 4} 階（施放落 ${sk.qiDrop || 2} 階）｜CD ${sk.cd || 3} 回合${sk.goldCost ? `｜${sk.goldCost} 兩` : ''}`);
+  const pills = [];
+  if (slotType === 'basic') {
+    pills.push('<span class="skill-pill cyan">戰意 0 階</span>');
+    pills.push('<span class="skill-pill gold">命中 +1 階戰意</span>');
+  } else if (slotType === 'skill') {
+    pills.push(`<span class="skill-pill gold">戰意 ≥${sk.qiCost || 2} 階（不消耗）</span>`);
+    pills.push(`<span class="skill-pill">CD ${sk.cd || 2} 回合</span>`);
+    if (sk.goldCost) pills.push(`<span class="skill-pill crimson">耗 ${sk.goldCost} 兩</span>`);
+  } else {
+    pills.push(`<span class="skill-pill crimson">戰意 ≥${sk.qiCost || 4} 階（施放落 ${sk.qiDrop || 2} 階）</span>`);
+    pills.push(`<span class="skill-pill">CD ${sk.cd || 3} 回合</span>`);
+    if (sk.goldCost) pills.push(`<span class="skill-pill gold">耗 ${sk.goldCost} 兩</span>`);
+  }
   showInkDialog({
     seal: slotType === 'ult' ? '絕' : (slotType === 'skill' ? '技' : '攻'),
     sealTone: slotType === 'basic' ? 'info' : 'warn',
@@ -1118,12 +1236,12 @@ function showSkillDetailDialog(uid, slotType) {
     bodyHtml: `
       <div class="detail-hero-row">
         <div class="detail-hero-icon" style="border-color:${tone};">${getInkSvgIcon(iconKind, tone)}</div>
-        <div>
-          <div style="font-weight:900; color:${tone};">${tpl.name}・${dispRange}</div>
-          <div style="font-size:0.74rem; color:#cfc7b8; margin-top:2px;">${costTxt}</div>
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:900; color:${tone};">${tpl.name}・${sk.rangeText}</div>
+          <div class="skill-meta-pills">${pills.join('')}</div>
         </div>
       </div>
-      <div>${dispDesc}</div>`,
+      ${formatSkillBodyHtml(sk.desc, extraNotes)}`,
     actions: [{ label: '知道了', cls: 'primary' }]
   });
 }
@@ -1581,19 +1699,12 @@ function getHeroComboPairs(uid) {
 }
 
 function openAllCombosDialog() {
-  const html = BOND_PAIRS.map(bp => `
-    <div style="background:#16131a; border:1px solid #6b4f85; border-radius:7px; padding:8px 10px; margin-bottom:7px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-        <strong style="color:#e9c8ff; font-size:0.84rem;">☯【${bp.comboName}】</strong>
-        <span style="font-size:0.68rem; color:#d4af6a; font-weight:700;">${bp.name}</span>
-      </div>
-      <div style="font-size:0.73rem; color:#dcd4c6; margin-top:4px; line-height:1.45;">${bp.desc}</div>
-    </div>`).join('');
+  const html = BOND_PAIRS.map(bp => formatComboCardHtml(bp)).join('');
   showInkDialog({
     seal: '合',
     sealTone: 'info',
     title: '《論語》十大合體奧義錄',
-    bodyHtml: `<div style="font-size:0.72rem; color:#9a9284; margin-bottom:8px;">演武與名將道館中<strong>全部合體奧義皆預設解鎖</strong>，只要對應搭檔站位與氣條達標，行動指令將自動浮現合體技：</div>${html}`,
+    bodyHtml: `<div style="font-size:0.72rem; color:#9a9284; margin-bottom:8px;">演武與名將道館中<strong>全部合體奧義皆預設解鎖</strong>，滿足站位與戰意條件即可發動：</div>${html}`,
     actions: [{ label: '明白了', cls: 'primary' }]
   });
 }
@@ -1628,12 +1739,15 @@ function openHeroAltarNodeDialog(uid, nodeType, idx = 0) {
       bodyHtml: `
         <div class="detail-hero-row">
           <div class="detail-hero-icon" style="border-color:#d4af6a;">${getInkSvgIcon('cmd_seal', '#ffe7b3')}</div>
-          <div>
+          <div style="flex:1; min-width:0;">
             <div style="font-weight:900; color:#ffe7b3;">${tpl.name} 擔任 #1 主帥時全隊生效</div>
-            <div style="font-size:0.73rem; color:#8ec9c2; margin-top:2px;">選陣首位即為主帥</div>
+            <div class="skill-meta-pills"><span class="skill-pill gold">全隊常駐</span><span class="skill-pill">首位即主帥</span></div>
           </div>
         </div>
-        <div style="font-size:0.82rem; line-height:1.55;">${aura.desc}</div>`,
+        <div class="skill-section-box">
+          <div class="skill-section-label">光環效果</div>
+          ${renderSkillBulletsHtml(splitSkillClauses(aura.desc, false), '◆')}
+        </div>`,
       actions: [{ label: '知道了', cls: 'primary' }]
     });
   } else if (nodeType === 'passive') {
@@ -1645,17 +1759,21 @@ function openHeroAltarNodeDialog(uid, nodeType, idx = 0) {
       bodyHtml: `
         <div class="detail-hero-row">
           <div class="detail-hero-icon" style="border-color:#5ba89e;">${getInkSvgIcon('hero_trait', '#8ec9c2')}</div>
-          <div>
+          <div style="flex:1; min-width:0;">
             <div style="font-weight:900; color:#8ec9c2;">名將固有被動機制</div>
-            <div style="font-size:0.73rem; color:#cfc7b8; margin-top:2px;">開局自帶・無需消耗行動點</div>
+            <div class="skill-meta-pills"><span class="skill-pill cyan">開局自帶</span><span class="skill-pill">不耗行動點</span></div>
           </div>
         </div>
-        <div style="font-size:0.82rem; line-height:1.55;">${raw}</div>`,
+        <div class="skill-section-box">
+          <div class="skill-section-label">特性詳解</div>
+          ${renderSkillBulletsHtml(splitSkillClauses(raw, false), '◆')}
+        </div>`,
       actions: [{ label: '知道了', cls: 'primary' }]
     });
   } else if (nodeType === 'weapon') {
     const wEq = DATA_EQUIPS[prog.equip.weapon];
     if (!wEq) return;
+    const cleanWep = (wEq.fullDesc || wEq.shortDesc || '').replace(/^【[^】]+】\s*/, '');
     showInkDialog({
       seal: '兵',
       sealTone: 'warn',
@@ -1663,12 +1781,15 @@ function openHeroAltarNodeDialog(uid, nodeType, idx = 0) {
       bodyHtml: `
         <div class="detail-hero-row">
           <div class="detail-hero-icon" style="border-color:#d4af6a;">${getInkSvgIcon(getEquipIconKind(wEq.id), '#ecd29b')}</div>
-          <div>
-            <div style="font-weight:900; color:#ecd29b;">${tpl.name} 專屬神兵（戰意 ≥2 階開鋒）</div>
-            <div style="font-size:0.73rem; color:#8ec9c2; margin-top:2px;">戰意達 2 階時覺醒專武特效・跌回 1 階熄火</div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:900; color:#ecd29b;">${tpl.name}・專屬神兵</div>
+            <div class="skill-meta-pills"><span class="skill-pill gold">戰意 ≥2 階開鋒</span><span class="skill-pill crimson">跌回 1 階熄火</span></div>
           </div>
         </div>
-        <div style="font-size:0.82rem; line-height:1.55;">${wEq.shortDesc}</div>`,
+        <div class="skill-section-box">
+          <div class="skill-section-label">神兵詞條</div>
+          ${renderSkillBulletsHtml(splitSkillClauses(cleanWep, true), '◆')}
+        </div>`,
       actions: [{ label: '知道了', cls: 'primary' }]
     });
   } else if (nodeType === 'jade') {
@@ -1688,14 +1809,25 @@ function openHeroAltarNodeDialog(uid, nodeType, idx = 0) {
       bodyHtml: `
         <div class="detail-hero-row">
           <div class="detail-hero-icon" style="border-color:#d4af6a;">${getInkSvgIcon('jade', '#ecd29b')}</div>
-          <div>
+          <div style="flex:1; min-width:0;">
             <div style="font-weight:900; color:#ecd29b;">本命【${triName}】・天人合一重卦</div>
-            <div style="font-size:0.73rem; color:#79c997; margin-top:2px;">上卦(天時) × 下卦(本命) 觸發專屬六十四卦奇變</div>
+            <div class="skill-meta-pills"><span class="skill-pill gold">上卦(天時) × 下卦(本命)</span></div>
           </div>
         </div>
-        <div style="font-size:0.8rem; line-height:1.55; margin-bottom:8px;"><strong>常駐天賦：</strong>${c.baseDesc}</div>
-        ${pureDef ? `<div style="background:#231b0e; border:1px solid #d4af6a; border-radius:6px; padding:7px 9px; font-size:0.76rem; color:#ffe6a3; line-height:1.5; margin-bottom:6px;"><strong>${pureDef.symbol} 【${pureDef.name}・天人合一】</strong>（遇${TRIGRAM_LABELS[j.trigram]}卦）：${pureDef.desc}</div>` : ''}
-        ${ctrDef ? `<div style="background:#10221c; border:1px solid #3f756e; border-radius:6px; padding:7px 9px; font-size:0.76rem; color:#aef0e8; line-height:1.5;"><strong>${ctrDef.symbol} 【${ctrDef.name}・陰陽相濟】</strong>（遇${TRIGRAM_LABELS[oppId]}卦）：${ctrDef.desc}</div>` : ''}`,
+        <div class="skill-section-box">
+          <div class="skill-section-label">常駐本命天賦</div>
+          ${renderSkillBulletsHtml(splitSkillClauses(c.baseDesc, false), '◆')}
+        </div>
+        ${pureDef ? `
+          <div class="skill-callout solo">
+            <div class="skill-callout-head">${pureDef.symbol} 【${pureDef.name}・天人合一】（遇${TRIGRAM_LABELS[j.trigram]}卦）</div>
+            ${renderSkillBulletsHtml(splitSkillClauses(pureDef.desc, false), '▸')}
+          </div>` : ''}
+        ${ctrDef ? `
+          <div class="skill-callout note">
+            <div class="skill-callout-head">${ctrDef.symbol} 【${ctrDef.name}・陰陽相濟】（遇${TRIGRAM_LABELS[oppId]}卦）</div>
+            ${renderSkillBulletsHtml(splitSkillClauses(ctrDef.desc, false), '▸')}
+          </div>` : ''}`,
       actions: [{ label: '知道了', cls: 'primary' }]
     });
   }

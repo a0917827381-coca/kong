@@ -9381,18 +9381,20 @@ function computePreviewInfo(u, mode, tr, tc) {
         confirmTxt: '✦ 確認重金買命'
       };
     }
+    const cleanSk = sk.desc.replace(/^【戰意[^】]+】\s*/, '').replace('★', '<br><strong style="color:#ffd98a;">★</strong>');
     return {
       title: `✦ ${sk.name}${target ? ` → ${target.name}` : ''}`,
-      metrics: `${sk.desc}${willTaiji ? '｜<strong style="color:#ecd29b;">★ 觸發太極合擊！</strong>' : ''}`,
+      metrics: `${cleanSk}${willTaiji ? '<br><strong style="color:#ecd29b;">★ 觸發太極合擊！</strong>' : ''}`,
       confirmTxt: '✦ 確認施放'
     };
   }
 
   if (mode === 'ult') {
     const sk = DATA_SKILLS[u.ultId];
+    const cleanUlt = sk.desc.replace(/^【戰意[^】]+】\s*/, '').replace('★', '<br><strong style="color:#ffd98a;">★</strong>');
     return {
       title: `🔥 大絕【${sk.name}】`,
-      metrics: `${sk.desc}${willTaiji ? '｜<strong style="color:#ecd29b;">★ 觸發太極合擊！</strong>' : ''}`,
+      metrics: `${cleanUlt}${willTaiji ? '<br><strong style="color:#ecd29b;">★ 觸發太極合擊！</strong>' : ''}`,
       confirmTxt: '🔥 確認爆發大絕'
     };
   }
