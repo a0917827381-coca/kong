@@ -428,7 +428,7 @@ function applyPostActionCompoundHex(u, primaryEnemy) {
   } else if (hk === 'kan_kan') {
     const debKeys = ['defBreakTurns','burnTurns','internalBleedTurns','vulnerableTurns','confusedTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns','grievousTurns','atkDownTurns'];
     let cleansed = false;
-    for (const dk of debKeys) { if ((u[dk] || 0) > 0) { u[dk] = 0; cleansed = true; break; } }
+    for (const dk of debKeys) { if ((u[dk] || 0) > 0) { u[dk] = 0; if (dk === 'burnTurns') u.burnStacks = 0; cleansed = true; break; } }
     const h = applyHealAmount(u, Math.round(u.maxHp * 0.08), u);
     if (cleansed || h > 0) spawnFloatText(u.r, u.c, `坎為水${cleansed ? '淨' : ''}${h > 0 ? `+${h}血` : ''}`, 'heal');
   } else if (hk === 'kun_qian') {
@@ -442,6 +442,16 @@ function applyPostActionCompoundHex(u, primaryEnemy) {
     u.shield = (u.shield || 0) + 35;
     spawnFloatText(u.r, u.c, '天地否+35盾', 'heal');
   }
+}
+
+const MAX_BURN_STACKS = 5;
+function applyBurnStack(target, turns = 2, stacks = 1) {
+  if (!target || target.hp <= 0 || stacks <= 0) return;
+  const cur = (target.burnTurns > 0) ? Math.max(1, target.burnStacks || 1) : 0;
+  const next = Math.min(MAX_BURN_STACKS, cur + stacks);
+  target.burnStacks = next;
+  target.burnTurns = Math.max(target.burnTurns || 0, turns);
+  spawnFloatText(target.r, target.c, next > 1 ? `🔥灼燒×${next}` : '🔥灼燒', 'info');
 }
 
 const FIREBASE_CONFIG = {
@@ -1534,7 +1544,7 @@ function openPvpRulesDialog() {
         <div>• <strong>浩然戰意（0～5階）</strong>：全員 0 階開局，絕無首回合秒殺！普攻/克己(每回合限1次)/太極/擊殺漲戰意；<strong>2 階開鋒專武＋絕招(CD2)</strong>、<strong>4 階開大絕(CD3・落2階)</strong>與合體奧義。</div><div>• <strong>遺志傳承與孤軍雙動</strong>：隊友陣亡觸發【遺志】全隊 +1 戰意/+15%盾/CD-1；僅剩 1～2 人且落後 ≥2 人啟動【孤軍覺醒】2 AP 雙動＋杏壇權重 ×2！</div>
         <div>• <strong>交替單隻行動</strong>：開局卜陰陽定先手（純粹互補制），雙方每次輪流操作 1 位武將，直到全場行動點耗盡結算大回合。</div>
         <div>• <strong>中軍陣列＋獨立設帥</strong>：站位順序為 <strong>#1中軍(正中) / #2中左 / #3中右 / #4最左 / #5最右</strong>；點選陣容席中兩位武將即可互換站位，點「☆設帥」獨立指定主帥光環（不影響站位）。</div>
-        <div>• <strong>雙重勝利條件</strong>：全滅對手，或大回合結束佔領中央<strong>【杏壇十字 5 格】</strong>先滿 <strong>3 分</strong>即勝！</div>
+        <div>• <strong>雙重勝利條件</strong>：全滅對手，或佔領中央<strong>【杏壇十字 5 格】</strong>先滿 <strong>3 分</strong>即勝（<strong>第 1 大回合為佈陣期不計分，第 2 大回合起正式計分</strong>）！</div>
         <div>• <strong>精選隊伍儲存</strong>：上方【陣一／陣二／陣三】會即時自動儲存於本機，下次開戰一鍵秒換流派。</div>
       </div>`,
     actions: [{ label: '明白了', cls: 'primary' }]
@@ -2322,12 +2332,16 @@ async function endPvpBigRound() {
   }
   for (const u of units.filter(x => x.hp > 0 && (x.burnTurns > 0 || x.internalBleedTurns > 0 || x.harshTaxTurns > 0))) {
     if (u.burnTurns > 0) {
+      const bStacks = Math.max(1, u.burnStacks || 1);
       u.burnTurns--;
+      if (u.burnTurns <= 0) u.burnStacks = 0;
       if (getUnitHexKey(u) === 'li_kan') spawnFloatText(u.r, u.c, '火水未濟免灼', 'info');
       else {
-        const burnDmg = Math.max(12, Math.round(u.maxHp * 0.06));
-        spawnFloatText(u.r, u.c, `灼燒-${burnDmg}`, 'dmg');
+        const burnDmg = Math.max(12 * bStacks, Math.round(u.maxHp * 0.08 * bStacks));
+        spawnFloatText(u.r, u.c, bStacks > 1 ? `🔥灼燒×${bStacks} -${burnDmg}` : `🔥灼燒-${burnDmg}`, 'dmg');
+        u._isBurnHit = true;
         await applyDamage(u, burnDmg, false, true, null);
+        u._isBurnHit = false;
       }
     }
     if (u.hp > 0 && u.internalBleedTurns > 0) { u.internalBleedTurns--; await applyDamage(u, Math.max(5, Math.round(u.maxHp * 0.05)), false, true, null); }
@@ -2349,30 +2363,40 @@ async function endPvpBigRound() {
   }
   if (checkVictoryOrDefeat()) return;
 
-  const p1Lw = getLoneWolfTier('player'), p2Lw = getLoneWolfTier('enemy');
-  const p1AltarUnits = units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c)));
-  const p2AltarUnits = units.filter(u => u.team === 'enemy' && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c)));
-  const p1Altar = p1AltarUnits.length * p1Lw.altarWeight;
-  const p2Altar = p2AltarUnits.length * p2Lw.altarWeight;
-  if (p1Altar > p2Altar) {
-    pvpState.scores.player++;
-    AudioManager.play('taiji');
-    spawnVfx(4, 4, true, `甲方佔領杏壇！(${pvpState.scores.player}/3)`, 'domain', '#6ea8a1');
-    addLog(`🚩 第 ${turnNumber} 大回合結算：甲方以 ${p1Altar}:${p2Altar} 佔領杏壇，禮樂分 +1（${pvpState.scores.player}/3）！`, 'taiji');
-  } else if (p2Altar > p1Altar) {
-    pvpState.scores.enemy++;
-    AudioManager.play('taiji');
-    spawnVfx(4, 4, true, `乙方佔領杏壇！(${pvpState.scores.enemy}/3)`, 'domain', '#e07b74');
-    addLog(`🚩 第 ${turnNumber} 大回合結算：乙方以 ${p2Altar}:${p1Altar} 佔領杏壇，禮樂分 +1（${pvpState.scores.enemy}/3）！`, 'enemy');
+  if (turnNumber === 1) {
+    spawnFloatText(4, 4, '🏛 第1回合佈陣期・T2起計分', 'info');
+    addLog('🏛 第 1 大回合結算：開局佈陣期，杏壇暫不計分（第 2 大回合起正式搶分）！', 'hex');
   } else {
-    spawnFloatText(4, 4, `杏壇平手 (${p1Altar}:${p2Altar})`, 'info');
-    addLog(`⚖ 第 ${turnNumber} 大回合結算：杏壇爭奪平手（${p1Altar}:${p2Altar}），雙方皆未得分。`, 'hex');
+    const p1Lw = getLoneWolfTier('player'), p2Lw = getLoneWolfTier('enemy');
+    const p1AltarUnits = units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c)));
+    const p2AltarUnits = units.filter(u => u.team === 'enemy' && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c)));
+    const p1Altar = p1AltarUnits.length * p1Lw.altarWeight;
+    const p2Altar = p2AltarUnits.length * p2Lw.altarWeight;
+    if (p1Altar > p2Altar) {
+      pvpState.scores.player++;
+      AudioManager.play('taiji');
+      spawnVfx(4, 4, true, `甲方佔領杏壇！(${pvpState.scores.player}/3)`, 'domain', '#6ea8a1');
+      addLog(`🚩 第 ${turnNumber} 大回合結算：甲方以 ${p1Altar}:${p2Altar} 佔領杏壇，禮樂分 +1（${pvpState.scores.player}/3）！`, 'taiji');
+    } else if (p2Altar > p1Altar) {
+      pvpState.scores.enemy++;
+      AudioManager.play('taiji');
+      spawnVfx(4, 4, true, `乙方佔領杏壇！(${pvpState.scores.enemy}/3)`, 'domain', '#e07b74');
+      addLog(`🚩 第 ${turnNumber} 大回合結算：乙方以 ${p2Altar}:${p1Altar} 佔領杏壇，禮樂分 +1（${pvpState.scores.enemy}/3）！`, 'enemy');
+    } else {
+      spawnFloatText(4, 4, `杏壇平手 (${p1Altar}:${p2Altar})`, 'info');
+      addLog(`⚖ 第 ${turnNumber} 大回合結算：杏壇爭奪平手（${p1Altar}:${p2Altar}），雙方皆未得分。`, 'hex');
+    }
   }
   renderBattleTop();
   await sleep(420);
   if (checkVictoryOrDefeat()) return;
 
   turnNumber++;
+  if (turnNumber === 2) {
+    AudioManager.play('taiji');
+    spawnVfx(4, 4, false, '🏛 杏壇啟禮・正式計分！', 'domain', '#ecd29b');
+    addLog('🏛 第 2 大回合開始：杏壇啟禮，本回合結算起正式計分！', 'taiji');
+  }
   // 第 4 大回合若東西兩翼中立靈獸皆已清空，刷新中立聖獸【西狩麒麟】
   if (turnNumber === 4 && !units.some(u => u.isNeutral && u.hp > 0)) {
     const spot = !getUnitAt(4, 1) ? [4, 1] : (!getUnitAt(4, 7) ? [4, 7] : null);
@@ -2444,7 +2468,7 @@ async function endPvpBigRound() {
       if (hh > 0) u.hp += hh;
       if (u.stunned) { u.stunned = false; } else if (u.delayedStun) { u.delayedStun = false; } else {
         const debuffKeys = ['defBreakTurns','burnTurns','internalBleedTurns','vulnerableTurns','confusedTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns'];
-        for (const dk of debuffKeys) { if (u[dk] > 0) { u[dk] = 0; break; } }
+        for (const dk of debuffKeys) { if (u[dk] > 0) { u[dk] = 0; if (dk === 'burnTurns') u.burnStacks = 0; break; } }
       }
     }
   });
@@ -3039,7 +3063,7 @@ async function runAiPvpSingleTurn() {
     const myAltar = allies.filter(u => !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length * myLw.altarWeight;
     const foeAltar = foes.filter(u => !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length * foeLw.altarWeight;
     const matchPointUrg = (pvpState.scores.player >= 2 || pvpState.scores.enemy >= 2) ? 38 : 0;
-    const altarUrgency = ((myAltar <= foeAltar) ? (readyUnits.length <= 2 ? 96 : 62) : 26) + matchPointUrg;
+    const altarUrgency = (turnNumber === 1) ? 16 : (((myAltar <= foeAltar) ? (readyUnits.length <= 2 ? 96 : 62) : 26) + matchPointUrg);
     const threatMap = estimateAiIncomingThreatMap(foes);
 
     let bestPlan = null;
@@ -3363,8 +3387,8 @@ function showBattleGoalDialog() {
       title: '⚔ 杏壇演武・5v5 公平對戰規則',
       bodyHtml: `
         <div style="background:#141311; border:1px solid #6e5938; border-radius:6px; padding:8px 10px; margin-bottom:6px;">
-          <div style="color:#ecd29b; font-weight:900;">① 杏壇積分（先滿 3 分勝）</div>
-          <div>每大回合結束時，中央【杏壇十字 5 格】內存活武將較多者 <strong>+1 分</strong>（召喚物與箭塔不計）。</div>
+          <div style="color:#ecd29b; font-weight:900;">① 杏壇積分（T2 起計分・先滿 3 分勝）</div>
+          <div><strong>第 1 大回合為佈陣期不計分</strong>；自第 2 大回合起，每大回合結束時中央【杏壇十字 5 格】內存活武將較多者 <strong>+1 分</strong>（召喚物與箭塔不計）。</div>
           <div style="margin-top:4px; color:#8ec9c2;">目前積分：<strong>甲方 ${pvpState.scores.player}/3 ： ${pvpState.scores.enemy}/3 乙方</strong>（壇內 甲${p1A}:乙${p2A}）</div>
         </div>
         <div style="background:#141311; border:1px solid #4b5563; border-radius:6px; padding:8px 10px; margin-bottom:6px;">
@@ -4614,7 +4638,7 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
     basicId: tpl.basicId || null, skillId: tpl.skillId || null, ultId: tpl.ultId || null,
     ap: tpl.isTower ? 0 : 1, maxAp: tpl.isTower ? 0 : 1, moved: false, acted: Boolean(tpl.isTower), hasActedThisTurn: false, chunqiuPendingExtra: false, postMoveOnly: false, overwatch: false,
     isTower: Boolean(tpl.isTower),
-    stunned: false, delayedStun: false, sleepTurns: 0, defBreakTurns: 0, burnTurns: 0,
+    stunned: false, delayedStun: false, sleepTurns: 0, defBreakTurns: 0, burnTurns: 0, burnStacks: 0,
     internalBleedTurns: 0, vulnerableTurns: 0, confusedTurns: 0, frozenTurns: 0,
     silenceTurns: 0, harshTaxTurns: 0, shakenTurns: 0, doubtTurns: 0, grievousTurns: 0, slowMoveTurns: 0, reflectTurns: 0, firstTurnGuardTurns: 0,
     atkDownTurns: 0, wuchengGuardTurns: 0, reviveGuardTurns: 0, motherShieldActive: false, haoranGuard: 0,
@@ -5167,7 +5191,7 @@ function doWait() {
   const healAmt = applyHealAmount(u, Math.max(12, Math.round(u.maxHp * 0.10)));
   const debKeys = ['defBreakTurns','burnTurns','internalBleedTurns','vulnerableTurns','confusedTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns','grievousTurns','atkDownTurns'];
   let cleansed = false;
-  for (const dk of debKeys) { if ((u[dk] || 0) > 0) { u[dk] = 0; cleansed = true; break; } }
+  for (const dk of debKeys) { if ((u[dk] || 0) > 0) { u[dk] = 0; if (dk === 'burnTurns') u.burnStacks = 0; cleansed = true; break; } }
   AudioManager.play('guqin');
   spawnFloatText(u.r, u.c, `調息+${healAmt}血${cleansed ? '/淨化' : ''}`, 'heal');
   addLog(`${u.name} 待機調息，回復 ${healAmt} HP${cleansed ? ' 並淨化 1 個負面狀態' : ''}。`, u.team);
@@ -5297,7 +5321,7 @@ function countUnitDebuffs(u) {
 }
 function clearUnitDebuffs(u) {
   const beforeCnt = countUnitDebuffs(u) + (u.atkDownTurns > 0 ? 1 : 0);
-  u.stunned = false; u.delayedStun = false; u.sleepTurns = 0; u.defBreakTurns = 0; u.burnTurns = 0;
+  u.stunned = false; u.delayedStun = false; u.sleepTurns = 0; u.defBreakTurns = 0; u.burnTurns = 0; u.burnStacks = 0;
   u.internalBleedTurns = 0; u.vulnerableTurns = 0; u.confusedTurns = 0; u.frozenTurns = 0;
   u.silenceTurns = 0; u.shakenTurns = 0; u.doubtTurns = 0; u.grievousTurns = 0; u.atkDownTurns = 0;
   if (beforeCnt > 0 && isPvpBattle() && getTeamCommander(u.team) === 'p_boniu' && !u.boniuCmdCleanseUsed) {
@@ -5489,7 +5513,7 @@ async function executePlayerCounter(defender, attacker, choice) {
       await playAttackVfx(defender, attacker); if (isCrit) triggerHitstop(60);
       await applyDamage(attacker, dmg, isCrit, false, defender);
       if (hasJade(defender, 'jade_budong')) defender.defStanceTurns = Math.max(defender.defStanceTurns, 1);
-      if (hex.burnOnHit && attacker.hp > 0) attacker.burnTurns = 2;
+      // 灼燒已統一由 applyDamage() 依來源疊加結算
 
       if (sk.type === 'kong_adaptive' && attacker.hp > 0) {
         if (attacker.enemyType === 'soldier') { attacker.defBreakTurns = 2; spawnFloatText(attacker.r, attacker.c, '數・破防', 'info'); }
@@ -5755,7 +5779,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
       }
       await playAttackVfx(unit, enemy); if (isCrit) triggerHitstop(60);
       await applyDamage(enemy, dmg, isCrit, false, unit);
-      if ((hex.burnOnHit || hasJade(unit, 'jade_shashen') || unit.sealBurnOnHit || unit.liWarcryTurns > 0) && enemy.hp > 0) enemy.burnTurns = Math.max(enemy.burnTurns, 2);
+      // 灼燒已統一由 applyDamage() 依來源疊加結算
 
       // 各武將普攻專屬效果（若目標處於【克己防禦】，免疫破防與控場）
       const kejiImm = Boolean(enemy._kejiDefending);
@@ -5918,7 +5942,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           const cnt = countUnitDebuffs(a);
           if (cnt > 0) {
             absorbed += cnt;
-            if (a.burnTurns > 0) unit.burnTurns = Math.max(unit.burnTurns, a.burnTurns);
+            if (a.burnTurns > 0) { unit.burnTurns = Math.max(unit.burnTurns, a.burnTurns); unit.burnStacks = Math.min(MAX_BURN_STACKS, (unit.burnStacks || 0) + Math.max(1, a.burnStacks || 1)); }
             if (a.defBreakTurns > 0) unit.defBreakTurns = Math.max(unit.defBreakTurns, a.defBreakTurns);
             if (a.internalBleedTurns > 0) unit.internalBleedTurns = Math.max(unit.internalBleedTurns, a.internalBleedTurns);
             clearUnitDebuffs(a);
@@ -7190,7 +7214,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     finalDmg = Math.max(1, Math.round(finalDmg * 0.7));
   }
   // v1.42 方案A：演武防禦抗非大絕真傷（每10防降5%，上限35%；苛政真傷不受此限）
-  if (isPvpBattle() && isTrue && !activeUltOrCombo && !target._isHarshTaxHit) {
+  if (isPvpBattle() && isTrue && !activeUltOrCombo && !target._isHarshTaxHit && !target._isBurnHit) {
     const tDef = getEffectiveStats(target).def;
     const antiTrue = Math.min(0.35, Math.floor(Math.max(0, tDef) / 10) * 0.05);
     if (antiTrue > 0) finalDmg = Math.max(1, Math.round(finalDmg * (1 - antiTrue)));
@@ -7469,8 +7493,14 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   }
   // v1.27 玉簡命中附加狀態（《君子不器》《殺身成仁》《和而不同》，演武甲乙對稱）
   if (target.hp > 0 && attacker && isHumanControlledTeam(attacker.team) && target.team !== attacker.team) {
-    if (((activeActionMode === 'basic' || activeActionMode === 'skill') && hasJade(attacker, 'jade_shashen')) || attacker.liWarcryTurns > 0) {
-      target.burnTurns = Math.max(target.burnTurns, 2);
+    if (!isTrue) {
+      const canBurnHex = Boolean(getHex().burnOnHit && activeActionMode === 'basic');
+      const canBurnJade = Boolean((activeActionMode === 'basic' || activeActionMode === 'skill') && hasJade(attacker, 'jade_shashen'));
+      const canBurnSeal = Boolean(attacker.sealBurnOnHit);
+      const canBurnWarcry = Boolean(attacker.liWarcryTurns > 0);
+      if (canBurnHex || canBurnJade || canBurnSeal || canBurnWarcry) {
+        applyBurnStack(target, 2, 1);
+      }
     }
     if (hasJade(attacker, 'jade_buqi') && !targetHadDebuffs) {
       target.defBreakTurns = Math.max(target.defBreakTurns, 2);
@@ -8208,12 +8238,16 @@ async function endPlayerTurn() {
   setState(STATE.TURN_END_CHECK);
   for (const u of units.filter(x => x.hp > 0 && (x.burnTurns > 0 || x.internalBleedTurns > 0))) {
     if (u.burnTurns > 0) {
+      const bStacks = Math.max(1, u.burnStacks || 1);
       u.burnTurns--;
+      if (u.burnTurns <= 0) u.burnStacks = 0;
       if (getUnitHexKey(u) === 'li_kan') spawnFloatText(u.r, u.c, '火水未濟免灼', 'info');
       else {
-        const burnDmg = Math.max(12, Math.round(u.maxHp * 0.06));
-        spawnFloatText(u.r, u.c, `灼燒-${burnDmg}`, 'dmg');
+        const burnDmg = Math.max(12 * bStacks, Math.round(u.maxHp * 0.08 * bStacks));
+        spawnFloatText(u.r, u.c, bStacks > 1 ? `🔥灼燒×${bStacks} -${burnDmg}` : `🔥灼燒-${burnDmg}`, 'dmg');
+        u._isBurnHit = true;
         await applyDamage(u, burnDmg, false, true, null);
+        u._isBurnHit = false;
       }
     }
     if (u.hp > 0 && u.internalBleedTurns > 0) { u.internalBleedTurns--; await applyDamage(u, Math.max(5, Math.round(u.maxHp * 0.05)), false, true, null); }
@@ -8930,14 +8964,15 @@ function renderBattleTop() {
           : (isAiPvpBattle() ? `🤖 ${activeStage?.isPracticeAi ? '電腦思考中' : '心魔行動中'}…｜分 我${mySc}:敵${foeSc}` : `⏳ 對手行動中…｜分 我${mySc}:敵${foeSc}`);
       }
       if (sEl) {
+        const altarTxt = (turnNumber === 1) ? '🏛T1佈陣(T2計分)' : `壇${myA}:${foeA}`;
         if (isAiPvpBattle()) {
           sEl.className = 'goal-pill secondary';
           const modeLbl = activeStage.isPracticeAi ? `🤖${activeStage.aiModeName || '電腦演武'}` : (activeStage.isCampaignDojo ? `⚔${activeStage.cityLabel}` : '🗼15F鏡像');
-          sEl.textContent = `${modeLbl}｜壇${myA}:${foeA}`;
+          sEl.textContent = `${modeLbl}｜${altarTxt}`;
         } else {
           sEl.className = 'goal-pill secondary' + (!onlinePvp.opponentOnline ? ' warn' : '');
           sEl.textContent = onlinePvp.opponentOnline
-            ? `🟢房${onlinePvp.roomCode || '----'}｜壇${myA}:${foeA}`
+            ? `🟢房${onlinePvp.roomCode || '----'}｜${altarTxt}`
             : `🟡對手暫離｜房${onlinePvp.roomCode || '----'}`;
         }
       }
@@ -9053,6 +9088,7 @@ function renderGrid() {
       }
       if (isPvpBattle() && PVP_ALTAR_SET.has(k)) {
         cls += (r === 4 && c === 4) ? ' altar-tile altar-center' : ' altar-tile';
+        if (turnNumber === 1) cls += ' altar-inactive';
       }
       if (activeStage && activeStage.primaryGoal && activeStage.primaryGoal.type === 'reach_tile' && activeStage.primaryGoal.r === r && activeStage.primaryGoal.c === c) {
         cls += battleGoalState.tileReached ? ' goal-tile reached' : ' goal-tile';
@@ -9255,6 +9291,7 @@ function renderUnits() {
     if (u.vulnerableTurns > 0) flags.push('易傷');
     if (u.confusedTurns > 0) flags.push('亂');
     if (u.frozenTurns > 0) flags.push('凍');
+    if (u.burnTurns > 0) flags.push((u.burnStacks || 1) > 1 ? `🔥${u.burnStacks}` : '🔥');
     if (u.internalBleedTurns > 0) flags.push('傷');
     if (u.harshTaxTurns > 0) flags.push('苛');
     if (u.doubtTurns > 0) flags.push('疑');

@@ -4575,3 +4575,18 @@ html, body {
     color: #fff3d1;
     box-shadow: 0 0 8px rgba(236, 210, 155, 0.35);
   }
+
+  /* v3.5.2 杏壇第 1 回合佈陣期視覺區隔 */
+  .tile.altar-tile.altar-inactive {
+    box-shadow: inset 0 0 0 2px rgba(154, 146, 132, 0.36);
+    background-image: none;
+  }
+  .tile.altar-tile.altar-inactive::after {
+    color: rgba(180, 172, 155, 0.38);
+  }
+  .tile.altar-tile.altar-center.altar-inactive::after {
+    content: "佈陣";
+    border-color: rgba(180, 172, 155, 0.42);
+    color: rgba(212, 204, 188, 0.56);
+    font-size: 22px;
+  }
