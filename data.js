@@ -354,7 +354,7 @@ const DATA_SKILLS = {
   // 2. 顏回
   hui_basic:  { name: '聞一知十', range: 2, rangeText: '遠程 2 格(追擊)', qiCost: 0, type: 'hui_echo', mult: 1.15, desc: '遠程文氣攻擊（1.15×攻，戰意 +1 階）；若目標帶有負面狀態，額外追加 1 次 0.8× 連帶領悟打擊。' },
   hui_skill:  { name: '一簞食，一瓢飲', range: 2, rangeText: '2格友軍(主目標再動)', qiCost: 2, cd: 2, type: 'heal_ap_aoe', desc: '【戰意≥2｜CD 2】為目標及周圍 1 格友軍回血並淨化，正中央【主目標】獲得 1 次再動（每大回合限 1 次）且絕招 CD -1。' },
-  hui_ult:    { name: '不遷怒，不貳過', range: 0, rangeText: '全軍領域(2回合)', qiCost: 4, cd: 3, qiDrop: 2, type: 'domain', desc: '【戰意≥4｜CD 3｜落2階】展開 2 回合【心齋領域】，全軍淨化免控，血量比例最低 2 名友軍獲「抵擋致命傷」，其餘友軍 +45 護盾。' },
+  hui_ult:    { name: '不遷怒，不貳過', range: 0, rangeText: '全軍領域(孤軍真傷)', qiCost: 4, cd: 3, qiDrop: 2, type: 'domain', desc: '【戰意≥4｜CD 3｜落2階】展開 2 回合【心齋領域】，全軍淨化免控，最低血 2 名友軍獲抵死護盾，其餘 +45 盾。★【孤軍變體】僅剩自身時，額外釋放心齋聖光對 3 格敵軍造成 1.45× 攻真傷、挫銳 -1 階並自回 25% 血！' },
 
   // 3. 子路
   lu_basic:   { name: '長纓突刺', range: 2, rangeText: '突刺 2 格(貫穿)', qiCost: 0, type: 'pierce', mult: 1.30, desc: '射程 2 格長戟突刺（1.3×攻，戰意 +1 階；二階專武必暴），攻擊後若敵人背後為空地則直接貫穿位移 1 格。' },
@@ -364,22 +364,22 @@ const DATA_SKILLS = {
   // 4. 子貢
   gong_basic: { name: '億則屢中', range: 2, rangeText: '遠程 2 格(高暴)', qiCost: 0, type: 'damage_gold', mult: 1.15, extraCrit: 0.25, desc: '算籌遠程精準打擊（1.15×攻、+25% 暴擊率，戰意 +1 階），命中必得 +120 兩軍資金（二階專武 +150 兩）。' },
   gong_skill: { name: '重金買命', range: 3, rangeText: '敵將 3 格(斬殺真傷)', qiCost: 2, cd: 2, goldCost: 250, type: 'bribe', desc: '【戰意≥2｜CD 2｜250兩】對 3 格內敵將造成 1.2× 攻真實傷害（目標血量 ≤50% 時斬殺增傷 1.6×）並挫銳 -1 階。' },
-  gong_ult:   { name: '結駟連騎', range: 2, rangeText: '空地召喚2戰車+減CD', qiCost: 4, cd: 3, qiDrop: 2, goldCost: 200, type: 'summon_chariots', desc: '【戰意≥4｜CD 3｜落2階｜200兩】召喚最多 2 輛【僱傭戰車】助戰，全軍獲 +55 護盾且全隊絕招 CD -1。' },
+  gong_ult:   { name: '結駟連騎', range: 2, rangeText: '召喚2戰車(孤軍免金)', qiCost: 4, cd: 3, qiDrop: 2, goldCost: 200, type: 'summon_chariots', desc: '【戰意≥4｜CD 3｜落2階｜200兩】召喚最多 2 輛【僱傭戰車】助戰，全軍獲 +55 護盾且絕招 CD -1。★【孤軍變體】僅剩自身時免耗軍資金，自身護盾升至 +90 並 +1 戰意，召喚戰車進場立即衝撞 2 格內敵軍！' },
 
   // 5. 閔子騫
   min_basic:  { name: '克己復禮', range: 1, rangeText: '近戰 1 格(防禦+降攻)', qiCost: 0, type: 'min_guard', mult: 1.15, desc: '持盾近戰打擊（1.15×攻，戰意 +1 階），命中附 1 回合【降攻 -20%】，並使自身進入防禦姿態（減傷 25%）。' },
-  min_skill:  { name: '孝感動天', range: 2, rangeText: '友軍 2 格(分傷漲意)', qiCost: 2, cd: 2, type: 'link_guard', desc: '【戰意≥2｜CD 2】與一名友軍建立 2 回合【共患難】連結，替其承受 70% 傷害，且每次代傷自身 +1 戰意（每回合限 1 次）。' },
-  min_ult:    { name: '蘆衣順母', range: 3, rangeText: '周圍 3 格極寒凍結', qiCost: 4, cd: 3, qiDrop: 2, type: 'frost_domain', desc: '【戰意≥4｜CD 3｜落2階】凍結周圍 3 格內所有敵軍（移動降為 0、攻擊 -30%，2回合）並為全體友軍賦予 +40 護盾。' },
+  min_skill:  { name: '孝感動天', range: 2, rangeText: '友軍2格(孤軍自護)', qiCost: 2, cd: 2, type: 'link_guard', desc: '【戰意≥2｜CD 2】與一名友軍建立 2 回合【共患難】連結，替其承受 70% 傷害且每次代傷自身 +1 戰意（每回合限 1 次）。★【孤軍變體】無其他友軍時可對自身施放：立即獲 +75 盾、2 回合防禦姿態並回血 15%！' },
+  min_ult:    { name: '蘆衣順母', range: 3, rangeText: '3格凍結(孤軍極寒真傷)', qiCost: 4, cd: 3, qiDrop: 2, type: 'frost_domain', desc: '【戰意≥4｜CD 3｜落2階】凍結周圍 3 格內敵軍（移 0、攻 -30%，2回合）並予全隊 +40 盾。★【孤軍變體】僅剩自身時，自身護盾翻倍至 +80 盾，並對 3 格敵軍追加等同防禦力 130% 的極寒真傷！' },
 
   // 6. 冉伯牛
   boniu_basic:{ name: '診脈點穴', range: 1, rangeText: '近戰 1 格(內傷)', qiCost: 0, type: 'boniu_bleed', mult: 1.15, desc: '點穴攻擊（1.15×攻，戰意 +1 階），附加 3 回合【內傷】（每回合損失 5% 最大生命）。' },
   boniu_skill:{ name: '斯人也而有斯疾也', range: 3, rangeText: '周圍 3 格吸狀態', qiCost: 2, cd: 2, type: 'absorb_debuffs', desc: '【戰意≥2｜CD 2】吸收周圍 3 格友軍全負面並回血且立即 +1 戰意；若無負面則自回 20% 血並獲 +45 護盾。' },
-  boniu_ult:  { name: '天喪予', range: 4, rangeText: '周圍 4 格反彈挫銳', qiCost: 4, cd: 3, qiDrop: 2, type: 'detonate_debuffs', desc: '【戰意≥4｜CD 3｜落2階】引爆自身負面反彈給 4 格內敵軍造成真實傷害、內傷與破防，並使受擊敵軍挫銳 -1 階。' },
+  boniu_ult:  { name: '天喪予', range: 4, rangeText: '4格反彈(保底真傷)', qiCost: 4, cd: 3, qiDrop: 2, type: 'detonate_debuffs', desc: '【戰意≥4｜CD 3｜落2階】引爆自身負面反彈給 4 格敵軍造成真傷、內傷、破防與挫銳 -1 階並自回 25% 血。★【無疾／孤軍保底】無負面時保底 1.45× 攻真傷（孤軍再增至 1.8× 攻真傷）並額外獲 +55 護盾！' },
 
   // 7. 仲弓
   zhong_basic:{ name: '南面而立', range: 1, rangeText: '近戰 1 格(未移+45%)', qiCost: 0, type: 'zhong_still', mult: 1.30, desc: '重劍劈砍（1.3×攻，戰意 +1 階）；若本回合尚未移動，傷害 +45% 並將敵軍擊退 1 格。' },
   zhong_skill:{ name: '居敬行簡', range: 0, rangeText: '自身(宗廟之器)', qiCost: 2, cd: 2, type: 'fortress_stance', desc: '【戰意≥2｜CD 2】進入 2 回合【宗廟之器】：防禦 +80%、每回合回血 15%、周圍 2 格無限替隊友擋刀。' },
-  zhong_ult:  { name: '犁牛之子', range: 3, rangeText: '周圍 3 格嘲諷反傷', qiCost: 4, cd: 3, qiDrop: 2, type: 'taunt_thorns', desc: '【戰意≥4｜CD 3｜落2階】嘲諷周圍 3 格敵軍 2 回合，獲得等同防禦力 200% 的【角力反傷護盾】，嘲諷期間免疫挫銳。' },
+  zhong_ult:  { name: '犁牛之子', range: 3, rangeText: '3格嘲諷(孤軍震嶽重擊)', qiCost: 4, cd: 3, qiDrop: 2, type: 'taunt_thorns', desc: '【戰意≥4｜CD 3｜落2階】嘲諷周圍 3 格敵軍 2 回合，獲防禦 200%【角力反傷盾】且免挫銳。★【孤軍變體】僅剩自身時，立即震地重擊 3 格內敵軍造成（攻×1.1＋防×1.2）傷害並附 2 回合破防！' },
 
   // 8. 冉有
   ranyou_basic:{ name: '策馬奔襲', range: 1, rangeText: '近戰 1 格(打帶跑)', qiCost: 0, type: 'hit_and_run', mult: 1.25, desc: '騎乘突擊（1.25×攻，戰意 +1 階），攻擊後觸發打帶跑撤退位移並獲 25 點護盾。' },
@@ -389,12 +389,12 @@ const DATA_SKILLS = {
   // 9. 宰我
   wo_basic:   { name: '利口辯辭', range: 2, rangeText: '遠程 2 格(60%混亂)', qiCost: 0, type: 'wo_confuse', mult: 1.15, desc: '遠程音波攻擊（1.15×攻，戰意 +1 階），60% 機率令目標【混亂 1 回合】並挫銳 -1 階。' },
   wo_skill:   { name: '朽木不可雕也', range: 3, rangeText: '敵軍 3 格(十字睡眠)', qiCost: 2, cd: 2, type: 'sleep', desc: '【戰意≥2｜CD 2】令目標及周圍 1 格敵軍陷入【睡眠 2 回合】、破防並挫銳 -1 階（受擊驚醒承受 1.5× 暴擊）。' },
-  wo_ult:     { name: '三寸不爛之舌', range: 3, rangeText: '目標周圍 1 格內訌', qiCost: 4, cd: 3, qiDrop: 2, type: 'infight', desc: '【戰意≥4｜CD 3｜落2階】令目標及周圍 1 格敵軍陷入【內訌】互砍，並強制使範圍內敵軍挫銳 -2 階！' },
+  wo_ult:     { name: '三寸不爛之舌', range: 3, rangeText: '1格內訌(單敵自噬)', qiCost: 4, cd: 3, qiDrop: 2, type: 'infight', desc: '【戰意≥4｜CD 3｜落2階】令目標及周圍 1 格敵軍陷入【內訌】互砍並強制挫銳 -2 階。★【單敵變體】若場上僅剩 1 名敵軍，改為觸發【自噬心魔】令其自砍 1.5× 攻擊力並混亂 1 回合！' },
 
   // 10. 子游
   ziyou_basic:{ name: '弦歌之聲', range: 2, rangeText: '遠程 2 格(群補12%)', qiCost: 0, type: 'ziyou_song', mult: 1.15, desc: '彈奏琴瑟攻擊（1.15×攻，戰意 +1 階），同時替目標周圍 2 格內全體友軍回復 12% 最大生命。' },
   ziyou_skill:{ name: '武城弦歌', range: 3, rangeText: '周圍 3 格清控減傷', qiCost: 2, cd: 2, type: 'wucheng_buff', desc: '【戰意≥2｜CD 2】周圍 3 格友軍移動 +2、暴擊 +20%（2回合）、減傷 20%（1回合），並解除所有控場。' },
-  ziyou_ult:  { name: '君子學道則愛人', range: 3, rangeText: '周圍 3 格雅樂共鳴', qiCost: 4, cd: 3, qiDrop: 2, type: 'ya_music_all', desc: '【戰意≥4｜CD 3｜落2階】對自身周圍 3 格敵軍造成 1.25× 音波傷，並使 3 格內友軍獲得攻 +25%（2回合）與戰意 +1 階。' },
+  ziyou_ult:  { name: '君子學道則愛人', range: 3, rangeText: '3格雅樂(孤軍破甲強音)', qiCost: 4, cd: 3, qiDrop: 2, type: 'ya_music_all', desc: '【戰意≥4｜CD 3｜落2階】對 3 格敵軍造成 1.25× 音波傷，3 格內友軍攻 +25%（2回合）與其他友軍 +1 戰意。★【孤軍變體】僅剩自身時音波集中，改造成 1.75× 攻（穿防 35%）強音打擊，自身亦獲 +1 戰意並回血 20%！' },
 
   // 11. 子夏
   zixia_basic:{ name: '百步穿楊', range: 4, rangeText: '2~4格(未移5格/1格盲區)', qiCost: 0, type: 'armor_pierce', mult: 1.30, desc: '精準狙擊（1.3×攻、穿防 45%，戰意 +1 階）。有 1 格近身盲區，二階專武未移動時射程達 5 格。' },

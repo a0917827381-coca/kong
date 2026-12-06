@@ -2690,7 +2690,8 @@ function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, alt
     return sc + grp.reduce((s, a) => s + 44 + (a.maxHp - a.hp) * 0.62 + countUnitDebuffs(a) * 30 + (PVP_ALTAR_SET.has(keyOf(a.r, a.c)) ? 26 : 0), 0);
   }
   if (sk.type === 'link_guard') {
-    if (!target || target.team !== 'enemy' || target.id === u.id) return -9999;
+    if (!target || target.team !== 'enemy') return -9999;
+    if (target.id === u.id) return isSoloHeroOnTeam(u) ? (sc + 75 + (u.maxHp - u.hp) * 0.65) : -9999;
     return sc + (target.maxHp - target.hp) * 0.85 + (target.hp < target.maxHp * 0.65 ? 65 : 22);
   }
   if (sk.type === 'wucheng_buff') {
@@ -2709,7 +2710,8 @@ function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, alt
   if (sk.type === 'domain') {
     const hurtAllies = allies.filter(a => a.hp < a.maxHp * 0.65).length;
     const debTot = allies.reduce((s, a) => s + countUnitDebuffs(a), 0);
-    return sc + 95 + hurtAllies * 45 + debTot * 24;
+    const soloFoes = isSoloHeroOnTeam(u) ? foes.filter(f => f.invincibleTurns <= 0 && manhattan(candR, candC, f.r, f.c) <= 3).length : 0;
+    return sc + 95 + hurtAllies * 45 + debTot * 24 + soloFoes * 72;
   }
   if (sk.type === 'revive_aura') {
     const deadAllies = units.filter(a => a.team === 'enemy' && a.hp <= 0 && !a.isTower && !a.isSummon).length;
@@ -2718,17 +2720,20 @@ function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, alt
   }
   if (sk.type === 'self_berserk') return sc + (u.hp < u.maxHp * 0.6 ? 195 : 135);
   if (sk.type === 'taunt_thorns') {
-    const nearFoes = foes.filter(f => f.ap > 0 && manhattan(candR, candC, f.r, f.c) <= 3).length;
-    return nearFoes > 0 ? (sc + nearFoes * 65 + (PVP_ALTAR_SET.has(keyOf(candR, candC)) ? 55 : 0)) : -9999;
+    const nearFoes = foes.filter(f => manhattan(candR, candC, f.r, f.c) <= 3).length;
+    const soloB = isSoloHeroOnTeam(u) ? nearFoes * 55 : 0;
+    return nearFoes > 0 ? (sc + nearFoes * 65 + soloB + (PVP_ALTAR_SET.has(keyOf(candR, candC)) ? 55 : 0)) : -9999;
   }
   if (sk.type === 'frost_domain') {
     const nearFoes = foes.filter(f => f.invincibleTurns <= 0 && manhattan(candR, candC, f.r, f.c) <= 3);
-    return nearFoes.length > 0 ? (sc + nearFoes.reduce((s, f) => s + 64 * getAiTargetPriority(f), 0)) : -9999;
+    const soloB = isSoloHeroOnTeam(u) ? nearFoes.length * 55 : 0;
+    return nearFoes.length > 0 ? (sc + nearFoes.reduce((s, f) => s + 64 * getAiTargetPriority(f), 0) + soloB) : -9999;
   }
   if (sk.type === 'detonate_debuffs') {
     const myDeb = countUnitDebuffs(u);
     const nearFoes = foes.filter(f => f.invincibleTurns <= 0 && manhattan(candR, candC, f.r, f.c) <= 4);
-    return nearFoes.length > 0 ? (sc + myDeb * 58 + nearFoes.length * 46) : -9999;
+    const floorB = (myDeb === 0 || isSoloHeroOnTeam(u)) ? nearFoes.length * 36 : 0;
+    return nearFoes.length > 0 ? (sc + myDeb * 58 + nearFoes.length * 46 + floorB) : -9999;
   }
   if (sk.type === 'ya_music_all' || sk.type === 'nanzi_assassinate') {
     const nearF = foes.filter(f => f.invincibleTurns <= 0 && manhattan(candR, candC, f.r, f.c) <= 3);
@@ -2856,7 +2861,7 @@ async function runAiPvpSingleTurn() {
       const modesToTry = [];
       if (getAvailableCombo(u)) modesToTry.push('combo');
       const ultSk = u.ultId ? DATA_SKILLS[u.ultId] : null;
-      if (ultSk && u.silenceTurns <= 0 && u.doubtTurns <= 0 && u.confusedTurns <= 0 && (u.ultCd || 0) <= 0 && !u.ultUsedThisRound && u.qi >= (ultSk.qiCost || 4) && (!ultSk.goldCost || getTeamGold(u.team) >= ultSk.goldCost)) {
+      if (ultSk && u.silenceTurns <= 0 && u.doubtTurns <= 0 && u.confusedTurns <= 0 && (u.ultCd || 0) <= 0 && !u.ultUsedThisRound && u.qi >= (ultSk.qiCost || 4) && (getTeamGold(u.team) >= getEffectiveSkillGoldCost(u, ultSk))) {
         modesToTry.push('ult');
       }
       const actSk = u.skillId ? DATA_SKILLS[u.skillId] : null;
@@ -4455,6 +4460,15 @@ function hasZhouJadeBonus(u) {
 function getSkillQiCost(u, baseCost) {
   return baseCost || 0;
 }
+function isSoloHeroOnTeam(u) {
+  if (!u || !isHumanControlledTeam(u.team)) return false;
+  return units.filter(a => a.team === u.team && a.hp > 0 && !a.isTower && !a.isSummon && !a.isNeutral).length <= 1;
+}
+function getEffectiveSkillGoldCost(u, sk) {
+  if (!sk || !sk.goldCost) return 0;
+  if (sk.type === 'summon_chariots' && isSoloHeroOnTeam(u)) return 0;
+  return sk.goldCost;
+}
 function getEffectiveStats(u) {
   const hex = getHex();
   const buffM = u.buffTurns > 0 ? 1.2 : 1;
@@ -4701,7 +4715,8 @@ function computeTargetable(unit, mode) {
       if (occ && occ.team !== unit.team) targets.add(keyOf(nr, nc));
     }
   } else if (['heal_ap_aoe', 'link_guard', 'mother_shield'].includes(sk.type)) {
-    units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower && (sk.type !== 'link_guard' || a.id !== unit.id) && manhattan(unit.r, unit.c, a.r, a.c) <= sk.range + rBonus)
+    const soloMin = (sk.type === 'link_guard' && isSoloHeroOnTeam(unit));
+    units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower && (sk.type !== 'link_guard' || soloMin || a.id !== unit.id) && manhattan(unit.r, unit.c, a.r, a.c) <= sk.range + rBonus)
       .forEach(a => targets.add(keyOf(a.r, a.c)));
   } else if (sk.type === 'bribe') {
     if (isPvpBattle()) {
@@ -4899,7 +4914,7 @@ function selectMode(mode) {
     }
   } else if (mode === 'ult') {
     const sk = DATA_SKILLS[u.ultId];
-    if (!sk || u.silenceTurns > 0 || u.doubtTurns > 0 || (isPvpBattle() && u.confusedTurns > 0) || (u.ultCd || 0) > 0 || u.ultUsedThisRound || u.qi < (sk.qiCost || 4) || (sk.goldCost && getTeamGold(u.team)<sk.goldCost)) return;
+    if (!sk || u.silenceTurns > 0 || u.doubtTurns > 0 || (isPvpBattle() && u.confusedTurns > 0) || (u.ultCd || 0) > 0 || u.ultUsedThisRound || u.qi < (sk.qiCost || 4) || (getTeamGold(u.team) < getEffectiveSkillGoldCost(u, sk))) return;
     if (['self_berserk','domain','taunt_thorns','frost_domain','detonate_debuffs','ya_music_all','nanzi_assassinate','revive_aura'].includes(sk.type)) {
       actionMode = 'ult';
       targetableTiles = new Set([keyOf(u.r, u.c)]);
@@ -5668,8 +5683,15 @@ async function executePlayerAction(unit, mode, tr, tc) {
         renderUnits();
       } else if (sk.type === 'link_guard') {
         const a = getUnitAt(tr, tc); if (!a) return; AudioManager.play('guqin');
-        a.linkGuardianId = unit.id; a.linkTurns = 2;
-        spawnFloatText(a.r, a.c, '共患難連結！', 'taiji');
+        if (a.id === unit.id) {
+          unit.shield = (unit.shield || 0) + 75;
+          unit.defStanceTurns = Math.max(unit.defStanceTurns, 2);
+          const h = applyHealAmount(unit, Math.round(unit.maxHp * 0.15), unit);
+          spawnFloatText(unit.r, unit.c, `孤軍自護+75盾/${h > 0 ? `+${h}血` : '防姿'}`, 'taiji');
+        } else {
+          a.linkGuardianId = unit.id; a.linkTurns = 2;
+          spawnFloatText(a.r, a.c, '共患難連結！', 'taiji');
+        }
       } else if (sk.type === 'absorb_debuffs') {
         AudioManager.play('guqin');
         let absorbed = 0;
@@ -5791,7 +5813,8 @@ async function executePlayerAction(unit, mode, tr, tc) {
     unit.qi = Math.max(0, (unit.qi || 0) - (sk.qiDrop || 2));
     unit.ultCd = sk.cd || 3;
     unit.ultUsedThisRound = true;
-    if (sk.goldCost) { addTeamGold(allyT, -sk.goldCost); }
+    const effUltGold = getEffectiveSkillGoldCost(unit, sk);
+    if (effUltGold > 0) { addTeamGold(allyT, -effUltGold); }
     AudioManager.play('ult');
     setUltSpotlight(true);
     await playCutin([unit], sk.name, `${unit.name}・無雙大絕`, false);
@@ -5858,8 +5881,27 @@ async function executePlayerAction(unit, mode, tr, tc) {
           }
           VfxEngine.spawnRipple(p.r, p.c, '#79c997', 2, false);
         });
+        if (isSoloHeroOnTeam(unit)) {
+          const soloHeal = applyHealAmount(unit, Math.round(unit.maxHp * 0.25), unit);
+          if (soloHeal > 0) spawnFloatText(unit.r, unit.c, `孤軍心齋+${soloHeal}血`, 'heal');
+          const nearFoes = units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= 3);
+          const soloDmg = Math.round(stats.atk * 1.45);
+          window._activeAoeHit = true;
+          for (const e of nearFoes) {
+            if (e.hp <= 0) continue;
+            focusCameraOn(e.r, e.c); await sleep(120);
+            primaryEnemy = e;
+            VfxEngine.spawnSkyPillar(e.r, e.c, '#79c997', false);
+            loseMorale(e, 1, '心齋挫銳');
+            await applyDamage(e, soloDmg, false, true, unit);
+          }
+          window._activeAoeHit = false;
+          focusCameraOn(unit.r, unit.c);
+        }
       } else if (sk.type === 'summon_chariots') {
+        const soloGong = isSoloHeroOnTeam(unit);
         focusCameraOn(tr, tc); await sleep(120);
+        const spawnedChariots = [];
         const spawnScaledChariot = (sr, sc) => {
           const _ch = instantiateUnit(DATA_UNITS.chariot, sr, sc, `${allyT}_ch_${summonCounter++}`, null);
           _ch.team = allyT; _ch.isSummon = true;
@@ -5868,6 +5910,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           _ch.baseDef = Math.max(_ch.baseDef, Math.round(stats.def * 0.85));
           const vpc = toViewPos(sr, sc); _ch.visX = vpc.c * TILE_PX; _ch.visY = vpc.r * TILE_PX;
           units.push(_ch);
+          spawnedChariots.push(_ch);
         };
         VfxEngine.spawnSkyPillar(tr, tc, '#d4af6a', false);
         spawnScaledChariot(tr, tc);
@@ -5876,14 +5919,45 @@ async function executePlayerAction(unit, mode, tr, tc) {
           VfxEngine.spawnSkyPillar(adj.r, adj.c, '#d4af6a', false);
           spawnScaledChariot(adj.r, adj.c);
         }
-        units.filter(p => p.team === allyT && p.hp > 0).forEach(p => { p.shield = (p.shield || 0) + 55; p.skillCd = Math.max(0, (p.skillCd || 0) - 1); });
+        units.filter(p => p.team === allyT && p.hp > 0).forEach(p => {
+          const sh = (soloGong && p.id === unit.id) ? 90 : 55;
+          p.shield = (p.shield || 0) + sh;
+          p.skillCd = Math.max(0, (p.skillCd || 0) - 1);
+        });
+        if (soloGong) {
+          gainMorale(unit, 1, '孤軍連騎');
+          spawnFloatText(unit.r, unit.c, '孤軍免金+90盾/+1戰意', 'taiji');
+          renderUnits();
+          for (const ch of spawnedChariots) {
+            const nearF = units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(ch.r, ch.c, e.r, e.c) <= 2).sort((a, b) => a.hp - b.hp)[0];
+            if (nearF) {
+              focusCameraOn(nearF.r, nearF.c); await sleep(110);
+              primaryEnemy = nearF;
+              await playLunge(ch, nearF.r, nearF.c);
+              await playAttackVfx(ch, nearF);
+              const chDmg = calcDamage(getEffectiveStats(ch).atk * 1.15, getEffectiveStats(nearF).def, false, nearF, ch);
+              await applyDamage(nearF, chDmg, false, false, ch);
+            }
+          }
+          focusCameraOn(unit.r, unit.c);
+        }
         renderUnits();
       } else if (sk.type === 'infight') {
         focusCameraOn(tr, tc); await sleep(120);
         VfxEngine.spawnRipple(tr, tc, '#6ea8a1', 4, false);
         for (const v of units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(e.r, e.c, tr, tc) <= 1)) {
           loseMorale(v, 2, '舌戰挫銳');
-          const others = units.filter(o => o.team !== allyT && o.hp > 0 && o.id !== v.id); if (!others.length) continue;
+          const others = units.filter(o => o.team !== allyT && o.hp > 0 && o.id !== v.id);
+          if (!others.length) {
+            focusCameraOn(v.r, v.c); await sleep(130);
+            primaryEnemy = v;
+            VfxEngine.spawnCrossSlash(v.r, v.c, '#6ea8a1', false);
+            spawnFloatText(v.r, v.c, '自噬心魔！', 'taiji');
+            const selfDmg = calcDamage(getEffectiveStats(v).atk * 1.50, getEffectiveStats(v).def * 0.75, false, v, unit);
+            await applyDamage(v, selfDmg, false, false, unit);
+            if (v.hp > 0) v.confusedTurns = Math.max(v.confusedTurns, 1);
+            continue;
+          }
           others.sort((a, b) => manhattan(v.r, v.c, a.r, a.c) - manhattan(v.r, v.c, b.r, b.c));
           focusCameraOn(v.r, v.c); await sleep(140);
           await playLunge(v, others[0].r, others[0].c);
@@ -5891,27 +5965,47 @@ async function executePlayerAction(unit, mode, tr, tc) {
           await applyDamage(others[0], calcDamage(getEffectiveStats(v).atk * 1.15, getEffectiveStats(others[0]).def, false, others[0]), false, false, null);
         }
       } else if (sk.type === 'frost_domain') {
+        const soloMin = isSoloHeroOnTeam(unit);
         triggerImpactFrame(); triggerCameraShake(5, 220);
         VfxEngine.spawnDomain(unit.r, unit.c, '#8ec9c2', 3.2, false);
-        units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower).forEach(a => { a.shield = (a.shield || 0) + 40; spawnFloatText(a.r, a.c, '順母+40盾', 'heal'); });
+        units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower).forEach(a => {
+          const sh = (soloMin && a.id === unit.id) ? 80 : 40;
+          a.shield = (a.shield || 0) + sh;
+          spawnFloatText(a.r, a.c, soloMin ? '孤軍順母+80盾' : '順母+40盾', 'heal');
+        });
+        const soloFrostDmg = soloMin ? Math.max(30, Math.round(stats.def * 1.30)) : 0;
+        window._activeAoeHit = true;
         for (const e of units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= 3)) {
           focusCameraOn(e.r, e.c); await sleep(130);
+          primaryEnemy = e;
           if (!tryBlockHardCC(e, '凍結')) {
             e.frozenTurns = getBoniuAdjustedDebuffTurns(e, 2);
             loseMorale(e, 1, '受控挫銳');
             VfxEngine.spawnRipple(e.r, e.c, '#8ec9c2', 3, false);
             spawnFloatText(e.r, e.c, '極寒凍結！', 'info');
           }
+          if (soloFrostDmg > 0 && e.hp > 0) {
+            VfxEngine.spawnSkyPillar(e.r, e.c, '#8ec9c2', false);
+            await applyDamage(e, soloFrostDmg, false, true, unit);
+          }
           renderUnits(); await sleep(100);
         }
+        window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
       } else if (sk.type === 'detonate_debuffs') {
         const rawCnt = countUnitDebuffs(unit);
-        const dmg = rawCnt > 0 ? Math.max(Math.round(stats.atk * 0.8), 45 + rawCnt * 45) : Math.round(stats.atk * 0.85);
+        const soloBo = isSoloHeroOnTeam(unit);
+        const floorDmg = Math.round(stats.atk * (soloBo ? 1.80 : 1.45));
+        const dmg = rawCnt > 0 ? Math.max(floorDmg, 45 + rawCnt * 45) : floorDmg;
         clearUnitDebuffs(unit);
         unit.hp = Math.min(unit.maxHp, unit.hp + Math.round(unit.maxHp * 0.25));
+        if (rawCnt === 0 || soloBo) {
+          unit.shield = (unit.shield || 0) + 55;
+          spawnFloatText(unit.r, unit.c, soloBo ? '孤軍天喪+55盾' : '蓄厄保底+55盾', 'taiji');
+        }
         triggerImpactFrame(); triggerCameraShake(6, 240);
         VfxEngine.spawnDomain(unit.r, unit.c, '#9370a8', 3.0, true);
+        window._activeAoeHit = true;
         for (const e of units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(unit.r, unit.c, x.r, x.c) <= 4)) {
           focusCameraOn(e.r, e.c); await sleep(140);
           primaryEnemy = e; e.internalBleedTurns = 2; e.defBreakTurns = 2;
@@ -5919,14 +6013,34 @@ async function executePlayerAction(unit, mode, tr, tc) {
           VfxEngine.spawnCurseChain(unit.r, unit.c, e.r, e.c, '#9370a8');
           await applyDamage(e, dmg, false, true, unit);
         }
+        window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
       } else if (sk.type === 'taunt_thorns') {
+        const soloZhong = isSoloHeroOnTeam(unit);
         unit.tauntTurns = 2; unit.thornsShield = Math.round(stats.def * 2);
         unit.shield = (unit.shield || 0) + unit.thornsShield;
         triggerImpactFrame(); triggerCameraShake(6, 220);
         VfxEngine.spawnDomain(unit.r, unit.c, '#d4af6a', 3.0, false);
         VfxEngine.spawnSkyPillar(unit.r, unit.c, '#d4af6a', false);
-        spawnFloatText(unit.r, unit.c, `嘲諷+反傷盾${unit.thornsShield}`, 'taiji');
+        spawnFloatText(unit.r, unit.c, `${soloZhong ? '孤軍震嶽' : '嘲諷'}+反傷盾${unit.thornsShield}`, 'taiji');
+        if (soloZhong) {
+          const slamPower = Math.round(stats.atk * 1.10 + stats.def * 1.20);
+          window._activeAoeHit = true;
+          for (const e of units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(unit.r, unit.c, x.r, x.c) <= 3)) {
+            if (e.hp <= 0) continue;
+            focusCameraOn(e.r, e.c); await sleep(120);
+            primaryEnemy = e;
+            VfxEngine.spawnDebris(e.r, e.c);
+            const zDmg = calcDamage(slamPower, getEffectiveStats(e).def, false, e, unit);
+            await applyDamage(e, zDmg, false, false, unit);
+            if (e.hp > 0) {
+              e.defBreakTurns = Math.max(e.defBreakTurns, 2);
+              spawnFloatText(e.r, e.c, '震嶽破防！', 'info');
+            }
+          }
+          window._activeAoeHit = false;
+          focusCameraOn(unit.r, unit.c);
+        }
       } else if (sk.type === 'siege_3x3') {
         focusCameraOn(tr, tc); await sleep(150);
         VfxEngine.spawnArrowRain(tr, tc, 26, '#f0a45d');
@@ -5952,12 +6066,17 @@ async function executePlayerAction(unit, mode, tr, tc) {
           await sleep(100);
         }
       } else if (sk.type === 'ya_music_all') {
+        const soloYou = isSoloHeroOnTeam(unit);
         const enemies = units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= 3);
         VfxEngine.spawnDomain(unit.r, unit.c, '#8ec9c2', 3.2, true);
         units.filter(p => p.team === allyT && p.hp > 0 && !p.isTower && manhattan(unit.r, unit.c, p.r, p.c) <= 3).forEach(p => {
           p.yaAtkBonus = 0.25; p.buffTurns = Math.max(p.buffTurns, 2);
-          if (p.id !== unit.id) gainMorale(p, 1, '雅樂');
+          if (p.id !== unit.id || soloYou) gainMorale(p, 1, soloYou ? '孤軍雅樂' : '雅樂');
         });
+        if (soloYou) {
+          const yh = applyHealAmount(unit, Math.round(unit.maxHp * 0.20), unit);
+          if (yh > 0) spawnFloatText(unit.r, unit.c, `孤軍強音+${yh}血`, 'heal');
+        }
         window._activeAoeHit = true;
         for (const e of enemies) {
           if (e.hp <= 0) continue;
@@ -5967,7 +6086,9 @@ async function executePlayerAction(unit, mode, tr, tc) {
           VfxEngine.spawnRipple(e.r, e.c, '#8ec9c2', 4, false);
           AudioManager.play('guqin');
           triggerCameraShake(4, 140);
-          await applyDamage(e, calcDamage(stats.atk * 1.25, getEffectiveStats(e).def * 0.8, false, e), false, false, unit);
+          const yaMult = soloYou ? 1.75 : 1.25;
+          const yaDefFactor = soloYou ? 0.65 : 0.80;
+          await applyDamage(e, calcDamage(stats.atk * yaMult, getEffectiveStats(e).def * yaDefFactor, false, e, unit), false, false, unit);
           await sleep(110);
         }
         window._activeAoeHit = false;
@@ -9101,8 +9222,9 @@ function renderFloatingUi() {
 
     if (canAct && ult) {
       const cdLeft = u.ultCd || 0;
-      const ok = !pvpConfused && u.silenceTurns <= 0 && u.doubtTurns <= 0 && cdLeft <= 0 && !u.ultUsedThisRound && u.qi >= ulC && (!ult.goldCost || getTeamGold(u.team) >= ult.goldCost);
-      const costTxt = cdLeft > 0 ? `CD ${cdLeft}` : `戰意≥${ulC}${ult.goldCost ? `+${ult.goldCost}兩` : ''}`;
+      const effUltG = getEffectiveSkillGoldCost(u, ult);
+      const ok = !pvpConfused && u.silenceTurns <= 0 && u.doubtTurns <= 0 && cdLeft <= 0 && !u.ultUsedThisRound && u.qi >= ulC && (getTeamGold(u.team) >= effUltG);
+      const costTxt = cdLeft > 0 ? `CD ${cdLeft}` : `戰意≥${ulC}${effUltG > 0 ? `+${effUltG}兩` : (ult.goldCost ? '(孤軍免金)' : '')}`;
       const subTxt = pvpConfused ? '混亂中無法施放' : (u.ultUsedThisRound ? '本大回合已施放大絕' : (cdLeft > 0 ? `冷卻中（剩 ${cdLeft} 回合）` : (u.qi < ulC ? `需戰意達 ${ulC} 階` : ult.rangeText)));
       htmlStr += `<button class="cmd-btn ult" ${ok ? '' : 'disabled'} onclick="selectMode('ult')">
         <div class="cmd-btn-top"><span>🔥 ${ult.name.slice(0, 6)}</span><span style="font-size:0.68rem;">${costTxt}</span></div>
