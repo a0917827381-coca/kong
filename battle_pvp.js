@@ -4,20 +4,20 @@ const PVP_ALTAR_TILES = [[4, 4], [3, 4], [5, 4], [4, 3], [4, 5]];
 const PVP_ALTAR_SET = new Set(PVP_ALTAR_TILES.map(([r, c]) => `${r},${c}`));
 const DATA_COMMANDER_AURAS = {
   p_zhonggong:  { name: '泰山之固', desc: '全隊防禦 +20%，【克己防禦】減傷升至 55%' },
-  p_min:        { name: '蘆衣護心', desc: '全隊首次血量跌破 50% 時，自動獲得 65 點護盾' },
+  p_min:        { name: '蘆衣護心', desc: '全隊首次血量跌破 50% 時，自動獲得 65 點護盾、淨化 1 負面並 +1 階戰意' },
   p_yanzhengzai:{ name: '聖母慈光', desc: '全隊開局自帶 40 點護盾，且受治療量 +20%' },
   p_boniu:      { name: '克疾安身', desc: '全隊承受負面持續時間 -1 回合(最低1)，每回合首次淨化 +1 戰意' },
   p_ziyou:      { name: '弦歌鎮心', desc: '全隊首回合移動 +1，且受控期間減傷 35%' },
-  p_gong:       { name: '貨殖通神', desc: '全隊初始軍資金 +400 兩，且全隊暴擊率 +10%' },
+  p_gong:       { name: '貨殖通神', desc: '全隊初始軍資金 +400 兩、暴擊率 +10%，且每持有 500 兩全隊（含召喚物）攻擊 +6%（上限 +18%）' },
   p_wo:         { name: '折衝樽俎', desc: '全隊普攻命中 35% 機率額外挫銳對手 -1 階' },
   p_ranyou:     { name: '足兵足食', desc: '全隊主動攻擊後若擊殺或破盾，獲得 25 點護盾' },
-  p_agu:        { name: '清流身法', desc: '全隊常駐閃避 +12%，閃避成功回復 10% 最大生命' },
+  p_agu:        { name: '清流身法', desc: '全隊常駐閃避 +15%，閃避成功回復 10% 最大生命並挫銳進攻者 -1 階' },
   p_nanzi:      { name: '帷幕籌謀', desc: '全隊首回合減傷 15%，攻擊帶負面目標傷害 +15%' },
   p_lu:         { name: '勇冠三軍', desc: '全隊近戰攻擊無視 15% 防禦，普攻反擊傷害 +15%' },
   p_zixia:      { name: '穿楊雅射', desc: '全隊射程 +1，暴擊率 +5%' },
   p_taishan:    { name: '破苛伐暴', desc: '全隊對帶有護盾的敵軍傷害 +25%' },
   p_kong:       { name: '浩然正氣', desc: '全隊觸發太極合擊額外回血 15%，且【韋編三絕】不降戰意' },
-  p_hui:        { name: '簞瓢樂道', desc: '全隊最大生命 +8%' }
+  p_hui:        { name: '簞瓢樂道', desc: '全隊最大生命 +8%，且每大回合首次觸發【太極合擊】傷害 +35% 並使雙方絕招 CD -1' }
 };
 const DATA_HERO_PASSIVES = {
   p_kong:        '【韋編三絕】0 AP、戰意 ≥2 階（非主帥降 1 階，每場 2 次）任選八純卦＋全軍戰吼；天生陽/陰雙全。',
@@ -50,6 +50,7 @@ let pvpState = {
   commanders: { player: 'p_kong', enemy: 'p_kong' },
   qibingLevel: { player: 0, enemy: 0 },
   usedCombos: { player: {}, enemy: {} },
+  huiTaijiBoostUsed: { player: false, enemy: false },
   p1Picks: ['p_kong', 'p_lu', 'p_hui', 'p_zhonggong', 'p_zixia'],
   p2Picks: ['p_kong', 'p_lu', 'p_hui', 'p_nanzi', 'p_yanzhengzai'],
   p1Commander: 'p_kong',
@@ -258,6 +259,7 @@ function serializeOnlineSnapshot() {
       commanders: { ...pvpState.commanders },
       qibingLevel: { ...pvpState.qibingLevel },
       usedCombos: { player: { ...(pvpState.usedCombos?.player || {}) }, enemy: { ...(pvpState.usedCombos?.enemy || {}) } },
+      huiTaijiBoostUsed: { ...(pvpState.huiTaijiBoostUsed || { player: false, enemy: false }) },
       lastActionByTeam: {
         player: pvpState.lastActionByTeam.player ? { ...pvpState.lastActionByTeam.player } : null,
         enemy: pvpState.lastActionByTeam.enemy ? { ...pvpState.lastActionByTeam.enemy } : null
@@ -300,6 +302,7 @@ function applyOnlineSnapshot(snap) {
     pvpState.commanders = Object.assign({ player: pvpState.p1Picks[0], enemy: pvpState.p2Picks[0] }, snap.pvpState.commanders || {});
     pvpState.qibingLevel = Object.assign({ player: 0, enemy: 0 }, snap.pvpState.qibingLevel || {});
     pvpState.usedCombos = { player: { ...(snap.pvpState.usedCombos?.player || {}) }, enemy: { ...(snap.pvpState.usedCombos?.enemy || {}) } };
+    pvpState.huiTaijiBoostUsed = Object.assign({ player: false, enemy: false }, snap.pvpState.huiTaijiBoostUsed || {});
     pvpState.lastActionByTeam = {
       player: (snap.pvpState.lastActionByTeam && snap.pvpState.lastActionByTeam.player) || null,
       enemy: (snap.pvpState.lastActionByTeam && snap.pvpState.lastActionByTeam.enemy) || null
@@ -1651,6 +1654,7 @@ function launchPvpStage(stageObj, presetDiv = null) {
   pvpState.xinzhaiTurns = { player: 0, enemy: 0 };
   pvpState.lastActionByTeam = { player: null, enemy: null };
   pvpState.usedCombos = { player: {}, enemy: {} };
+  pvpState.huiTaijiBoostUsed = { player: false, enemy: false };
   aiPvpThinking = false;
   selectedUnitId = null; actionMode = 'move'; activeComboDef = null; pendingMove = null;
   activeSkillPen40 = false; activeUltOrCombo = false; ultAlertPendingIds.clear(); reinforcementWaveIdx = 0; bossTelegraphs = [];
@@ -2019,6 +2023,7 @@ async function endPvpBigRound() {
     }
   }
   pvpState.hexFlipUsedThisTurn = { player: false, enemy: false };
+  pvpState.huiTaijiBoostUsed = { player: false, enemy: false };
   pvpState.lastActionByTeam = { player: null, enemy: null };
   if (pvpState.xinzhaiTurns.player > 0) pvpState.xinzhaiTurns.player--;
   if (pvpState.xinzhaiTurns.enemy > 0) pvpState.xinzhaiTurns.enemy--;

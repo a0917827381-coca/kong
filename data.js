@@ -364,7 +364,7 @@ const DATA_SKILLS = {
   // 4. 子貢
   gong_basic: { name: '億則屢中', range: 2, rangeText: '遠程 2 格(高暴)', qiCost: 0, type: 'damage_gold', mult: 1.15, extraCrit: 0.25, desc: '算籌遠程精準打擊（1.15×攻、+25% 暴擊率，戰意 +1 階），命中必得 +120 兩軍資金（二階專武 +150 兩）。' },
   gong_skill: { name: '重金買命', range: 3, rangeText: '敵將 3 格(斬殺真傷)', qiCost: 2, cd: 2, goldCost: 250, type: 'bribe', desc: '【戰意≥2｜CD 2｜250兩】對 3 格內敵將造成 1.2× 攻真實傷害（目標血量 ≤50% 時斬殺增傷 1.6×）並挫銳 -1 階。' },
-  gong_ult:   { name: '結駟連騎', range: 2, rangeText: '召喚2戰車(孤軍免金)', qiCost: 4, cd: 3, qiDrop: 2, goldCost: 200, type: 'summon_chariots', desc: '【戰意≥4｜CD 3｜落2階｜200兩】召喚最多 2 輛【僱傭戰車】助戰，全軍獲 +55 護盾且絕招 CD -1。★【孤軍變體】僅剩自身時免耗軍資金，自身護盾升至 +90 並 +1 戰意，召喚戰車進場立即衝撞 2 格內敵軍！' },
+  gong_ult:   { name: '結駟連騎', range: 2, rangeText: '召喚2戰車(破防+護盾)', qiCost: 4, cd: 3, qiDrop: 2, goldCost: 200, type: 'summon_chariots', desc: '【戰意≥4｜CD 3｜落2階｜200兩】召喚最多 2 輛【僱傭戰車】（進場額外 +40 護盾、衝撞附 1 回合破防）助戰，全軍獲 +55 護盾且絕招 CD -1。★【孤軍變體】僅剩自身時免耗軍資金，自身護盾升至 +90 並 +1 戰意，召喚戰車進場立即衝撞破防 2 格內敵軍！' },
 
   // 5. 閔子騫
   min_basic:  { name: '克己復禮', range: 1, rangeText: '近戰 1 格(防禦+降攻)', qiCost: 0, type: 'min_guard', mult: 1.15, desc: '持盾近戰打擊（1.15×攻，戰意 +1 階），命中附 1 回合【降攻 -20%】，並使自身進入防禦姿態（減傷 25%）。' },
@@ -413,13 +413,13 @@ const DATA_SKILLS = {
 
   // 14. 阿谷處女
   agu_basic:  { name: '浣紗拂水', range: 1, rangeText: '近戰 1 格(+30%閃避)', qiCost: 0, type: 'agu_dodge', mult: 1.25, desc: '靈巧近戰打擊（1.25×攻，戰意 +1 階），攻擊後自身獲得 +30% 閃避率，持續 1 回合。' },
-  agu_skill:  { name: '贈佩試心', range: 0, rangeText: '自身(80%閃避反擊)', qiCost: 2, cd: 2, type: 'counter_stance', desc: '【戰意≥2｜CD 2】進入 1 回合【機鋒反擊】，80% 閃避攻擊並立刻反擊，反擊命中挫銳 -1 階並自身 +1 戰意！' },
+  agu_skill:  { name: '贈佩試心', range: 0, rangeText: '自身(80%閃反/卸勁)', qiCost: 2, cd: 2, type: 'counter_stance', desc: '【戰意≥2｜CD 2】進入 1 回合【機鋒反擊】，80% 閃避攻擊並立刻反擊挫銳 -1 階且自身 +1 戰意；期間承受 AOE 或非大絕真傷減傷 25%！' },
   agu_ult:    { name: '阿谷清流', range: 3, rangeText: '敵陣5段清流穿梭', qiCost: 4, cd: 3, qiDrop: 2, type: 'agu_five_hits', desc: '【戰意≥4｜CD 3｜落2階】化作清流在敵陣穿梭 5 段（每段 0.65×攻、穿防 35% 獨立暴擊），洗去強化且每清 1 個增益自身回血 8%！' },
 
   // 15. 顏徵在
   yan_basic:  { name: '俎豆禮容', range: 2, rangeText: '遠程 2 格(制高戰意)', qiCost: 0, type: 'yan_purify', mult: 1.15, desc: '禮法光波（1.15×攻，戰意 +1 階），對戰意 ≥3 階敵軍（或首領）傷害 +35% 並挫銳 -1 階！' },
   yan_skill:  { name: '慈母教誨', range: 3, rangeText: '3格友軍(十字群盾)', qiCost: 2, cd: 2, type: 'mother_shield', desc: '【戰意≥2｜CD 2】為目標及周圍 1 格友軍賦予 +90 點【禮容護盾】並淨化負面，護盾期間免疫控場與暴擊。' },
-  yan_ult:    { name: '聖母庇佑', range: 0, rangeText: '全場復活/群補光環', qiCost: 4, cd: 3, qiDrop: 2, type: 'revive_aura', desc: '【戰意≥4｜CD 3｜落2階】復活 1 名本場陣亡友軍（65% 血、繼承 2 階戰意、1 回合減傷 50%）；若無人陣亡則全軍回血 40% 並攻防 +20%！' }
+  yan_ult:    { name: '聖母庇佑', range: 0, rangeText: '復活反殺/群淨護盾', qiCost: 4, cd: 3, qiDrop: 2, type: 'revive_aura', desc: '【戰意≥4｜CD 3｜落2階】復活 1 名本場陣亡友軍（65% 血、2 階戰意、立即 1 AP 可行動、首擊增傷 +20% 與 1 回合減傷 50%）；若無人陣亡則全軍淨化負面、回血 40%、獲 +45 免控護盾並攻防 +20%！' }
 };
 
 // 全 15 位可招募武將 + 召喚物 + 敵軍
