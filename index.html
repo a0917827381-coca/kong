@@ -595,7 +595,7 @@
 <div class="modal-backdrop" id="guideModal" onclick="if(event.target===this) closeModal('guideModal')">
   <div class="modal-sheet">
     <div class="row-between">
-      <h3>📖 孔門兵法・v3.0 浩然戰意手冊</h3>
+      <h3>📖 孔門兵法・v3.4 浩然戰意手冊</h3>
       <button class="btn sm" onclick="closeModal('guideModal')">關閉</button>
     </div>
     <div class="guide-tabs">
@@ -614,7 +614,7 @@
       </div>
       <div class="guide-block">
         <div class="g-head">二、浩然戰意（0～5 階）與孤軍翻盤</div>
-        • <strong>零首回合秒殺</strong>：全面廢除舊版 0～100 氣條，全員統一 <strong>0 階戰意</strong>開局！普攻、克己防禦（每大回合限 1 次）、太極合擊皆 <strong>+1 階</strong>，擊殺敵將 <strong>+2 階</strong>（純粹挨打不漲戰意）。<br>
+        • <strong>零首回合秒殺</strong>：全面廢除舊版 0～100 氣條，全員統一 <strong>0 階戰意</strong>開局！普攻、克己防禦（每大回合限 1 次）、太極合擊、<strong>純陽／純陰歸元</strong>皆 <strong>+1 階</strong>，擊殺敵將 <strong>+2 階</strong>（純粹挨打不漲戰意）。<br>
         • <strong>三段變身與 CD</strong>：<strong>2 階</strong>解鎖絕招（不消耗、CD 2）並<strong>喚醒專武開鋒</strong>；<strong>4 階</strong>解鎖無雙大絕（CD 3、施放落 2 階）與合體奧義（每組每場限 1 次）。全個人攻擊技取消全地圖打擊，回歸走位博弈。<br>
         • <strong>遺志傳承與孤軍雙動</strong>：每名正式友軍陣亡，存活全隊立即<strong>戰意 +1、+15% 護盾、全技能 CD -1</strong>；當我方僅剩 <strong>1～2 人且落後 ≥2 人</strong>時啟動【孤軍覺醒】，獲得 <strong>2 AP 雙動、杏壇權重 ×2、免疫挫銳與每回合首控免疫</strong>！<br>
         • <strong>常駐固窮底線</strong>：單次普攻／絕招最多扣 <strong>55% 最大生命</strong>、大絕最多扣 <strong>75% 最大生命</strong>，大幅提高容錯率。
@@ -677,10 +677,18 @@
         </div>
       </div>
       <div class="guide-block">
-        <div class="g-head">二、太極合擊、陣型連攜與合體奧義</div>
-        • <strong>太極合擊</strong>：相鄰 1 格且陰陽互異（陽↔陰）的友軍前後出手，自動追加無視防禦的真實傷害、挫銳對手 -1 階，並讓雙人回血與 <strong>+1 階戰意</strong>（孔子天生陽/陰雙全）。<br>
-        • <strong>陣型連攜</strong>：【水火既濟】（子路＋顏回相鄰絕招 CD -1、合體門檻降至 3 階）、【地天泰】（子貢站孔子前方，孔穿甲 30%、貢減傷 40%）。<br>
-        • <strong>合體奧義</strong>：全 15 名將皆有對應羈絆搭檔（孔×回、孔×路、貢×我、游×夏、孔×南、路×婦、閔×牛、弓×有、谷×顏、三傑），雙人達 <strong>4 階戰意</strong>並滿足站位即可施放（每組每場限 1 次）！
+        <div class="g-head">二、太極合擊、純陽／純陰歸元與合體奧義</div>
+        • <strong>太極合擊</strong>：相鄰 1 格且陰陽互異（陽↔陰）的友軍前後出手，自動追加真實傷害、挫銳對手 -1 階，並讓雙人回血與 <strong>+1 階戰意</strong>（孔子天生陽/陰雙全）。<br>
+        • <strong>🔥 純陽無極（純陽陣／殘局動態啟用）</strong>：當我方場上存活正式武將全為<strong>純陽</strong>時自動啟用；主動攻擊<strong>暴擊</strong>或單次造成 <strong>≥25% 目標最大生命</strong>傷害，額外 <strong>+1 階戰意</strong>（每人每大回合限 1 次）。<br>
+        • <strong>🌊 純陰歸元（純陰陣／殘局動態啟用）</strong>：當我方場上存活正式武將全為<strong>純陰</strong>時自動啟用；主動施放<strong>治療／護盾／淨化</strong>，或對敵軍成功附加<strong>負面狀態</strong>，額外 <strong>+1 階戰意</strong>（每人每大回合限 1 次）。<br>
+        • <strong>陣型連攜與合體奧義</strong>：【水火既濟】（路×回相鄰絕招 CD -1、合體門檻 3 階）、【地天泰】（貢站孔前，孔穿甲 30%、貢減傷 40%）；全 15 名將皆有對應羈絆合體奧義（雙人 4 階、每組每場限 1 次）！
+      </div>
+      <div class="guide-block">
+        <div class="g-head">三、核心戰鬥詞條速查</div>
+        • <strong>破防 vs 穿防</strong>：【破防】為負面狀態，令目標防禦 <strong>-30%</strong>；【穿防 X%】為當次攻擊無視目標 X% 防禦。<br>
+        • <strong>暴擊倍率</strong>：基礎為 <strong>1.5 倍</strong>傷害（演武中每 10 點防禦削弱 5% 暴傷加成，上限 35%；顏徵在【禮容護盾】完全免暴）。<br>
+        • <strong>閃避規則</strong>：上限 95%，可閃普攻、反擊與單體非真傷絕招；<strong>大絕／合體、真實傷害、範圍 AOE、目標帶【易傷】時必中無視閃避</strong>。<br>
+        • <strong>灼燒 ＆ 內傷</strong>：【灼燒】每大回合結算造成 <strong>6% 最大生命真傷</strong>（最低 12 點，遇【火水未濟】免疫）；【內傷】每回合扣 <strong>5% 最大生命真傷</strong>。
       </div>
     </div>
   </div>

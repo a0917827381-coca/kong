@@ -1236,6 +1236,25 @@ function canTriggerTaiji(yy1, yy2) {
   if (!yy1 || !yy2) return false;
   return (yy1.includes('陽') && yy2.includes('陰')) || (yy1.includes('陰') && yy2.includes('陽'));
 }
+function getTeamPureAspect(team) {
+  if (!team || !isHumanControlledTeam(team)) return null;
+  const formal = units.filter(u => u.team === team && u.hp > 0 && !u.isTower && !u.isSummon && !u.isNeutral);
+  if (!formal.length) return null;
+  if (formal.every(u => { const yy = getEffectiveYinYang(u) || ''; return yy.includes('陽') && !yy.includes('陰'); })) return 'yang';
+  if (formal.every(u => { const yy = getEffectiveYinYang(u) || ''; return yy.includes('陰') && !yy.includes('陽'); })) return 'yin';
+  return null;
+}
+function tryTriggerPureAspectMorale(u, kind, reasonText) {
+  if (!u || u.hp <= 0 || u.isTower || u.isSummon || u.isNeutral || u.pureAspectQiUsedThisRound || !actionLockBusy) return false;
+  const asp = getTeamPureAspect(u.team);
+  if (asp !== kind) return false;
+  u.pureAspectQiUsedThisRound = true;
+  const tag = (kind === 'yang') ? '純陽無極' : '純陰歸元';
+  const icon = (kind === 'yang') ? '🔥' : '🌊';
+  gainMorale(u, 1, tag);
+  addLog(`${icon} 【${tag}】${u.name} ${reasonText}，額外獲得 +1 階戰意！`, 'taiji');
+  return true;
+}
 function getPvpTeamLabel(team) {
   return team === 'player' ? '甲方(南軍)' : '乙方(北軍)';
 }
@@ -1736,8 +1755,11 @@ function renderPvpSetupModal() {
       else if (yy.includes('陰')) yinCnt++;
     });
     const canTaiji = (dualCnt > 0 && arr.length >= 2) || (yangCnt > 0 && yinCnt > 0);
+    const pureBadge = (arr.length >= 2 && !canTaiji)
+      ? (yangCnt === arr.length ? ' <b class="t-yang">🔥純陽無極</b>' : (yinCnt === arr.length ? ' <b class="t-yin">🌊純陰歸元</b>' : ''))
+      : '';
     const yyBalancePill = arr.length > 0
-      ? `<span class="pvp-yy-summary ${arr.length >= 2 ? (canTaiji ? 'ok' : 'warn') : ''}">☯ <b class="t-yang">陽${yangCnt}</b>・<b class="t-yin">陰${yinCnt}</b>${dualCnt ? `・<b class="t-dual">雙${dualCnt}</b>` : ''}${arr.length >= 2 && !canTaiji ? ' ⚠缺互補' : ''}</span>`
+      ? `<span class="pvp-yy-summary ${arr.length >= 2 ? 'ok' : ''}">☯ <b class="t-yang">陽${yangCnt}</b>・<b class="t-yin">陰${yinCnt}</b>${dualCnt ? `・<b class="t-dual">雙${dualCnt}</b>` : ''}${pureBadge}</span>`
       : '';
     const cmdLine = `
       <div class="pvp-syn-head">
@@ -2124,7 +2146,11 @@ async function endPvpBigRound() {
     if (u.burnTurns > 0) {
       u.burnTurns--;
       if (getUnitHexKey(u) === 'li_kan') spawnFloatText(u.r, u.c, '火水未濟免灼', 'info');
-      else await applyDamage(u, 12, false, true, null);
+      else {
+        const burnDmg = Math.max(12, Math.round(u.maxHp * 0.06));
+        spawnFloatText(u.r, u.c, `灼燒-${burnDmg}`, 'dmg');
+        await applyDamage(u, burnDmg, false, true, null);
+      }
     }
     if (u.hp > 0 && u.internalBleedTurns > 0) { u.internalBleedTurns--; await applyDamage(u, Math.max(5, Math.round(u.maxHp * 0.05)), false, true, null); }
     if (u.hp > 0 && u.harshTaxTurns > 0) {
@@ -2207,7 +2233,7 @@ async function endPvpBigRound() {
     u.moved = false; u.acted = false; u.hasActedThisTurn = false;
     u.postMoveOnly = false; u.moveDistThisTurn = 0; u.leiliDodgeBoost = false;
     u.unactedGuardUsed = false; u.extraActUsedThisRound = false; u.guardCountThisRound = 0; u.boniuAbsorbUsedThisRound = false;
-    u.minShareQiThisRound = false; u.kejiQiUsedThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; u.boniuCmdCleanseUsed = false; u.hexQianBonusUsed = false; u.hexXunDrainUsed = false; u.hexLiKanHitUsed = false;
+    u.minShareQiThisRound = false; u.kejiQiUsedThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; u.boniuCmdCleanseUsed = false; u.hexQianBonusUsed = false; u.hexXunDrainUsed = false; u.hexLiKanHitUsed = false; u.pureAspectQiUsedThisRound = false;
     if (u.skillCd > 0) u.skillCd--;
     if (u.ultCd > 0) u.ultCd--;
     if (u.retortCd > 0) u.retortCd--;
@@ -4396,7 +4422,7 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
   return {
     id: customId || tpl.id, tplKey: mirrorTplKey || tpl.id || tpl.enemyType || 'chariot',
     char: mirrorTpl ? mirrorTpl.char : tpl.char, name: tpl.name, team: tpl.team, enemyType: tpl.enemyType || null,
-    eliteSkill: eliteSkill || null, skillCd: 0, ultCd: 0, retortCd: 0, liWarcryTurns: 0, minShareQiThisRound: false, kejiQiUsedThisRound: false, huiExShieldGranted: false, ultUsedThisRound: false, secondActionThisRound: false, boniuCmdCleanseUsed: false,
+    eliteSkill: eliteSkill || null, skillCd: 0, ultCd: 0, retortCd: 0, liWarcryTurns: 0, minShareQiThisRound: false, kejiQiUsedThisRound: false, huiExShieldGranted: false, ultUsedThisRound: false, secondActionThisRound: false, boniuCmdCleanseUsed: false, pureAspectQiUsedThisRound: false,
     color: tpl.color, yinYang: tpl.yinYang, trigram: tpl.trigram || 'qian',
     r, c, facingLeft: false, maxHp, hp: maxHp,
     qi: initQi, maxQi: isHeroTeam ? MAX_MORALE : 100, dutyBlessed: isDutyBlessed, moveDistThisTurn: 0,
@@ -5463,6 +5489,18 @@ async function executePlayerAction(unit, mode, tr, tc) {
   let grantPostMove = false;
   let pvpCounterChoice = 'none';
 
+  const _prePureYinAllies = new Map();
+  const _prePureYinFoes = new Map();
+  if (getTeamPureAspect(allyT) === 'yin' && !unit.pureAspectQiUsedThisRound) {
+    units.forEach(x => {
+      if (x.hp <= 0) return;
+      if (x.team === allyT && !x.isTower) {
+        _prePureYinAllies.set(x.id, { hp: x.hp, shield: x.shield || 0, deb: countUnitDebuffs(x) + (x.atkDownTurns > 0 ? 1 : 0) });
+      } else if (x.team !== allyT) {
+        _prePureYinFoes.set(x.id, countUnitDebuffs(x) + (x.atkDownTurns > 0 ? 1 : 0) + (x.harshTaxTurns > 0 ? 1 : 0));
+      }
+    });
+  }
   try {
   activeActionMode = mode;
   unit._leiliKillTrigger = false;
@@ -6598,6 +6636,26 @@ async function executePlayerAction(unit, mode, tr, tc) {
     unit.ap = 0;
     unit.postMoveOnly = false;
   }
+  if (_prePureYinAllies.size > 0 && unit.hp > 0 && !unit.pureAspectQiUsedThisRound && getTeamPureAspect(allyT) === 'yin') {
+    let didSupport = false;
+    let didDebuff = false;
+    for (const [aid, prev] of _prePureYinAllies.entries()) {
+      const a = units.find(x => x.id === aid && x.hp > 0);
+      if (!a) continue;
+      const curDeb = countUnitDebuffs(a) + (a.atkDownTurns > 0 ? 1 : 0);
+      if (a.hp > prev.hp || (a.shield || 0) > prev.shield || curDeb < prev.deb) { didSupport = true; break; }
+    }
+    if (!didSupport) {
+      for (const [fid, prevDeb] of _prePureYinFoes.entries()) {
+        const f = units.find(x => x.id === fid && x.hp > 0);
+        if (!f) continue;
+        const curDeb = countUnitDebuffs(f) + (f.atkDownTurns > 0 ? 1 : 0) + (f.harshTaxTurns > 0 ? 1 : 0);
+        if (curDeb > prevDeb) { didDebuff = true; break; }
+      }
+    }
+    if (didSupport) tryTriggerPureAspectMorale(unit, 'yin', '施展治療／護盾／淨化');
+    else if (didDebuff) tryTriggerPureAspectMorale(unit, 'yin', '對敵附加負面狀態');
+  }
   applyPostActionCompoundHex(unit, primaryEnemy);
   actionMode = 'move';
   setTeamLastAction(allyT, { unitId: unit.id, name: unit.name, yinYang: getEffectiveYinYang(unit) });
@@ -7221,8 +7279,17 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     }
     await checkAndSpawnReinforcements(true);
   }
-  // v1.27 玉簡命中附加狀態（《君子不器》《溫故知新》覺醒《巧言令色》，演武甲乙對稱）
+  // v3.4 【純陽無極】動態偵測：主動攻擊暴擊或單次傷害 ≥25% 目標最大生命時額外 +1 戰意
+  if (attacker && isHumanControlledTeam(attacker.team) && target.team !== attacker.team && finalDmg > 0 && actionLockBusy) {
+    if (isCrit || finalDmg >= Math.round(target.maxHp * 0.25)) {
+      tryTriggerPureAspectMorale(attacker, 'yang', isCrit ? '暴擊破陣' : '重創目標≥25%血');
+    }
+  }
+  // v1.27 玉簡命中附加狀態（《君子不器》《殺身成仁》《和而不同》，演武甲乙對稱）
   if (target.hp > 0 && attacker && isHumanControlledTeam(attacker.team) && target.team !== attacker.team) {
+    if (((activeActionMode === 'basic' || activeActionMode === 'skill') && hasJade(attacker, 'jade_shashen')) || attacker.liWarcryTurns > 0) {
+      target.burnTurns = Math.max(target.burnTurns, 2);
+    }
     if (hasJade(attacker, 'jade_buqi') && !targetHadDebuffs) {
       target.defBreakTurns = Math.max(target.defBreakTurns, 2);
       if (isJadeAwakened(attacker, 'jade_buqi')) {
@@ -7961,7 +8028,11 @@ async function endPlayerTurn() {
     if (u.burnTurns > 0) {
       u.burnTurns--;
       if (getUnitHexKey(u) === 'li_kan') spawnFloatText(u.r, u.c, '火水未濟免灼', 'info');
-      else await applyDamage(u, 12, false, true, null);
+      else {
+        const burnDmg = Math.max(12, Math.round(u.maxHp * 0.06));
+        spawnFloatText(u.r, u.c, `灼燒-${burnDmg}`, 'dmg');
+        await applyDamage(u, burnDmg, false, true, null);
+      }
     }
     if (u.hp > 0 && u.internalBleedTurns > 0) { u.internalBleedTurns--; await applyDamage(u, Math.max(5, Math.round(u.maxHp * 0.05)), false, true, null); }
   }
@@ -8037,6 +8108,7 @@ async function endPlayerTurn() {
   // v1.27 玉簡每回合開始觸發（《厚德載物》《克己復禮》）
   units.filter(p => p.team === 'player' && p.hp > 0 && !p.isTower).forEach(p => {
     p.leiliDodgeBoost = false;
+    p.pureAspectQiUsedThisRound = false;
     if (hasJade(p, 'jade_houde')) {
       const sh = Math.round(p.maxHp * 0.15);
       p.shield = (p.shield || 0) + sh;
@@ -8729,11 +8801,20 @@ function renderBattleTop() {
   const xzT = isPvpBattle() ? (pvpState.xinzhaiTurns[actT] || 0) : xinzhaiDomainTurns;
   sxz.textContent = `心齋(${xzT})`; sxz.className = 'syn-tag' + (xzT > 0 ? ' domain' : '');
   const cTag = document.getElementById('comboHintTag');
+  const pureAspTop = getTeamPureAspect(actT);
   const lastAct = getTeamLastAction(actT);
-  const taijiReady = Boolean(lastAct && (lastAct.yinYang.includes('陽') || lastAct.yinYang.includes('陰')));
+  const taijiReady = Boolean(!pureAspTop && lastAct && (lastAct.yinYang.includes('陽') || lastAct.yinYang.includes('陰')));
   const yyTag = lastAct ? (lastAct.yinYang === '陽/陰' ? '陰陽' : lastAct.yinYang) : '';
-  cTag.textContent = taijiReady ? `太極就緒(${lastAct.name}·${yyTag})` : '';
-  cTag.className = 'syn-tag' + (taijiReady ? ' taiji-ready' : '');
+  if (pureAspTop === 'yang') {
+    cTag.textContent = '🔥純陽無極';
+    cTag.className = 'syn-tag on';
+  } else if (pureAspTop === 'yin') {
+    cTag.textContent = '🌊純陰歸元';
+    cTag.className = 'syn-tag taiji-ready';
+  } else {
+    cTag.textContent = taijiReady ? `太極就緒(${lastAct.name}·${yyTag})` : '';
+    cTag.className = 'syn-tag' + (taijiReady ? ' taiji-ready' : '');
+  }
   const twTag = document.getElementById('synTowerAffix');
   if (twTag) {
     const isTw = Boolean(activeStage && activeStage.isTowerFloor);

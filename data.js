@@ -1031,6 +1031,12 @@ function buildUnitStatusDetailsHtml(u) {
     }
 
   }
+  const pureAsp = (typeof getTeamPureAspect === 'function') ? getTeamPureAspect(u.team) : null;
+  if (pureAsp === 'yang') {
+    buffs.push(`🔥 <strong>純陽無極</strong>：場上全陽；主動攻擊暴擊或單次造成 ≥25% 目標最大生命傷害時額外 +1 戰意（每大回合限 1 次）`);
+  } else if (pureAsp === 'yin') {
+    buffs.push(`🌊 <strong>純陰歸元</strong>：場上全陰；主動治療／護盾／淨化或對敵附加負面時額外 +1 戰意（每大回合限 1 次）`);
+  }
   const compHex = getUnitCompoundHex(u);
   if (compHex) {
     const upLbl = TRIGRAM_LABELS[compHex.upper] || '';
@@ -1094,7 +1100,7 @@ function buildUnitStatusDetailsHtml(u) {
   if (u.armorBrokenTurns > 0) debuffs.push(`💥 <strong>護甲歸零</strong>：防禦暫時降為 0（剩 ${u.armorBrokenTurns} 回合）`);
   if (u.vulnerableTurns > 0) debuffs.push(`🎯 <strong>易傷</strong>：承受傷害 +35%、無法閃避（剩 ${u.vulnerableTurns} 回合）`);
   if (u.atkDownTurns > 0) debuffs.push(`⬇ <strong>降攻</strong>：攻擊 -20%（剩 ${u.atkDownTurns} 回合）`);
-  if (u.burnTurns > 0) debuffs.push(`🔥 <strong>灼燒</strong>：每回合結算受灼燒真傷（剩 ${u.burnTurns} 回合）`);
+  if (u.burnTurns > 0) debuffs.push(`🔥 <strong>灼燒</strong>：每回合結算受 6% 最大生命真傷（最低 12 點，剩 ${u.burnTurns} 回合）`);
   if (u.internalBleedTurns > 0) debuffs.push(`🩸 <strong>內傷</strong>：每回合損 5% 最大生命（剩 ${u.internalBleedTurns} 回合）`);
   if (u.harshTaxTurns > 0) debuffs.push(`🐅 <strong>苛政詛咒</strong>：結算遭猛虎撕咬真傷＋挫銳（剩 ${u.harshTaxTurns} 回合）`);
   if (u.grievousTurns > 0) debuffs.push(`☠ <strong>重傷</strong>：受治療量 -50%（剩 ${u.grievousTurns} 回合）`);
