@@ -282,8 +282,12 @@ let pvpState = {
   usedCombos: { player: {}, enemy: {} },
   p1Picks: ['p_kong', 'p_lu', 'p_hui', 'p_zhonggong', 'p_zixia'],
   p2Picks: ['p_kong', 'p_lu', 'p_hui', 'p_nanzi', 'p_yanzhengzai'],
+  p1Commander: 'p_kong',
+  p2Commander: 'p_kong',
   pickingSide: 'player'
 };
+let pvpSwapSourceIdx = null;
+let pvpDragSourceIdx = null;
 
 function getTeamCommander(team) {
   return isPvpBattle() ? (pvpState.commanders?.[team] || null) : null;
@@ -859,6 +863,8 @@ async function reconnectOnlinePvpRoom(code, myTeam, roomVal) {
   onlinePvp.seq = 0;
   pvpState.p1Picks = Array.isArray(roomVal.hostPicks) ? [...roomVal.hostPicks] : pvpState.p1Picks;
   pvpState.p2Picks = Array.isArray(roomVal.guestPicks) ? [...roomVal.guestPicks] : pvpState.p2Picks;
+  pvpState.p1Commander = (roomVal.hostCommander && pvpState.p1Picks.includes(roomVal.hostCommander)) ? roomVal.hostCommander : (pvpState.p1Picks[0] || 'p_kong');
+  pvpState.p2Commander = (roomVal.guestCommander && pvpState.p2Picks.includes(roomVal.guestCommander)) ? roomVal.guestCommander : (pvpState.p2Picks[0] || 'p_kong');
   saveOnlineSession(code, myTeam);
 
   const pvpStage = {
@@ -985,11 +991,15 @@ async function createOnlinePvpRoom() {
     }
     if (!code) throw new Error('暫無可用房號，請重試');
     const rRef = db.ref(`rooms/${code}`);
+    const myHostCmd = getSelectedP1Commander() || pvpState.p1Picks[0];
+    pvpState.p1Commander = myHostCmd;
     await rRef.set({
       status: 'waiting',
       createdAt: Date.now(),
       hostPicks: [...pvpState.p1Picks],
+      hostCommander: myHostCmd,
       guestPicks: null,
+      guestCommander: null,
       divination: null
     });
     onlinePvp.enabled = true;
@@ -1010,6 +1020,7 @@ async function createOnlinePvpRoom() {
         onlinePvp.waitingRef = null;
         onlinePvp.waitingHandler = null;
         pvpState.p2Picks = [...val.guestPicks];
+        pvpState.p2Commander = (val.guestCommander && pvpState.p2Picks.includes(val.guestCommander)) ? val.guestCommander : (pvpState.p2Picks[0] || 'p_kong');
         closeModal('pvpSetupModal');
         launchOnlinePvpBattle();
       }
@@ -1053,13 +1064,16 @@ async function joinOnlinePvpRoom() {
       return;
     }
     const myGuestPicks = [...pvpState.p1Picks];
-    await rRef.update({ guestPicks: myGuestPicks, status: 'ready' });
+    const myGuestCmd = getSelectedP1Commander() || myGuestPicks[0];
+    await rRef.update({ guestPicks: myGuestPicks, guestCommander: myGuestCmd, status: 'ready' });
     onlinePvp.enabled = true;
     onlinePvp.roomCode = code;
     onlinePvp.myTeam = 'enemy';
     onlinePvp.roomRef = rRef;
     pvpState.p1Picks = [...val.hostPicks];
+    pvpState.p1Commander = (val.hostCommander && pvpState.p1Picks.includes(val.hostCommander)) ? val.hostCommander : (pvpState.p1Picks[0] || 'p_kong');
     pvpState.p2Picks = myGuestPicks;
+    pvpState.p2Commander = myGuestCmd;
     AudioManager.play('taiji');
     closeModal('pvpSetupModal');
     launchOnlinePvpBattle();
@@ -1240,6 +1254,10 @@ function getTeamPureAspect(team) {
   if (!team || !isHumanControlledTeam(team)) return null;
   const formal = units.filter(u => u.team === team && u.hp > 0 && !u.isTower && !u.isSummon && !u.isNeutral);
   if (!formal.length) return null;
+  if (formal.length === 1) {
+    const yy = getEffectiveYinYang(formal[0]) || '';
+    if (yy.includes('陽') && yy.includes('陰')) return 'dual';
+  }
   if (formal.every(u => { const yy = getEffectiveYinYang(u) || ''; return yy.includes('陽') && !yy.includes('陰'); })) return 'yang';
   if (formal.every(u => { const yy = getEffectiveYinYang(u) || ''; return yy.includes('陰') && !yy.includes('陽'); })) return 'yin';
   return null;
@@ -1247,10 +1265,10 @@ function getTeamPureAspect(team) {
 function tryTriggerPureAspectMorale(u, kind, reasonText) {
   if (!u || u.hp <= 0 || u.isTower || u.isSummon || u.isNeutral || u.pureAspectQiUsedThisRound || !actionLockBusy) return false;
   const asp = getTeamPureAspect(u.team);
-  if (asp !== kind) return false;
+  if (asp !== kind && asp !== 'dual') return false;
   u.pureAspectQiUsedThisRound = true;
-  const tag = (kind === 'yang') ? '純陽無極' : '純陰歸元';
-  const icon = (kind === 'yang') ? '🔥' : '🌊';
+  const tag = (asp === 'dual') ? '太極歸一' : ((kind === 'yang') ? '純陽無極' : '純陰歸元');
+  const icon = (asp === 'dual') ? '☯' : ((kind === 'yang') ? '🔥' : '🌊');
   gainMorale(u, 1, tag);
   addLog(`${icon} 【${tag}】${u.name} ${reasonText}，額外獲得 +1 階戰意！`, 'taiji');
   return true;
@@ -1279,9 +1297,40 @@ function getCurrentPvpPickLimit() {
   }
   return 5;
 }
+function getFormationLayout(lim) {
+  if (lim <= 3) {
+    return {
+      visualOrder: [1, 0, 2],
+      labels: ['中軍', '左翼', '右翼'],
+      centerIdx: 0
+    };
+  }
+  if (lim === 4) {
+    return {
+      visualOrder: [2, 0, 1, 3],
+      labels: ['中左', '中右', '最左', '最右'],
+      centerIdx: -1
+    };
+  }
+  return {
+    visualOrder: [3, 1, 0, 2, 4],
+    labels: ['中軍', '中左', '中右', '最左', '最右'],
+    centerIdx: 0
+  };
+}
+
+function getSelectedP1Commander() {
+  if (pvpState.p1Commander && pvpState.p1Picks.includes(pvpState.p1Commander)) {
+    return pvpState.p1Commander;
+  }
+  const fb = pvpState.p1Picks[0] || null;
+  pvpState.p1Commander = fb;
+  return fb;
+}
+
 function ensurePvpPresets() {
   if (!Array.isArray(saveData.pvpPresets) || saveData.pvpPresets.length !== 3) {
-    saveData.pvpPresets = DEFAULT_PVP_PRESETS.map(p => ({ name: p.name, picks: [...p.picks] }));
+    saveData.pvpPresets = DEFAULT_PVP_PRESETS.map(p => ({ name: p.name, picks: [...p.picks], commander: p.commander || p.picks[0] }));
   }
   if (typeof saveData.pvpActivePreset !== 'number' || saveData.pvpActivePreset < 0 || saveData.pvpActivePreset > 2) {
     saveData.pvpActivePreset = 0;
@@ -1294,6 +1343,7 @@ function syncCurrentPvpPreset() {
   const presets = ensurePvpPresets();
   const idx = saveData.pvpActivePreset || 0;
   presets[idx].picks = [...pvpState.p1Picks].slice(0, 5);
+  presets[idx].commander = getSelectedP1Commander();
   persistSave();
 }
 
@@ -1301,16 +1351,90 @@ function selectPvpPreset(idx) {
   const presets = ensurePvpPresets();
   if (idx < 0 || idx >= presets.length) return;
   saveData.pvpActivePreset = idx;
+  pvpSwapSourceIdx = null;
   pvpState.p1Picks = [...presets[idx].picks].filter(id => ALL_PLAYER_IDS.includes(id)).slice(0, 5);
+  pvpState.p1Commander = (presets[idx].commander && pvpState.p1Picks.includes(presets[idx].commander))
+    ? presets[idx].commander
+    : (pvpState.p1Picks[0] || null);
   persistSave();
   AudioManager.play('guqin');
   renderPvpSetupModal();
 }
 
+function swapPvpSlots(idxA, idxB) {
+  if (idxA === idxB || idxA < 0 || idxB < 0 || idxA >= pvpState.p1Picks.length || idxB >= pvpState.p1Picks.length) return;
+  const tmp = pvpState.p1Picks[idxA];
+  pvpState.p1Picks[idxA] = pvpState.p1Picks[idxB];
+  pvpState.p1Picks[idxB] = tmp;
+  pvpSwapSourceIdx = null;
+  syncCurrentPvpPreset();
+  AudioManager.play('guqin');
+  renderPvpSetupModal();
+}
+
+function onPvpSlotClick(slotIdx) {
+  if (slotIdx < 0 || slotIdx >= pvpState.p1Picks.length) return;
+  if (pvpSwapSourceIdx === null) {
+    pvpSwapSourceIdx = slotIdx;
+    AudioManager.play('click');
+    renderPvpSetupModal();
+  } else if (pvpSwapSourceIdx === slotIdx) {
+    pvpSwapSourceIdx = null;
+    AudioManager.play('undo');
+    renderPvpSetupModal();
+  } else {
+    swapPvpSlots(pvpSwapSourceIdx, slotIdx);
+  }
+}
+
+function removePvpHeroAt(slotIdx) {
+  if (slotIdx < 0 || slotIdx >= pvpState.p1Picks.length) return;
+  const removed = pvpState.p1Picks.splice(slotIdx, 1)[0];
+  if (pvpState.p1Commander === removed) {
+    pvpState.p1Commander = pvpState.p1Picks[0] || null;
+  }
+  pvpSwapSourceIdx = null;
+  syncCurrentPvpPreset();
+  AudioManager.play('undo');
+  renderPvpSetupModal();
+}
+
+function onPvpSlotDragStart(e, slotIdx) {
+  pvpDragSourceIdx = slotIdx;
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', String(slotIdx)); } catch (err) {}
+  }
+}
+
+function onPvpSlotDragOver(e, slotIdx) {
+  if (pvpDragSourceIdx === null || pvpDragSourceIdx === slotIdx || slotIdx >= pvpState.p1Picks.length) return;
+  e.preventDefault();
+  if (e.currentTarget) e.currentTarget.classList.add('drag-over');
+}
+
+function onPvpSlotDragLeave(e) {
+  if (e.currentTarget) e.currentTarget.classList.remove('drag-over');
+}
+
+function onPvpSlotDrop(e, slotIdx) {
+  e.preventDefault();
+  if (e.currentTarget) e.currentTarget.classList.remove('drag-over');
+  if (pvpDragSourceIdx !== null && pvpDragSourceIdx !== slotIdx && slotIdx < pvpState.p1Picks.length) {
+    swapPvpSlots(pvpDragSourceIdx, slotIdx);
+  }
+  pvpDragSourceIdx = null;
+}
+
+function onPvpSlotDragEnd() {
+  pvpDragSourceIdx = null;
+  document.querySelectorAll('#pvpFormationSlots .pvp-slot-item.drag-over').forEach(el => el.classList.remove('drag-over'));
+}
+
 function promotePvpCommander(slotIdx) {
-  if (slotIdx <= 0 || slotIdx >= pvpState.p1Picks.length) return;
-  const [hero] = pvpState.p1Picks.splice(slotIdx, 1);
-  pvpState.p1Picks.unshift(hero);
+  if (slotIdx < 0 || slotIdx >= pvpState.p1Picks.length) return;
+  pvpState.p1Commander = pvpState.p1Picks[slotIdx];
+  pvpSwapSourceIdx = null;
   syncCurrentPvpPreset();
   AudioManager.play('taiji');
   renderPvpSetupModal();
@@ -1323,22 +1447,26 @@ function setPvpCommanderById(heroId) {
   }
   const lim = getCurrentPvpPickLimit();
   const idx = pvpState.p1Picks.indexOf(heroId);
-  if (idx === 0) return;
-  if (idx > 0) {
-    pvpState.p1Picks.splice(idx, 1);
-    pvpState.p1Picks.unshift(heroId);
+  if (idx >= 0) {
+    // 獨立設帥：僅切換主帥星標，不改變任何人的站位！
+    pvpState.p1Commander = heroId;
   } else if (pvpState.p1Picks.length < lim) {
-    pvpState.p1Picks.unshift(heroId);
+    pvpState.p1Picks.push(heroId);
+    pvpState.p1Commander = heroId;
   } else {
-    pvpState.p1Picks[0] = heroId;
+    const curCmd = getSelectedP1Commander();
+    const curIdx = Math.max(0, pvpState.p1Picks.indexOf(curCmd));
+    pvpState.p1Picks[curIdx] = heroId;
+    pvpState.p1Commander = heroId;
   }
+  pvpSwapSourceIdx = null;
   syncCurrentPvpPreset();
   AudioManager.play('taiji');
   renderPvpSetupModal();
 }
 
 function openAllCommanderAurasDialog() {
-  const curCmd = pvpState.p1Picks[0];
+  const curCmd = getSelectedP1Commander();
   const rows = ALL_PLAYER_IDS.map(hid => {
     const tpl = DATA_UNITS[hid];
     const aura = DATA_COMMANDER_AURAS[hid];
@@ -1353,7 +1481,7 @@ function openAllCommanderAurasDialog() {
           <div class="pvp-aura-desc">${aura.desc}</div>
         </div>
         <button type="button" class="pvp-aura-pick-btn${isCur ? ' cur' : ''}" ${(isCur || locked) ? 'disabled' : ''} onclick="setPvpCommanderById('${hid}'); closeInkDialog();">
-          ${isCur ? '目前主帥' : (locked ? '未解鎖' : '設為主帥')}
+          ${isCur ? '目前主帥' : (locked ? '未解鎖' : '★ 設為主帥')}
         </button>
       </div>`;
   }).join('');
@@ -1361,7 +1489,7 @@ function openAllCommanderAurasDialog() {
     seal: '帥',
     sealTone: 'warn',
     title: '👑 十五名將・主帥光環總覽',
-    bodyHtml: `<div style="font-size:0.72rem; color:#9a9284; margin-bottom:6px;">排在 #1 順位的武將即為主帥，點右側按鈕可直接設為本隊主帥：</div><div class="pvp-aura-list">${rows}</div>`,
+    bodyHtml: `<div style="font-size:0.72rem; color:#9a9284; margin-bottom:6px;">主帥星標獨立於陣前站位，點右側按鈕即可直接指定主帥（不影響站位）：</div><div class="pvp-aura-list">${rows}</div>`,
     actions: [{ label: '關閉', cls: 'primary' }]
   });
 }
@@ -1369,6 +1497,8 @@ function openAllCommanderAurasDialog() {
 function clearPvpPicks() {
   if (!pvpState.p1Picks.length) return;
   pvpState.p1Picks = [];
+  pvpState.p1Commander = null;
+  pvpSwapSourceIdx = null;
   syncCurrentPvpPreset();
   AudioManager.play('undo');
   renderPvpSetupModal();
@@ -1403,7 +1533,7 @@ function openPvpRulesDialog() {
       <div style="display:flex; flex-direction:column; gap:7px; font-size:0.78rem; line-height:1.55;">
         <div>• <strong>浩然戰意（0～5階）</strong>：全員 0 階開局，絕無首回合秒殺！普攻/克己(每回合限1次)/太極/擊殺漲戰意；<strong>2 階開鋒專武＋絕招(CD2)</strong>、<strong>4 階開大絕(CD3・落2階)</strong>與合體奧義。</div><div>• <strong>遺志傳承與孤軍雙動</strong>：隊友陣亡觸發【遺志】全隊 +1 戰意/+15%盾/CD-1；僅剩 1～2 人且落後 ≥2 人啟動【孤軍覺醒】2 AP 雙動＋杏壇權重 ×2！</div>
         <div>• <strong>交替單隻行動</strong>：開局卜陰陽定先手（純粹互補制），雙方每次輪流操作 1 位武將，直到全場行動點耗盡結算大回合。</div>
-        <div>• <strong>#1 順位為主帥</strong>：陣容第一位（👑帥）提供全隊常駐主帥光環，點選陣容席下方「設帥」即可一鍵更換主帥。</div>
+        <div>• <strong>中軍陣列＋獨立設帥</strong>：站位順序為 <strong>#1中軍(正中) / #2中左 / #3中右 / #4最左 / #5最右</strong>；點選陣容席中兩位武將即可互換站位，點「☆設帥」獨立指定主帥光環（不影響站位）。</div>
         <div>• <strong>雙重勝利條件</strong>：全滅對手，或大回合結束佔領中央<strong>【杏壇十字 5 格】</strong>先滿 <strong>3 分</strong>即勝！</div>
         <div>• <strong>精選隊伍儲存</strong>：上方【陣一／陣二／陣三】會即時自動儲存於本機，下次開戰一鍵秒換流派。</div>
       </div>`,
@@ -1419,6 +1549,7 @@ function openPvpSetupModal(context = 'online', stageId = null) {
   const statusEl = document.getElementById('pvpOnlineStatusMsg');
   if (statusEl) statusEl.textContent = '';
 
+  pvpSwapSourceIdx = null;
   if (context === 'campaign') {
     const owned = ALL_PLAYER_IDS.filter(id => saveData.roster[id]);
     const prevValid = (pvpState.p1Picks || []).filter(id => owned.includes(id));
@@ -1428,10 +1559,14 @@ function openPvpSetupModal(context = 'online', stageId = null) {
       if (!picks.includes(id)) picks.push(id);
     }
     pvpState.p1Picks = picks;
+    pvpState.p1Commander = (pvpState.p1Commander && picks.includes(pvpState.p1Commander)) ? pvpState.p1Commander : (picks[0] || null);
   } else {
     const presets = ensurePvpPresets();
     const curPreset = presets[saveData.pvpActivePreset || 0];
     pvpState.p1Picks = [...(curPreset?.picks || [])].filter(id => ALL_PLAYER_IDS.includes(id)).slice(0, 5);
+    pvpState.p1Commander = (curPreset?.commander && pvpState.p1Picks.includes(curPreset.commander))
+      ? curPreset.commander
+      : (pvpState.p1Picks[0] || null);
   }
   renderPvpSetupModal();
   document.getElementById('pvpSetupModal').classList.add('show');
@@ -1447,7 +1582,9 @@ async function confirmStartCampaignDojo() {
   if (stStory && !(saveData.seenStories || []).includes(baseSt.id + '_pre')) {
     await StoryEngine.play(stStory, baseSt.id + '_pre', true);
   }
+  pvpState.p1Commander = getSelectedP1Commander() || pvpState.p1Picks[0];
   pvpState.p2Picks = [...dojo.enemyPicks];
+  pvpState.p2Commander = pvpState.p2Picks[0] || 'p_kong';
   const dojoStage = Object.assign({}, baseSt, {
     isPvp: true,
     isAiPvp: true,
@@ -1466,7 +1603,9 @@ function startTower15MirrorMatch() {
   const fl = getTowerFloorDef(15);
   cleanupOnlinePvpListeners(false);
   closeModal('pvpSetupModal');
+  pvpState.p1Commander = getSelectedP1Commander() || pvpState.p1Picks[0];
   pvpState.p2Picks = [...pvpState.p1Picks];
+  pvpState.p2Commander = pvpState.p1Commander;
   const stage15 = {
     id: 'tower_f15',
     isTowerFloor: true,
@@ -1562,7 +1701,11 @@ function startAiPvpPracticeMatch() {
   }
   cleanupOnlinePvpListeners(false);
   closeModal('pvpSetupModal');
+  pvpState.p1Commander = getSelectedP1Commander() || pvpState.p1Picks[0];
   pvpState.p2Picks = resolveAiPracticeEnemyPicks(aiMode);
+  if (aiMode === 'mirror') pvpState.p2Commander = pvpState.p1Commander;
+  else if (aiMode.startsWith('preset_')) { const _pr = ensurePvpPresets()[Number(aiMode.split('_')[1])]; pvpState.p2Commander = (_pr?.commander && pvpState.p2Picks.includes(_pr.commander)) ? _pr.commander : pvpState.p2Picks[0]; }
+  else pvpState.p2Commander = pvpState.p2Picks[0] || 'p_kong';
   const aiLabel = modeNames[aiMode] || '宗師電腦';
   const stageAi = {
     id: 'pvp_ai_practice',
@@ -1599,6 +1742,7 @@ function togglePvpHeroPick(heroId) {
   const idx = arr.indexOf(heroId);
   if (idx >= 0) {
     arr.splice(idx, 1);
+    if (pvpState.p1Commander === heroId) pvpState.p1Commander = arr[0] || null;
     AudioManager.play('undo');
   } else {
     if (arr.length >= lim) {
@@ -1606,8 +1750,10 @@ function togglePvpHeroPick(heroId) {
       return;
     }
     arr.push(heroId);
+    if (!pvpState.p1Commander || !arr.includes(pvpState.p1Commander)) pvpState.p1Commander = arr[0];
     AudioManager.play('guqin');
   }
+  pvpSwapSourceIdx = null;
   syncCurrentPvpPreset();
   renderPvpSetupModal();
 }
@@ -1621,8 +1767,9 @@ function randomizePvpSide() {
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   const picks = pool.slice(0, lim);
-  if (pvpState.pickingSide === 'player') pvpState.p1Picks = picks;
-  else pvpState.p2Picks = picks;
+  if (pvpState.pickingSide === 'player') { pvpState.p1Picks = picks; pvpState.p1Commander = picks[0] || null; }
+  else { pvpState.p2Picks = picks; pvpState.p2Commander = picks[0] || null; }
+  pvpSwapSourceIdx = null;
   syncCurrentPvpPreset();
   AudioManager.play('guqin');
   renderPvpSetupModal();
@@ -1708,42 +1855,67 @@ function renderPvpSetupModal() {
     return { cls: 'yy-yin', label: '陰', short: '陰' };
   };
 
-  // 1. 渲染 5 席位橫排出戰陣容（附醒目陰陽角標）
+  // 1. 渲染陣前站位橫排（依實際棋盤由左至右排序：最左 #4 ｜ 中左 #2 ｜ 中軍 #1 ｜ 中右 #3 ｜ 最右 #5）
+  const layout = getFormationLayout(lim);
+  const cmdId = getSelectedP1Commander();
+  if (pvpSwapSourceIdx !== null && pvpSwapSourceIdx >= arr.length) pvpSwapSourceIdx = null;
+  const hintEl = document.getElementById('pvpFormationHint');
+  if (hintEl) {
+    if (pvpSwapSourceIdx !== null && arr[pvpSwapSourceIdx]) {
+      const sTpl = DATA_UNITS[arr[pvpSwapSourceIdx]];
+      hintEl.textContent = `⇄ 已選【${sTpl?.name || ''}・${layout.labels[pvpSwapSourceIdx]}】→ 點另一將互換位置（再點自己取消）`;
+      hintEl.classList.add('swapping');
+    } else {
+      hintEl.textContent = '⚔ 陣前站位（與棋盤左右一致）｜點兩將換位・點 ☆ 獨立設帥';
+      hintEl.classList.remove('swapping');
+    }
+  }
   const formEl = document.getElementById('pvpFormationSlots');
   if (formEl) {
+    formEl.className = 'pvp-formation-bar' + (lim <= 3 ? ' cols-3' : (lim === 4 ? ' cols-4' : ''));
     let fHtml = '';
-    for (let i = 0; i < lim; i++) {
+    layout.visualOrder.forEach(i => {
       const hid = arr[i];
       const tpl = hid ? DATA_UNITS[hid] : null;
+      const posLbl = layout.labels[i] || `席${i + 1}`;
+      const isCenter = (i === layout.centerIdx);
+      const isCmd = Boolean(hid && hid === cmdId);
+      const isSwapSrc = (pvpSwapSourceIdx === i);
+      const isSwapTgt = (pvpSwapSourceIdx !== null && pvpSwapSourceIdx !== i && Boolean(tpl));
+      const itemCls = `pvp-slot-item${tpl ? '' : ' empty'}${isCmd ? ' is-cmd' : ''}${isCenter ? ' is-center' : ''}${isSwapSrc ? ' swap-src' : ''}${isSwapTgt ? ' swap-target' : ''}`;
       if (tpl) {
         const ym = getYyMeta(tpl);
         fHtml += `
-          <div class="pvp-slot-item${i === 0 ? ' is-cmd' : ''}">
-            <button type="button" class="pvp-slot-circle filled" onclick="togglePvpHeroPick('${hid}')" title="點擊卸下 ${tpl.name}（${tpl.yinYang}）">
-              ${i === 0 ? '<span class="pvp-slot-crown">帥</span>' : `<span class="pvp-slot-idx">${i + 1}</span>`}
-              ${buildAvatarHtml(hid, 'sm', false)}
-              <span class="pvp-slot-yy ${ym.cls}">${ym.short}</span>
-            </button>
+          <div class="${itemCls}" draggable="true" ondragstart="onPvpSlotDragStart(event,${i})" ondragover="onPvpSlotDragOver(event,${i})" ondragleave="onPvpSlotDragLeave(event)" ondrop="onPvpSlotDrop(event,${i})" ondragend="onPvpSlotDragEnd()">
+            <span class="pvp-slot-pos">${isCenter ? '◆' : ''}${posLbl}</span>
+            <div class="pvp-slot-circle-wrap">
+              <button type="button" class="pvp-slot-circle filled" onclick="onPvpSlotClick(${i})" title="點擊選取並與其他名將互換位置（可拖曳）">
+                ${isCmd ? '<span class="pvp-slot-crown">★</span>' : `<span class="pvp-slot-idx">#${i + 1}</span>`}
+                ${buildAvatarHtml(hid, 'sm', false)}
+                <span class="pvp-slot-yy ${ym.cls}">${ym.short}</span>
+              </button>
+              <button type="button" class="pvp-slot-remove" onclick="event.stopPropagation(); removePvpHeroAt(${i})" title="移出陣容">×</button>
+            </div>
             <div class="pvp-slot-foot">
               <span class="pvp-slot-name">${tpl.name}</span>
-              ${i > 0 ? `<button type="button" class="pvp-promote-btn" onclick="promotePvpCommander(${i})">設帥</button>` : '<span class="pvp-cmd-tag">主帥</span>'}
+              <button type="button" class="pvp-star-btn${isCmd ? ' active' : ''}" onclick="event.stopPropagation(); promotePvpCommander(${i})" title="設為主帥（不影響站位）">${isCmd ? '★主帥' : '☆設帥'}</button>
             </div>
           </div>`;
       } else {
         fHtml += `
-          <div class="pvp-slot-item empty${i === 0 ? ' is-cmd' : ''}">
-            <div class="pvp-slot-circle empty"><span>${i === 0 ? '帥' : '＋'}</span></div>
-            <div class="pvp-slot-foot"><span class="pvp-slot-name muted">${i === 0 ? '選主帥' : `席位${i + 1}`}</span></div>
+          <div class="${itemCls}">
+            <span class="pvp-slot-pos">${isCenter ? '◆' : ''}${posLbl}</span>
+            <div class="pvp-slot-circle empty"><span>#${i + 1}</span></div>
+            <div class="pvp-slot-foot"><span class="pvp-slot-name muted">${posLbl}</span></div>
           </div>`;
       }
-    }
+    });
     formEl.innerHTML = fHtml;
   }
 
   // 2. 渲染動態主帥光環 ＋ 陰陽平衡統計 ＋ 本陣合體奧義膠囊
   const cmdBox = document.getElementById('pvpCommanderPreview');
   if (cmdBox) {
-    const cmdId = arr[0];
     const cmdTpl = cmdId ? DATA_UNITS[cmdId] : null;
     const aura = cmdId ? DATA_COMMANDER_AURAS[cmdId] : null;
     const activeCombos = getActiveCombosForPicks(arr);
@@ -1766,7 +1938,7 @@ function renderPvpSetupModal() {
         <div class="pvp-syn-cmd${cmdTpl && aura ? '' : ' muted'}">${
           cmdTpl && aura
             ? `👑 <strong>${cmdTpl.name}・${aura.name}</strong>：${aura.desc}`
-            : '請點選下方名將入陣（首位即為 #1 主帥）'
+            : '請點選下方名將入陣（點 ☆ 獨立指定主帥）'
         }</div>
         <button type="button" class="pvp-aura-all-btn" onclick="openAllCommanderAurasDialog()">👑 光環總覽</button>
       </div>`;
@@ -1786,13 +1958,15 @@ function renderPvpSetupModal() {
     const lockedCamp = (pvpModalContext === 'campaign' && !saveData.roster[hid]);
     const pickIdx = arr.indexOf(hid);
     const isPicked = pickIdx >= 0;
+    const isCardCmd = (isPicked && hid === cmdId);
     const isRanged = st.range >= 2;
     const card = document.createElement('div');
-    card.className = `pvp-pick-card ${ym.cls}` + (isPicked ? (pickIdx === 0 ? ' picked-cmd' : ' picked-p1') : '');
+    card.className = `pvp-pick-card ${ym.cls}` + (isPicked ? (isCardCmd ? ' picked-cmd' : ' picked-p1') : '');
     if (lockedCamp) card.style.opacity = '0.35';
     card.onclick = () => togglePvpHeroPick(hid);
+    const posShort = isPicked ? (layout.labels[pickIdx] || `#${pickIdx + 1}`) : '';
     card.innerHTML = `
-      ${isPicked ? `<span class="pvp-pick-num">${pickIdx === 0 ? '帥' : `#${pickIdx + 1}`}</span>` : `<span class="pvp-pick-rng ${isRanged ? 'ranged' : 'melee'}">${isRanged ? '遠' : '近'}</span>`}
+      ${isPicked ? `<span class="pvp-pick-num">${isCardCmd ? '★' : ''}${posShort}</span>` : `<span class="pvp-pick-rng ${isRanged ? 'ranged' : 'melee'}">${isRanged ? '遠' : '近'}</span>`}
       <span class="pvp-yy-badge ${ym.cls}">${ym.label}</span>
       ${buildAvatarHtml(hid, 'sm', false)}
       <button type="button" class="pvp-info-btn" title="查看滿配履歷" onclick="event.stopPropagation(); openPvpHeroPreview('${hid}')">i</button>
@@ -1843,7 +2017,9 @@ function launchPvpStage(stageObj, presetDiv = null) {
   const maxFlips = (pvpState.p1Picks.length <= 3) ? 1 : 2;
   hexFlipRemaining = maxFlips; hexFlipUsedThisTurn = false; forecastVisible = false; xinzhaiDomainTurns = 0;
   pvpState.scores = { player: 0, enemy: 0 };
-  pvpState.commanders = { player: pvpState.p1Picks[0] || 'p_kong', enemy: pvpState.p2Picks[0] || 'p_kong' };
+  const p1Cmd = (pvpState.p1Commander && pvpState.p1Picks.includes(pvpState.p1Commander)) ? pvpState.p1Commander : (pvpState.p1Picks[0] || 'p_kong');
+  const p2Cmd = (pvpState.p2Commander && pvpState.p2Picks.includes(pvpState.p2Commander)) ? pvpState.p2Commander : (pvpState.p2Picks[0] || 'p_kong');
+  pvpState.commanders = { player: p1Cmd, enemy: p2Cmd };
   const isDojoNoEnemyQb = Boolean(activeStage && activeStage.isCampaignDojo);
   pvpState.qibingLevel = {
     player: getQibingLevelForPicks(pvpState.p1Picks),
@@ -1869,13 +2045,15 @@ function launchPvpStage(stageObj, presetDiv = null) {
   if (!awaitingOpeningDivination) applyHexagramTerrain();
 
   units = []; fallenAllies = [];
-  const getSymSlots = (row, cnt) => {
-    if (cnt <= 3) return [[row, 3], [row, 4], [row, 5]];
-    if (cnt === 4) return [[row, 2], [row, 3], [row, 5], [row, 6]];
-    return [[row, 2], [row, 3], [row, 4], [row, 5], [row, 6]];
+  const getSymSlots = (row, cnt, mirrorCols = false) => {
+    // v3.5 中軍置中：#1中軍(4)、#2中左(3)、#3中右(5)、#4最左(2)、#5最右(6)；北軍鏡像對應 180° 翻轉視角
+    let cols = [4, 3, 5, 2, 6];
+    if (cnt <= 3) cols = [4, 3, 5];
+    else if (cnt === 4) cols = [3, 5, 2, 6];
+    return cols.map(c => [row, mirrorCols ? (GRID_SIZE - 1 - c) : c]);
   };
-  const p1Slots = getSymSlots(7, pvpState.p1Picks.length);
-  const p2Slots = getSymSlots(1, pvpState.p2Picks.length);
+  const p1Slots = getSymSlots(7, pvpState.p1Picks.length, false);
+  const p2Slots = getSymSlots(1, pvpState.p2Picks.length, true);
   const aiMirror = isAiPvpBattle();
   const isDojo = Boolean(activeStage && activeStage.isCampaignDojo);
   const applyPvpTeamStartBonuses = (u, teamKey) => {
@@ -4243,7 +4421,9 @@ async function launchFixedCampaignDojo(stageId) {
     await StoryEngine.play(stStory, baseSt.id + '_pre', true);
   }
   pvpState.p1Picks = [...dojo.playerPicks];
+  pvpState.p1Commander = pvpState.p1Picks[0] || 'p_kong';
   pvpState.p2Picks = [...dojo.enemyPicks];
+  pvpState.p2Commander = pvpState.p2Picks[0] || 'p_kong';
   const dojoStage = Object.assign({}, baseSt, {
     isPvp: true,
     isAiPvp: true,
@@ -5491,7 +5671,8 @@ async function executePlayerAction(unit, mode, tr, tc) {
 
   const _prePureYinAllies = new Map();
   const _prePureYinFoes = new Map();
-  if (getTeamPureAspect(allyT) === 'yin' && !unit.pureAspectQiUsedThisRound) {
+  const _preAsp = getTeamPureAspect(allyT);
+  if ((_preAsp === 'yin' || _preAsp === 'dual') && !unit.pureAspectQiUsedThisRound) {
     units.forEach(x => {
       if (x.hp <= 0) return;
       if (x.team === allyT && !x.isTower) {
@@ -6636,7 +6817,8 @@ async function executePlayerAction(unit, mode, tr, tc) {
     unit.ap = 0;
     unit.postMoveOnly = false;
   }
-  if (_prePureYinAllies.size > 0 && unit.hp > 0 && !unit.pureAspectQiUsedThisRound && getTeamPureAspect(allyT) === 'yin') {
+  const _postAsp = getTeamPureAspect(allyT);
+  if (_prePureYinAllies.size > 0 && unit.hp > 0 && !unit.pureAspectQiUsedThisRound && (_postAsp === 'yin' || _postAsp === 'dual')) {
     let didSupport = false;
     let didDebuff = false;
     for (const [aid, prev] of _prePureYinAllies.entries()) {
@@ -8805,7 +8987,10 @@ function renderBattleTop() {
   const lastAct = getTeamLastAction(actT);
   const taijiReady = Boolean(!pureAspTop && lastAct && (lastAct.yinYang.includes('陽') || lastAct.yinYang.includes('陰')));
   const yyTag = lastAct ? (lastAct.yinYang === '陽/陰' ? '陰陽' : lastAct.yinYang) : '';
-  if (pureAspTop === 'yang') {
+  if (pureAspTop === 'dual') {
+    cTag.textContent = '☯太極歸一';
+    cTag.className = 'syn-tag on';
+  } else if (pureAspTop === 'yang') {
     cTag.textContent = '🔥純陽無極';
     cTag.className = 'syn-tag on';
   } else if (pureAspTop === 'yin') {

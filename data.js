@@ -974,7 +974,7 @@ function openPvpHeroPreview(heroId) {
     return `<div style="background:#1c1711; border:1px solid #8c6d3b; border-radius:5px; padding:5px 8px; font-size:0.72rem; margin-bottom:4px;"><strong style="color:#ecd29b;">【${TRIGRAM_LABELS[j.trigram]}・${j.name}】</strong>${c.baseDesc} <span style="color:#79c997;">${c.awakenDesc}</span></div>`;
   }).join('');
   const isPicked = pvpState.p1Picks.includes(heroId);
-  const isCmd = pvpState.p1Picks[0] === heroId;
+  const isCmd = (typeof getSelectedP1Commander === 'function' ? getSelectedP1Commander() : pvpState.p1Picks[0]) === heroId;
   const skillsHtml = buildSkillIconGridHtml(heroId);
   const skillCnt = (skillsHtml.match(/skill-orb-node/g) || []).length;
   const actions = [{ label: '關閉', cls: '' }];
@@ -1032,7 +1032,9 @@ function buildUnitStatusDetailsHtml(u) {
 
   }
   const pureAsp = (typeof getTeamPureAspect === 'function') ? getTeamPureAspect(u.team) : null;
-  if (pureAsp === 'yang') {
+  if (pureAsp === 'dual') {
+    buffs.push(`☯ <strong>太極歸一</strong>：孤軍陰陽雙全；主動暴擊／重創 ≥25% 目標最大生命，或施展治療／護盾／淨化／對敵上負面時額外 +1 戰意（每大回合限 1 次）`);
+  } else if (pureAsp === 'yang') {
     buffs.push(`🔥 <strong>純陽無極</strong>：場上全陽；主動攻擊暴擊或單次造成 ≥25% 目標最大生命傷害時額外 +1 戰意（每大回合限 1 次）`);
   } else if (pureAsp === 'yin') {
     buffs.push(`🌊 <strong>純陰歸元</strong>：場上全陰；主動治療／護盾／淨化或對敵附加負面時額外 +1 戰意（每大回合限 1 次）`);

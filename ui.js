@@ -154,9 +154,9 @@ function recruitUnitToRoster(uid) {
 }
 
 const DEFAULT_PVP_PRESETS = [
-  { name: '陣一', picks: ['p_kong', 'p_lu', 'p_hui', 'p_zhonggong', 'p_zixia'] },
-  { name: '陣二', picks: ['p_zhonggong', 'p_min', 'p_boniu', 'p_yanzhengzai', 'p_hui'] },
-  { name: '陣三', picks: ['p_nanzi', 'p_agu', 'p_taishan', 'p_yanzhengzai', 'p_ziyou'] }
+  { name: '陣一', picks: ['p_kong', 'p_lu', 'p_hui', 'p_zhonggong', 'p_zixia'], commander: 'p_kong' },
+  { name: '陣二', picks: ['p_zhonggong', 'p_min', 'p_boniu', 'p_yanzhengzai', 'p_hui'], commander: 'p_zhonggong' },
+  { name: '陣三', picks: ['p_nanzi', 'p_agu', 'p_taishan', 'p_yanzhengzai', 'p_ziyou'], commander: 'p_nanzi' }
 ];
 
 function createDefaultSave() {
@@ -179,7 +179,7 @@ function createDefaultSave() {
     deployedIds: ['p_kong', 'p_lu', 'p_hui'],
     roster,
     pvpActivePreset: 0,
-    pvpPresets: DEFAULT_PVP_PRESETS.map(p => ({ name: p.name, picks: [...p.picks] })),
+    pvpPresets: DEFAULT_PVP_PRESETS.map(p => ({ name: p.name, picks: [...p.picks], commander: p.commander || p.picks[0] })),
     bonds: { kong_hui: 1, kong_lu: 1, gong_wo: 1, ziyou_zixia: 1, trio: 1, kong_nanzi: 1, lu_taishan: 1, min_boniu: 1, zhonggong_ranyou: 1, agu_yanzhengzai: 1 }
   };
 }
@@ -230,12 +230,13 @@ function loadSaveData() {
           if (js.towerFloor && (p.tower?.maxCleared || 0) >= js.towerFloor) p.jadeSlips[js.id] = 1;
         });
         if (!Array.isArray(p.pvpPresets) || p.pvpPresets.length !== 3) {
-          p.pvpPresets = DEFAULT_PVP_PRESETS.map(pr => ({ name: pr.name, picks: [...pr.picks] }));
+          p.pvpPresets = DEFAULT_PVP_PRESETS.map(pr => ({ name: pr.name, picks: [...pr.picks], commander: pr.commander || pr.picks[0] }));
         } else {
-          p.pvpPresets = p.pvpPresets.map((pr, idx) => ({
-            name: (pr && pr.name) ? pr.name : DEFAULT_PVP_PRESETS[idx].name,
-            picks: (pr && Array.isArray(pr.picks)) ? pr.picks.filter(id => ALL_PLAYER_IDS.includes(id)).slice(0, 5) : [...DEFAULT_PVP_PRESETS[idx].picks]
-          }));
+          p.pvpPresets = p.pvpPresets.map((pr, idx) => {
+            const pks = (pr && Array.isArray(pr.picks)) ? pr.picks.filter(id => ALL_PLAYER_IDS.includes(id)).slice(0, 5) : [...DEFAULT_PVP_PRESETS[idx].picks];
+            const cmd = (pr && pr.commander && pks.includes(pr.commander)) ? pr.commander : (pks[0] || null);
+            return { name: (pr && pr.name) ? pr.name : DEFAULT_PVP_PRESETS[idx].name, picks: pks, commander: cmd };
+          });
         }
         if (typeof p.pvpActivePreset !== 'number' || p.pvpActivePreset < 0 || p.pvpActivePreset > 2) {
           p.pvpActivePreset = 0;
