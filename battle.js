@@ -2017,9 +2017,9 @@ function launchPvpStage(stageObj, presetDiv = null) {
   const maxFlips = (pvpState.p1Picks.length <= 3) ? 1 : 2;
   hexFlipRemaining = maxFlips; hexFlipUsedThisTurn = false; forecastVisible = false; xinzhaiDomainTurns = 0;
   pvpState.scores = { player: 0, enemy: 0 };
-  const p1Cmd = (pvpState.p1Commander && pvpState.p1Picks.includes(pvpState.p1Commander)) ? pvpState.p1Commander : (pvpState.p1Picks[0] || 'p_kong');
-  const p2Cmd = (pvpState.p2Commander && pvpState.p2Picks.includes(pvpState.p2Commander)) ? pvpState.p2Commander : (pvpState.p2Picks[0] || 'p_kong');
-  pvpState.commanders = { player: p1Cmd, enemy: p2Cmd };
+  const p1CmdId = (pvpState.p1Commander && pvpState.p1Picks.includes(pvpState.p1Commander)) ? pvpState.p1Commander : (pvpState.p1Picks[0] || 'p_kong');
+  const p2CmdId = (pvpState.p2Commander && pvpState.p2Picks.includes(pvpState.p2Commander)) ? pvpState.p2Commander : (pvpState.p2Picks[0] || 'p_kong');
+  pvpState.commanders = { player: p1CmdId, enemy: p2CmdId };
   const isDojoNoEnemyQb = Boolean(activeStage && activeStage.isCampaignDojo);
   pvpState.qibingLevel = {
     player: getQibingLevelForPicks(pvpState.p1Picks),
