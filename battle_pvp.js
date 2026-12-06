@@ -1819,7 +1819,7 @@ function launchPvpStage(stageObj, presetDiv = null) {
       : (isOnlinePvp() ? (pvpState.activeTeam === onlinePvp.myTeam ? '輪到你先手出擊！' : '對手先手，請稍候') : '先手出擊');
     await showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・${myTag}｜${getHex().name}`);
     if (isAiPvpBattle() && pvpState.activeTeam === 'enemy' && gameState !== STATE.GAME_OVER) {
-      runAiPvpSingleTurn();
+      scheduleAiPvpTurn(160);
     }
   })();
 }
@@ -1868,7 +1868,7 @@ async function advancePvpTurnAfterAction(actedUnit) {
     renderAll();
     pushOnlineSnapshot();
     if (isAiPvpBattle() && foeTeam === 'enemy') {
-      setTimeout(() => runAiPvpSingleTurn(), 240);
+      scheduleAiPvpTurn(240);
       return;
     }
     if (!isOnlinePvp() || foeTeam === onlinePvp.myTeam) {
@@ -1888,7 +1888,7 @@ async function advancePvpTurnAfterAction(actedUnit) {
     renderAll();
     pushOnlineSnapshot();
     if (isAiPvpBattle() && curTeam === 'enemy') {
-      setTimeout(() => runAiPvpSingleTurn(), 240);
+      scheduleAiPvpTurn(240);
       return;
     }
     if (!isOnlinePvp() || curTeam === onlinePvp.myTeam) {
@@ -2128,7 +2128,7 @@ async function endPvpBigRound() {
   pushOnlineSnapshot();
   await showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・天時【${getHex().name}】`);
   if (isAiPvpBattle() && pvpState.activeTeam === 'enemy' && gameState !== STATE.GAME_OVER) {
-    setTimeout(() => runAiPvpSingleTurn(), 220);
+    scheduleAiPvpTurn(220);
   }
 }
 
@@ -2137,6 +2137,19 @@ async function endPvpBigRound() {
 // 具備：威脅熱度圖、v3.0 戰意斷點、孤軍權重、0-AP 雙人切卦、擋刀/隱身/無敵/閃反感知、行動順位排程
 // ============================================================================
 let aiPvpThinking = false;
+let aiPvpScheduleTimer = null;
+function scheduleAiPvpTurn(delay = 240) {
+  if (aiPvpScheduleTimer) { clearTimeout(aiPvpScheduleTimer); aiPvpScheduleTimer = null; }
+  aiPvpScheduleTimer = setTimeout(() => {
+    aiPvpScheduleTimer = null;
+    if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy') return;
+    if (aiPvpThinking || actionLockBusy || gameState === STATE.ANIMATION_BUSY || gameState === STATE.TURN_END_CHECK) {
+      scheduleAiPvpTurn(120);
+      return;
+    }
+    runAiPvpSingleTurn();
+  }, delay);
+}
 
 function getAiHeroRole(u) {
   const hk = getHeroKey(u);
@@ -2357,10 +2370,15 @@ async function executeAiPvpPostMove(u) {
     if (sc > bestSc) { bestSc = sc; bestPath = info.path; }
   }
   if (bestPath && bestPath.length > 0) {
-    await moveUnitSmooth(u, bestPath, true);
-  } else {
-    u.postMoveOnly = false;
+    await moveUnitSmooth(u, bestPath, false);
+    if (isJadeAwakened(u, 'jade_leili')) {
+      u.dodgeTurns = Math.max(u.dodgeTurns, 1);
+      u.leiliDodgeBoost = true;
+      gainMorale(u, 1);
+      spawnFloatText(u.r, u.c, '雷厲閃避+35%/+1戰意', 'taiji');
+    }
   }
+  u.postMoveOnly = false;
 }
 
 function scoreAiTilePosition(u, r, c, foes, allies, altarUrgency, threatMap) {
@@ -2684,10 +2702,13 @@ async function runAiPvpSingleTurn() {
   if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy' || aiPvpThinking) return;
   aiPvpThinking = true;
   try {
-    while (actionLockBusy || gameState === STATE.ANIMATION_BUSY) {
+    let waitGuard = 0;
+    while ((actionLockBusy || gameState === STATE.ANIMATION_BUSY || gameState === STATE.TURN_END_CHECK) && waitGuard < 60) {
       await sleep(70);
+      waitGuard++;
     }
     if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy') return;
+    if (gameState !== STATE.PLAYER_TURN && !actionLockBusy) setState(STATE.PLAYER_TURN);
 
     const aiTier = (activeStage && activeStage.aiTier) || 'master';
     if (aiTier !== 'novice') {
@@ -2766,8 +2787,9 @@ async function runAiPvpSingleTurn() {
 
     if (!bestPlan) {
       const fb = readyUnits[0];
+      setState(STATE.PLAYER_TURN);
       selectedUnitId = fb.id;
-      doWait();
+      await doWait(true);
       return;
     }
 
@@ -2776,19 +2798,34 @@ async function runAiPvpSingleTurn() {
     await sleep(180);
     if (bestPlan.path && bestPlan.path.length > 0) {
       await moveUnitSmooth(u, bestPlan.path, false);
+      if (gameState === STATE.GAME_OVER || u.hp <= 0) return;
     }
     if (bestPlan.mode === 'wait') {
+      setState(STATE.PLAYER_TURN);
       selectedUnitId = u.id;
-      doWait();
+      await doWait(true);
     } else {
-      if (bestPlan.mode === 'combo') activeComboDef = getAvailableCombo(u);
+      if (bestPlan.mode === 'combo') {
+        activeComboDef = getAvailableCombo(u);
+        if (!activeComboDef) {
+          setState(STATE.PLAYER_TURN);
+          selectedUnitId = u.id;
+          await doWait(true);
+          return;
+        }
+      }
       await executePlayerAction(u, bestPlan.mode, bestPlan.tr, bestPlan.tc);
     }
   } catch (err) {
     console.error('AI PvP turn error:', err);
     const fb = getTeamActionableUnits('enemy')[0];
-    if (fb) { selectedUnitId = fb.id; doWait(); }
-    else await advancePvpTurnAfterAction(null);
+    if (fb) {
+      setState(STATE.PLAYER_TURN);
+      selectedUnitId = fb.id;
+      await doWait(true);
+    } else {
+      await advancePvpTurnAfterAction(null);
+    }
   } finally {
     aiPvpThinking = false;
   }

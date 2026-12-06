@@ -1240,8 +1240,8 @@ function selectMode(mode) {
   renderAll();
 }
 
-function doWait() {
-  if (gameState !== STATE.PLAYER_TURN) return;
+function doWait(forceAi = false) {
+  if (!forceAi && gameState !== STATE.PLAYER_TURN) return;
   const u = getUnitById(selectedUnitId);
   if (!u || u.team !== getActiveControlTeam() || u.ap <= 0 || u.acted) return;
   const movePathToSend = (pendingMove && pendingMove.unitId === u.id && pendingMove.path) ? pendingMove.path : [];
@@ -1269,7 +1269,7 @@ function doWait() {
     reachableTiles.clear();
   }
   renderAll();
-  if (isPvpBattle()) advancePvpTurnAfterAction(u);
+  if (isPvpBattle()) return advancePvpTurnAfterAction(u);
 }
 
 async function moveUnitSmooth(unit, path, isPlayer) {
@@ -1329,6 +1329,10 @@ async function moveUnitSmooth(unit, path, isPlayer) {
     if (tryPickupHexSealAt(unit, unit.r, unit.c, isPlayer && !unit.postMoveOnly)) {
       renderUnits();
     }
+  }
+  if (!isPlayer) {
+    unit.moved = true;
+    unit.moveDistThisTurn = (unit.moveDistThisTurn || 0) + stepsWalked;
   }
   if (isPlayer) {
     unit.moved = true;
@@ -2890,7 +2894,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         for (const p of aliveAllies) {
           clearUnitDebuffs(p);
           const healAmt = Math.round(p.maxHp * 0.45);
-          const realH = applyHeal(p, healAmt);
+          const realH = applyHealAmount(p, healAmt, unit);
           p.dodgeCounterTurns = Math.max(p.dodgeCounterTurns || 0, 1);
           p.thornsShield = Math.max(p.thornsShield || 0, 60);
           p.shield = (p.shield || 0) + 60;
