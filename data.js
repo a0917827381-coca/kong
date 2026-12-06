@@ -234,6 +234,104 @@ const DATA_HEXAGRAMS = [
   { id: 'dui',  name: '兌卦', opposite: 'gen',  desc: '麗澤相悅：治療+30%、太極合擊+20傷', warcryDesc: '戰吼：甘霖潤澤，全軍回血 25%（豁免禁補）＋戰意 +1 階', atkMult: 1.0, defMult: 1.0, moveMod: 0, critRate: 0.10, waterMap: false, yangBoost: 1.0, yinBoost: 1.0, rangeMod: 0, healMult: 1.3, taijiBonus: 20 }
 ];
 
+// v3.2 天人合一・六十四重卦完整對照表（上卦=場地天時 × 下卦=武將本命卦）
+const DATA_HEXAGRAM_64 = {
+  'qian_qian': { num: 1, symbol: '䷀', name: '乾為天', tier: 'pure', tag: '天人合一', desc: '主動行動後額外 +1 階戰意（每大回合限 1 次）' },
+  'kun_kun': { num: 2, symbol: '䷁', name: '坤為地', tier: 'pure', tag: '天人合一', desc: '免疫坤卦移動 -1；大回合初與切入坤卦時自動獲得 +45 護盾' },
+  'kan_zhen': { num: 3, symbol: '䷂', name: '水雷屯', tier: 'normal', tag: '常卦', desc: '' },
+  'gen_kan': { num: 4, symbol: '䷃', name: '山水蒙', tier: 'normal', tag: '常卦', desc: '' },
+  'kan_qian': { num: 5, symbol: '䷄', name: '水天需', tier: 'normal', tag: '常卦', desc: '' },
+  'qian_kan': { num: 6, symbol: '䷅', name: '天水訟', tier: 'normal', tag: '常卦', desc: '' },
+  'kun_kan': { num: 7, symbol: '䷆', name: '地水師', tier: 'normal', tag: '常卦', desc: '' },
+  'kan_kun': { num: 8, symbol: '䷇', name: '水地比', tier: 'normal', tag: '常卦', desc: '' },
+  'xun_qian': { num: 9, symbol: '䷈', name: '風天小畜', tier: 'normal', tag: '常卦', desc: '' },
+  'qian_dui': { num: 10, symbol: '䷉', name: '天澤履', tier: 'normal', tag: '常卦', desc: '' },
+  'kun_qian': { num: 11, symbol: '䷊', name: '地天泰', tier: 'counter', tag: '陰陽相濟', desc: '免疫坤卦移動 -1；主動行動後為 2 格內最低血友軍回復 12% 最大生命' },
+  'qian_kun': { num: 12, symbol: '䷋', name: '天地否', tier: 'counter', tag: '陰陽相濟', desc: '血量低於 60% 時受擊減傷 20%；主動攻擊後自身獲得 +35 護盾' },
+  'qian_li': { num: 13, symbol: '䷌', name: '天火同人', tier: 'normal', tag: '常卦', desc: '' },
+  'li_qian': { num: 14, symbol: '䷍', name: '火天大有', tier: 'normal', tag: '常卦', desc: '' },
+  'kun_gen': { num: 15, symbol: '䷎', name: '地山謙', tier: 'normal', tag: '常卦', desc: '' },
+  'zhen_kun': { num: 16, symbol: '䷏', name: '雷地豫', tier: 'normal', tag: '常卦', desc: '' },
+  'dui_zhen': { num: 17, symbol: '䷐', name: '澤雷隨', tier: 'normal', tag: '常卦', desc: '' },
+  'gen_xun': { num: 18, symbol: '䷑', name: '山風蠱', tier: 'normal', tag: '常卦', desc: '' },
+  'kun_dui': { num: 19, symbol: '䷒', name: '地澤臨', tier: 'normal', tag: '常卦', desc: '' },
+  'xun_kun': { num: 20, symbol: '䷓', name: '風地觀', tier: 'normal', tag: '常卦', desc: '' },
+  'li_zhen': { num: 21, symbol: '䷔', name: '火雷噬嗑', tier: 'normal', tag: '常卦', desc: '' },
+  'gen_li': { num: 22, symbol: '䷕', name: '山火賁', tier: 'normal', tag: '常卦', desc: '' },
+  'gen_kun': { num: 23, symbol: '䷖', name: '山地剝', tier: 'normal', tag: '常卦', desc: '' },
+  'kun_zhen': { num: 24, symbol: '䷗', name: '地雷復', tier: 'normal', tag: '常卦', desc: '' },
+  'qian_zhen': { num: 25, symbol: '䷘', name: '天雷無妄', tier: 'normal', tag: '常卦', desc: '' },
+  'gen_qian': { num: 26, symbol: '䷙', name: '山天大畜', tier: 'normal', tag: '常卦', desc: '' },
+  'gen_zhen': { num: 27, symbol: '䷚', name: '山雷頤', tier: 'normal', tag: '常卦', desc: '' },
+  'dui_xun': { num: 28, symbol: '䷛', name: '澤風大過', tier: 'normal', tag: '常卦', desc: '' },
+  'kan_kan': { num: 29, symbol: '䷜', name: '坎為水', tier: 'pure', tag: '天人合一', desc: '涉水不滯（無視積水）；主動行動後淨化自身 1 負面並回血 8%' },
+  'li_li': { num: 30, symbol: '䷝', name: '離為火', tier: 'pure', tag: '天人合一', desc: '攻擊帶負面／灼燒目標時無視 25% 防禦且傷害 +15%' },
+  'dui_gen': { num: 31, symbol: '䷞', name: '澤山咸', tier: 'counter', tag: '陰陽相濟', desc: '擋刀／分傷或反擊觸發時，自身回血 8% 並賦予 2 格內最低血友軍 +25 盾' },
+  'zhen_xun': { num: 32, symbol: '䷟', name: '雷風恆', tier: 'counter', tag: '陰陽相濟', desc: '閃避或反擊成功時，自身絕招 CD -1' },
+  'qian_gen': { num: 33, symbol: '䷠', name: '天山遯', tier: 'normal', tag: '常卦', desc: '' },
+  'zhen_qian': { num: 34, symbol: '䷡', name: '雷天大壯', tier: 'normal', tag: '常卦', desc: '' },
+  'li_kun': { num: 35, symbol: '䷢', name: '火地晉', tier: 'normal', tag: '常卦', desc: '' },
+  'kun_li': { num: 36, symbol: '䷣', name: '地火明夷', tier: 'normal', tag: '常卦', desc: '' },
+  'xun_li': { num: 37, symbol: '䷤', name: '風火家人', tier: 'normal', tag: '常卦', desc: '' },
+  'li_dui': { num: 38, symbol: '䷥', name: '火澤睽', tier: 'normal', tag: '常卦', desc: '' },
+  'kan_gen': { num: 39, symbol: '䷦', name: '水山蹇', tier: 'normal', tag: '常卦', desc: '' },
+  'zhen_kan': { num: 40, symbol: '䷧', name: '雷水解', tier: 'normal', tag: '常卦', desc: '' },
+  'gen_dui': { num: 41, symbol: '䷨', name: '山澤損', tier: 'counter', tag: '陰陽相濟', desc: '主動攻擊命中時，剝離目標最多 40 點護盾並轉化為自身護盾' },
+  'xun_zhen': { num: 42, symbol: '䷩', name: '風雷益', tier: 'counter', tag: '陰陽相濟', desc: '遠程攻擊距離每超過 1 格，暴擊率 +10%（上限 +30%）' },
+  'dui_qian': { num: 43, symbol: '䷪', name: '澤天夬', tier: 'normal', tag: '常卦', desc: '' },
+  'qian_xun': { num: 44, symbol: '䷫', name: '天風姤', tier: 'normal', tag: '常卦', desc: '' },
+  'dui_kun': { num: 45, symbol: '䷬', name: '澤地萃', tier: 'normal', tag: '常卦', desc: '' },
+  'kun_xun': { num: 46, symbol: '䷭', name: '地風升', tier: 'normal', tag: '常卦', desc: '' },
+  'dui_kan': { num: 47, symbol: '䷮', name: '澤水困', tier: 'normal', tag: '常卦', desc: '' },
+  'kan_xun': { num: 48, symbol: '䷯', name: '水風井', tier: 'normal', tag: '常卦', desc: '' },
+  'dui_li': { num: 49, symbol: '䷰', name: '澤火革', tier: 'normal', tag: '常卦', desc: '' },
+  'li_xun': { num: 50, symbol: '䷱', name: '火風鼎', tier: 'normal', tag: '常卦', desc: '' },
+  'zhen_zhen': { num: 51, symbol: '䷲', name: '震為雷', tier: 'pure', tag: '天人合一', desc: '本回合每移動 1 格傷害 +8%（上限 +32%）；所建箭塔攻 +20%' },
+  'gen_gen': { num: 52, symbol: '䷳', name: '艮為山', tier: 'pure', tag: '天人合一', desc: '未移動時免疫擊退與硬控；反擊與援護傷害 +30%' },
+  'xun_gen': { num: 53, symbol: '䷴', name: '風山漸', tier: 'normal', tag: '常卦', desc: '' },
+  'zhen_dui': { num: 54, symbol: '䷵', name: '雷澤歸妹', tier: 'normal', tag: '常卦', desc: '' },
+  'zhen_li': { num: 55, symbol: '䷶', name: '雷火豐', tier: 'normal', tag: '常卦', desc: '' },
+  'li_gen': { num: 56, symbol: '䷷', name: '火山旅', tier: 'normal', tag: '常卦', desc: '' },
+  'xun_xun': { num: 57, symbol: '䷸', name: '巽為風', tier: 'pure', tag: '天人合一', desc: '常駐閃避 +15%；主動攻擊命中時額外挫銳目標 -1 階（每大回合限 1 次）' },
+  'dui_dui': { num: 58, symbol: '䷹', name: '兌為澤', tier: 'pure', tag: '天人合一', desc: '治療與護盾效果 +25%；觸發太極合擊時雙方額外回血 10% 並獲 +15 盾' },
+  'xun_kan': { num: 59, symbol: '䷺', name: '風水渙', tier: 'normal', tag: '常卦', desc: '' },
+  'kan_dui': { num: 60, symbol: '䷻', name: '水澤節', tier: 'normal', tag: '常卦', desc: '' },
+  'xun_dui': { num: 61, symbol: '䷼', name: '風澤中孚', tier: 'normal', tag: '常卦', desc: '' },
+  'zhen_gen': { num: 62, symbol: '䷽', name: '雷山小過', tier: 'normal', tag: '常卦', desc: '' },
+  'kan_li': { num: 63, symbol: '䷾', name: '水火既濟', tier: 'counter', tag: '陰陽相濟', desc: '涉水不滯（無視積水）；本回合同時視為【陽/陰雙全】（任意相鄰友軍皆可太極合擊）' },
+  'li_kan': { num: 64, symbol: '䷿', name: '火水未濟', tier: 'counter', tag: '陰陽相濟', desc: '免疫灼燒傷害；每大回合首次受擊時額外 +1 階戰意' }
+};
+
+function getCompoundHexDef(upperHexId, lowerTrigramId) {
+  if (!upperHexId || !lowerTrigramId) return null;
+  const key = `${upperHexId}_${lowerTrigramId}`;
+  const def = DATA_HEXAGRAM_64[key];
+  if (!def) return null;
+  return { key, upper: upperHexId, lower: lowerTrigramId, ...def };
+}
+
+function getUnitCompoundHex(u, upperHexId = null) {
+  if (!u || u.isTower || u.isNeutral || !u.trigram) return null;
+  if (!upperHexId && typeof awaitingOpeningDivination !== 'undefined' && awaitingOpeningDivination) return null;
+  const up = upperHexId || (typeof getHex === 'function' ? getHex().id : 'qian');
+  return getCompoundHexDef(up, u.trigram);
+}
+
+function getUnitHexKey(u, upperHexId = null) {
+  const ch = getUnitCompoundHex(u, upperHexId);
+  return ch ? ch.key : null;
+}
+
+function getUnitHexTier(u, upperHexId = null) {
+  const ch = getUnitCompoundHex(u, upperHexId);
+  return ch ? ch.tier : null;
+}
+
+function getDuiPureBoostMult(unit) {
+  return (unit && getUnitHexKey(unit) === 'dui_dui') ? 1.25 : 1.0;
+}
+
+
 
 const DATA_HEX_SEALS = {
   qian: { id: 'qian', char: '乾', name: '乾・龍戰印', color: '#ecd29b', bg: 'rgba(66, 48, 18, 0.92)', short: '本回合攻+25%、暴+35%', desc: '拾取後本回合攻擊 +25%、暴擊率 +35%（持續至本次行動結束）。' },
@@ -900,6 +998,16 @@ function openPvpHeroPreview(heroId) {
       </div>
       ${aura ? `<div style="background:linear-gradient(180deg,#2a2010,#17120a); border:1px solid #d4af6a; border-radius:6px; padding:6px 8px; font-size:0.74rem; color:#fff0cc; margin-bottom:5px; line-height:1.45;">👑 <strong style="color:#ffd98a;">#1 主帥光環【${aura.name}】</strong>：${aura.desc}</div>` : ''}
       ${passiveTxt ? `<div style="background:#101e1d; border:1px solid #3f756e; border-radius:6px; padding:5px 8px; font-size:0.71rem; color:#cdeae6; margin-bottom:5px; line-height:1.45;">✦ <strong style="color:#8ec9c2;">專屬特性</strong>：${passiveTxt}</div>` : ''}
+      ${(() => {
+        const oppId = (DATA_HEXAGRAMS.find(h => h.id === tpl.trigram) || {}).opposite;
+        const pureDef = getCompoundHexDef(tpl.trigram, tpl.trigram);
+        const ctrDef = oppId ? getCompoundHexDef(oppId, tpl.trigram) : null;
+        if (!pureDef) return '';
+        return `<div style="background:#1a1610; border:1px solid #8c6d3b; border-radius:6px; padding:5px 8px; font-size:0.70rem; color:#e5dcc8; margin-bottom:5px; line-height:1.45;">
+          <div><strong style="color:#ffd98a;">${pureDef.symbol} ${pureDef.name}（天人合一・遇${TRIGRAM_LABELS[tpl.trigram]}）</strong>：${pureDef.desc}</div>
+          ${ctrDef ? `<div style="margin-top:2px;"><strong style="color:#8ec9c2;">${ctrDef.symbol} ${ctrDef.name}（陰陽相濟・遇${TRIGRAM_LABELS[oppId]}）</strong>：${ctrDef.desc}</div>` : ''}
+        </div>`;
+      })()}
       ${wEq ? `<div style="font-size:0.72rem; color:#d6cebf; margin-bottom:6px;"><strong>專武【${wEq.name}】（戰意≥2開鋒）：</strong>${wEq.shortDesc}</div>` : ''}
       ${jHtml}
       <div class="skill-orb-bar${skillCnt >= 5 ? ' count-5' : ''}" style="margin-top:6px;">${skillsHtml}</div>`,
@@ -923,8 +1031,17 @@ function buildUnitStatusDetailsHtml(u) {
     }
 
   }
-  if (hasHexResonance(u)) {
-    buffs.push(`☯ <strong>天時共鳴【${hex.name}】</strong>：全傷害 +15%、承受傷害 -10%`);
+  const compHex = getUnitCompoundHex(u);
+  if (compHex) {
+    const upLbl = TRIGRAM_LABELS[compHex.upper] || '';
+    const loLbl = TRIGRAM_LABELS[compHex.lower] || '';
+    if (compHex.tier === 'pure') {
+      buffs.push(`<span style="color:#ffd98a;"><strong>${compHex.symbol} 【${compHex.name}・天人合一】</strong></span>（上${upLbl}下${loLbl}）：${compHex.desc}`);
+    } else if (compHex.tier === 'counter') {
+      buffs.push(`<span style="color:#8ec9c2;"><strong>${compHex.symbol} 【${compHex.name}・陰陽相濟】</strong></span>（上${upLbl}下${loLbl}）：${compHex.desc}`);
+    } else {
+      buffs.push(`<span style="color:#bdb5a6;"><strong>${compHex.symbol} 【${compHex.name}】</strong></span>（上${upLbl}下${loLbl}）：依天時【${hex.name}】常規生效`);
+    }
   }
   if (isPvpBattle() && getHeroKey(u) === 'p_zhonggong' && PVP_ALTAR_SET.has(keyOf(u.r, u.c))) {
     buffs.push(`⛰ <strong>杏壇坐鎮</strong>：防禦 +25%、免疫擊退`);
@@ -1100,10 +1217,11 @@ function openPvpUnitDetail(unitId) {
 function hasEnemyTrait(u, tid) {
   return Boolean(u && u.team === 'enemy' && Array.isArray(u.enemyTraits) && u.enemyTraits.includes(tid));
 }
-function applyHealAmount(u, rawAmt) {
+function applyHealAmount(u, rawAmt, caster = null) {
   if (!u || u.hp <= 0 || rawAmt <= 0) return 0;
   const yanCmdM = (isPvpBattle() && getTeamCommander(u.team) === 'p_yanzhengzai') ? 1.20 : 1.0;
-  const eff = Math.max(1, Math.round(rawAmt * yanCmdM * (u.grievousTurns > 0 ? 0.5 : 1.0)));
+  const duiM = (getUnitHexKey(caster || u) === 'dui_dui' || getUnitHexKey(u) === 'dui_dui') ? 1.25 : 1.0;
+  const eff = Math.max(1, Math.round(rawAmt * yanCmdM * duiM * (u.grievousTurns > 0 ? 0.5 : 1.0)));
   const real = Math.min(u.maxHp - u.hp, eff);
   if (real > 0) u.hp += real;
   return real;

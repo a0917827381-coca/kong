@@ -289,9 +289,8 @@ function isJadeAwakened(u, jadeId) {
   return Boolean(js && js.trigram === u.trigram);
 }
 function hasHexResonance(u) {
-  if (!u || !isHumanControlledTeam(u.team) || !Array.isArray(u.jadeSlips) || !u.jadeSlips.length) return false;
-  const curHexId = getHex().id;
-  return u.jadeSlips.some(jid => DATA_JADE_SLIPS[jid] && DATA_JADE_SLIPS[jid].trigram === curHexId);
+  if (!u || !isHumanControlledTeam(u.team)) return false;
+  return getUnitHexTier(u) === 'pure';
 }
 function getJadeForStage(stageId) {
   return Object.values(DATA_JADE_SLIPS).find(j => j.stageId === stageId) || null;
@@ -2254,7 +2253,7 @@ function showJadeReadonlyDialog(uid, jadeId) {
       <div style="padding:7px 9px; border-radius:5px; background:${awakened ? '#2b1e10' : '#121314'}; border:1px solid ${awakened ? '#d4af6a' : '#3a352c'}; color:${awakened ? '#ffe7b3' : '#9a9284'};">
         ${js.awakenDesc}${awakened ? ' <strong style="color:#79c997;">（已生效！）</strong>' : `（需本命【${TRIGRAM_LABELS[js.trigram]}卦】武將裝備）`}
       </div>
-      <div style="margin-top:6px; font-size:0.72rem; color:#8ec9c2;">天時共鳴：場上為【${TRIGRAM_LABELS[js.trigram]}卦】時，全傷害 +15%、承受傷害 -10%</div>`,
+      <div style="margin-top:6px; font-size:0.72rem; color:#8ec9c2;">天人合一重卦：當場地天時（上卦）與武將本命（下卦）相合或對沖時，觸發專屬六十四卦奇變！</div>`,
     actions: [{ label: '關閉', cls: 'primary' }]
   });
 }
@@ -2361,7 +2360,7 @@ function showJadeVaultDetailDialog(uid, slotIdx, jadeId) {
       <div style="padding:7px 9px; border-radius:5px; background:${matchNatal ? '#2b1e10' : '#121314'}; border:1px solid ${matchNatal ? '#d4af6a' : '#3a352c'}; color:${matchNatal ? '#ffe7b3' : '#9a9284'};">
         ${js.awakenDesc}
       </div>
-      <div style="margin-top:6px; font-size:0.72rem; color:#8ec9c2;">天時共鳴：場上天時為【${TRIGRAM_LABELS[js.trigram]}卦】時，全傷害 +15%、承受傷害 -10%。</div>`,
+      <div style="margin-top:6px; font-size:0.72rem; color:#8ec9c2;">天人合一重卦：當場地天時（上卦）與武將本命（下卦）相合或對沖時，觸發專屬六十四卦奇變。</div>`,
     actions
   });
 }
