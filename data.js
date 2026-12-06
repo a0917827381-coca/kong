@@ -358,7 +358,7 @@ const DATA_SKILLS = {
 
   // 3. 子路
   lu_basic:   { name: '長纓突刺', range: 2, rangeText: '突刺 2 格(貫穿)', qiCost: 0, type: 'pierce', mult: 1.30, desc: '射程 2 格長戟突刺（1.3×攻，戰意 +1 階；二階專武必暴），攻擊後若敵人背後為空地則直接貫穿位移 1 格。' },
-  lu_skill:   { name: '暴虎馮河', range: 4, rangeText: '無視地形衝鋒4格', qiCost: 2, cd: 2, type: 'charge_stun', mult: 1.85, desc: '【戰意≥2｜CD 2】無視地形直線衝鋒 4 格重擊目標（1.85×攻、穿防 30%）並暈眩 1 回合（不再自破防）。' },
+  lu_skill:   { name: '暴虎馮河', range: 4, rangeText: '衝鋒4格(2段/暈眩)', qiCost: 2, cd: 2, type: 'charge_stun', mult: 1.85, desc: '【戰意≥2｜CD 2】無視地形直線衝鋒 4 格發動 2 段連擊（總計 1.85×攻、穿防 30%）並暈眩 1 回合（不再自破防）。' },
   lu_ult:     { name: '結纓而死', range: 0, rangeText: '自身(不限血量)', qiCost: 4, cd: 3, qiDrop: 2, type: 'self_berserk', desc: '【戰意≥4｜CD 3｜落2階】2 回合內鎖血 1 點、攻擊 +60%、每次受擊必發動 140% 反擊（血量 <50% 時額外回血 30%）。' },
 
   // 4. 子貢
@@ -398,7 +398,7 @@ const DATA_SKILLS = {
 
   // 11. 子夏
   zixia_basic:{ name: '百步穿楊', range: 4, rangeText: '2~4格(未移5格/1格盲區)', qiCost: 0, type: 'armor_pierce', mult: 1.30, desc: '精準狙擊（1.3×攻、穿防 45%，戰意 +1 階）。有 1 格近身盲區，二階專武未移動時射程達 5 格。' },
-  zixia_skill:{ name: '切問而近思', range: 4, rangeText: '2~4格(易傷/1格盲區)', qiCost: 2, cd: 2, type: 'mark_vuln', mult: 1.30, desc: '【戰意≥2｜CD 2】射出穿甲破綻箭（1.3×攻、穿防 45%、二階專武必暴）並附加 2 回合【易傷 +35%】且無法閃避。' },
+  zixia_skill:{ name: '切問而近思', range: 4, rangeText: '2~4格(2段/易傷)', qiCost: 2, cd: 2, type: 'mark_vuln', mult: 1.30, desc: '【戰意≥2｜CD 2】射出 2 段穿甲連珠箭（總計 1.35×攻、穿防 45%、二階專武必暴）並附加 2 回合【易傷 +35%】且無法閃避。' },
   zixia_ult:  { name: '博學而篤志', range: 6, rangeText: '直線 6 格貫穿神箭', qiCost: 4, cd: 3, qiDrop: 2, type: 'full_line_arrow', desc: '【戰意≥4｜CD 3｜落2階】直線 6 格貫穿神箭（2.0×攻、穿防 60% 必暴＋清盾）；僅命中 1 敵觸發【貫心】傷害再 ×1.3！' },
 
   // 12. 南子
@@ -409,7 +409,7 @@ const DATA_SKILLS = {
   // 13. 泰山婦人
   taishan_basic:{ name: '哀歌泣血', range: 2, rangeText: '遠程 2 格(竊盾增傷)', qiCost: 0, type: 'taishan_wail', mult: 1.15, desc: '怨念打擊（1.15×攻，戰意 +1 階），目標每有 1 個狀態增傷 20%，命中帶盾敵軍竊取最多 25 盾。' },
   taishan_skill:{ name: '苛政猛於虎', range: 3, rangeText: '3格十字(真傷+挫銳)', qiCost: 2, cd: 2, type: 'harsh_tax_curse', desc: '【戰意≥2｜CD 2】射程 3 格、目標及周圍 1 格（十字 5 格）猛虎撲咬：造成 45 真傷（有盾額外 +20 破盾真傷）並挫銳 -1 階；若擊殺敵軍則本招 CD 歸零！' },
-  taishan_ult:  { name: '三世之怨', range: 3, rangeText: '3格三虎吞噬挫銳', qiCost: 4, cd: 3, qiDrop: 2, type: 'three_tigers', desc: '【戰意≥4｜CD 3｜落2階】召喚三頭幽冥猛虎撲擊目標及周圍 1 格（1.4×攻），吞噬全部護盾與增益轉化為生命，並使主目標挫銳 -2 階！' },
+  taishan_ult:  { name: '三世之怨', range: 3, rangeText: '3格十字(3段吞噬)', qiCost: 4, cd: 3, qiDrop: 2, type: 'three_tigers', desc: '【戰意≥4｜CD 3｜落2階】召喚三頭幽冥猛虎對目標及周圍 1 格發動 3 段連撲（總計 1.4×攻），吞噬全部護盾與增益轉化為生命，並使主目標挫銳 -2 階！' },
 
   // 14. 阿谷處女
   agu_basic:  { name: '浣紗拂水', range: 1, rangeText: '近戰 1 格(+30%閃避)', qiCost: 0, type: 'agu_dodge', mult: 1.25, desc: '靈巧近戰打擊（1.25×攻，戰意 +1 階），攻擊後自身獲得 +30% 閃避率，持續 1 回合。' },

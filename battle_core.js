@@ -1883,7 +1883,15 @@ async function executePlayerAction(unit, mode, tr, tc) {
         if (stopR >= 0 && stopR < GRID_SIZE && stopC >= 0 && stopC < GRID_SIZE && !getUnitAt(stopR, stopC)) { unit.r = stopR; unit.c = stopC; }
         renderUnits(); triggerCameraShake(5, 180);
         const csCrit = combatRandom() < (hex.critRate + 0.15 + getTeamCmdCritBonus(unit.team));
-        await applyDamage(e, calcDamage(stats.atk * sk.mult * hex.yangBoost, getEffectiveStats(e).def * 0.7, csCrit, e, unit), csCrit, false, unit);
+        const csTotal = calcDamage(stats.atk * sk.mult * hex.yangBoost, getEffectiveStats(e).def * 0.7, csCrit, e, unit);
+        const csHit1 = Math.max(1, Math.floor(csTotal / 2));
+        const csHit2 = Math.max(1, csTotal - csHit1);
+        await applyDamage(e, csHit1, csCrit, false, unit);
+        if (e.hp > 0 && unit.hp > 0) {
+          await sleep(95);
+          VfxEngine.spawnPierce(unit.r, unit.c, e.r, e.c, '#f0a45d');
+          await applyDamage(e, csHit2, csCrit, false, unit);
+        }
         if (e.hp > 0) { if (hasActiveAffix('stoic_wood') || e.ultAlert) spawnFloatText(e.r, e.c, e.ultAlert ? '警覺免暈！' : '剛毅免疫！', 'info'); else if (!tryBlockHardCC(e, '暈眩')) { e.stunned = true; loseMorale(e, 1, '受控挫銳'); spawnFloatText(e.r, e.c, '暈眩！', 'info'); } }
       } else if (sk.type === 'bribe') {
         const e = getUnitAt(tr, tc); if (!e) return; primaryEnemy = e; AudioManager.play('taiji');
@@ -1980,8 +1988,14 @@ async function executePlayerAction(unit, mode, tr, tc) {
         await VfxEngine.fireProjectile(unit.r, unit.c, e.r, e.c, 'arrow', '#8ec9c2');
         e.vulnerableTurns = 2;
         const mvCrit = Boolean((unit.equip && unit.equip.weapon === 'ex_zixia') || combatRandom() < (hex.critRate + (unit.bonusCrit || 0) + getTeamCmdCritBonus(unit.team)));
-        const mvDmg = calcDamage(stats.atk * 1.35, getEffectiveStats(e).def * 0.55, mvCrit, e);
-        await applyDamage(e, mvDmg, mvCrit, false, unit);
+        const mvTotal = calcDamage(stats.atk * 1.35, getEffectiveStats(e).def * 0.55, mvCrit, e, unit);
+        const mvHit1 = Math.max(1, Math.floor(mvTotal / 2));
+        const mvHit2 = Math.max(1, mvTotal - mvHit1);
+        await applyDamage(e, mvHit1, mvCrit, false, unit);
+        if (e.hp > 0 && unit.hp > 0) {
+          await VfxEngine.fireProjectile(unit.r, unit.c, e.r, e.c, 'arrow', '#8ec9c2');
+          await applyDamage(e, mvHit2, mvCrit, false, unit);
+        }
         if (e.hp > 0) spawnFloatText(e.r, e.c, '易傷+35%！', 'info');
       } else if (sk.type === 'stealth_charm') {
         const e = getUnitAt(tr, tc); if (!e) return; primaryEnemy = e; AudioManager.play('guqin');
@@ -2375,21 +2389,31 @@ async function executePlayerAction(unit, mode, tr, tc) {
         focusCameraOn(tr, tc); await sleep(140);
         let totalSteal = 0;
         const targets = units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(tr, tc, x.r, x.c) <= 1);
-        for (let w = 0; w < 3; w++) {
-          VfxEngine.spawnClaw(tr, tc, w % 2 === 0 ? '#c83e37' : '#9370a8');
-          triggerCameraShake(5, 120);
-          await sleep(90);
-        }
-        triggerImpactFrame();
+        const dmgPlan = new Map();
         for (const e of targets) {
-          if (e.hp <= 0) continue;
-          primaryEnemy = e;
-          VfxEngine.spawnClaw(e.r, e.c, '#c83e37');
           if (e.shield > 0) { totalSteal += e.shield; e.shield = 0; }
           if (e.buffTurns > 0) { totalSteal += 20; e.buffTurns = 0; }
           if (e.r === tr && e.c === tc) loseMorale(e, 2, '三虎挫銳');
-          await applyDamage(e, calcDamage(stats.atk * 1.40, getEffectiveStats(e).def * 0.7, false, e, unit), false, false, unit);
+          const tot = calcDamage(stats.atk * 1.40, getEffectiveStats(e).def * 0.7, false, e, unit);
+          const h1 = Math.max(1, Math.floor(tot / 3));
+          const h2 = Math.max(1, Math.floor((tot - h1) / 2));
+          const h3 = Math.max(1, tot - h1 - h2);
+          dmgPlan.set(e.id, [h1, h2, h3]);
         }
+        window._activeAoeHit = true;
+        for (let w = 0; w < 3; w++) {
+          const aliveInCross = targets.filter(e => e.hp > 0);
+          if (!aliveInCross.length) break;
+          triggerCameraShake(5, 120);
+          if (w === 2) triggerImpactFrame();
+          for (const e of aliveInCross) {
+            primaryEnemy = e;
+            VfxEngine.spawnClaw(e.r, e.c, w % 2 === 0 ? '#c83e37' : '#9370a8');
+            await applyDamage(e, dmgPlan.get(e.id)[w], false, false, unit);
+          }
+          await sleep(80);
+        }
+        window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
         const heal = Math.min(unit.maxHp - unit.hp, 25 + totalSteal);
         unit.hp += heal; VfxEngine.spawnRipple(unit.r, unit.c, '#79c997', 2, false);
