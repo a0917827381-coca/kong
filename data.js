@@ -299,7 +299,7 @@ const DATA_HEXAGRAM_64 = {
   'xun_dui': { num: 61, symbol: '䷼', name: '風澤中孚', tier: 'normal', tag: '常卦', desc: '' },
   'zhen_gen': { num: 62, symbol: '䷽', name: '雷山小過', tier: 'normal', tag: '常卦', desc: '' },
   'kan_li': { num: 63, symbol: '䷾', name: '水火既濟', tier: 'counter', tag: '陰陽相濟', desc: '涉水不滯（無視積水）；本回合同時視為【陽/陰雙全】（任意相鄰友軍皆可太極合擊）' },
-  'li_kan': { num: 64, symbol: '䷿', name: '火水未濟', tier: 'counter', tag: '陰陽相濟', desc: '免疫灼燒傷害；每大回合首次受擊時額外 +1 階戰意' }
+  'li_kan': { num: 64, symbol: '䷿', name: '火水未濟', tier: 'counter', tag: '陰陽相濟', desc: '承受灼燒傷害減半（-50%）；每大回合首次受擊時額外 +1 階戰意' }
 };
 
 function getCompoundHexDef(upperHexId, lowerTrigramId) {
@@ -349,7 +349,7 @@ const DATA_SKILLS = {
   // 1. 孔子
   kong_basic: { name: '六藝兼通', range: 1, rangeText: '近戰 1 格(挫銳)', qiCost: 0, type: 'kong_adaptive', mult: 1.20, desc: '近戰劍擊（1.2×攻，戰意 +1 階），依目標附加破防或沉默 1 回合（二階專武同時破防＋沉默），並挫銳 -1 階。' },
   kong_skill: { name: '有教無類', range: 3, rangeText: '周圍 3 格友軍', qiCost: 2, cd: 2, type: 'aoe_buff', desc: '【戰意≥2｜CD 2】清除周圍 3 格友軍負面，賦予攻防 +20%、移動 +1（2回合）並回血 15%，指定中心目標額外 +1 戰意。' },
-  kong_ult:   { name: '朝聞道，夕死可矣', range: 5, rangeText: '直線 5 格貫穿', qiCost: 4, cd: 3, qiDrop: 2, type: 'line_true', desc: '【戰意≥4｜CD 3｜落2階】燃燒當前 50% HP，對直線 5 格造成（攻擊×1.85＋燒血×1.0）真實傷害；若擊殺敵軍則回滿血並無敵 1 回合。' },
+  kong_ult:   { name: '朝聞道，夕死可矣', range: 5, rangeText: '直線 5 格貫穿', qiCost: 4, cd: 3, qiDrop: 2, type: 'line_true', desc: '【戰意≥4｜CD 3｜落2階】燃燒當前 50% HP，對直線 5 格造成（攻擊×1.85＋燒血×1.0）真實傷害；若擊殺敵軍則回滿血並獲 1 回合金身減傷 50%。' },
 
   // 2. 顏回
   hui_basic:  { name: '聞一知十', range: 2, rangeText: '遠程 2 格(追擊)', qiCost: 0, type: 'hui_echo', mult: 1.15, desc: '遠程文氣攻擊（1.15×攻，戰意 +1 階）；若目標帶有負面狀態，額外追加 1 次 0.8× 連帶領悟打擊。' },
@@ -418,7 +418,7 @@ const DATA_SKILLS = {
 
   // 15. 顏徵在
   yan_basic:  { name: '俎豆禮容', range: 2, rangeText: '遠程 2 格(制高戰意)', qiCost: 0, type: 'yan_purify', mult: 1.15, desc: '禮法光波（1.15×攻，戰意 +1 階），對戰意 ≥3 階敵軍（或首領）傷害 +35% 並挫銳 -1 階！' },
-  yan_skill:  { name: '慈母教誨', range: 3, rangeText: '3格友軍(十字群盾)', qiCost: 2, cd: 2, type: 'mother_shield', desc: '【戰意≥2｜CD 2】為目標及周圍 1 格友軍賦予 +90 點【禮容護盾】並淨化負面，護盾期間免疫控場與暴擊。' },
+  yan_skill:  { name: '慈母教誨', range: 3, rangeText: '3格友軍(十字群盾)', qiCost: 2, cd: 2, type: 'mother_shield', desc: '【戰意≥2｜CD 2】為目標及周圍 1 格友軍賦予 +90 點【禮容護盾】並淨化負面，護盾期間減傷 20% 並免疫控場與暴擊。' },
   yan_ult:    { name: '聖母庇佑', range: 0, rangeText: '復活反殺/群淨護盾', qiCost: 4, cd: 3, qiDrop: 2, type: 'revive_aura', desc: '【戰意≥4｜CD 3｜落2階】復活 1 名本場陣亡友軍（65% 血、2 階戰意、立即 1 AP 可行動、首擊增傷 +20% 與 1 回合減傷 50%）；若無人陣亡則全軍淨化負面、回血 40%、獲 +45 免控護盾並攻防 +20%！' }
 };
 
@@ -446,7 +446,7 @@ const DATA_UNITS = {
   // ---- v2.0 第三方中立靈獸（東西翼對稱爭奪） ----
   neutral_turtle: { id: 'neutral_turtle', char: '龜', name: '洛水靈龜', role: '中立靈獸・反傷25%／擊殺全軍回血+50盾+1戰意', team: 'neutral', isNeutral: true, neutralKind: 'turtle', color: '#0f766e', yinYang: '陰', trigram: 'kan', maxHp: 260, baseAtk: 44, baseDef: 48, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/turtle.png' },
   neutral_tiger:  { id: 'neutral_tiger',  char: '虎', name: '泰山白虎', role: '中立靈獸・擊殺全軍攻+20%／尾刀+1戰意穿防', team: 'neutral', isNeutral: true, neutralKind: 'tiger',  color: '#b45309', yinYang: '陽', trigram: 'li',  maxHp: 220, baseAtk: 74, baseDef: 24, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/tiger.png' },
-  neutral_qilin:  { id: 'neutral_qilin',  char: '麟', name: '西狩麒麟', role: '中立聖獸・擊殺+1杏壇分+無敵', team: 'neutral', isNeutral: true, neutralKind: 'qilin',  color: '#9333ea', yinYang: '陽/陰', trigram: 'qian', maxHp: 320, baseAtk: 64, baseDef: 40, baseMove: 0, range: 2, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/qilin.png' },
+  neutral_qilin:  { id: 'neutral_qilin',  char: '麟', name: '西狩麒麟', role: '中立聖獸・擊殺+1杏壇分+減傷50%', team: 'neutral', isNeutral: true, neutralKind: 'qilin',  color: '#9333ea', yinYang: '陽/陰', trigram: 'qian', maxHp: 320, baseAtk: 64, baseDef: 40, baseMove: 0, range: 2, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/qilin.png' },
 
   // ---- 召喚單位與敵軍 ----
   chariot:     { id: 'chariot', char: '車', name: '僱傭戰車', role: '召喚單位・近戰衝撞', team: 'player', color: '#b45309', yinYang: '陽', trigram: 'zhen', maxHp: 115, baseAtk: 38, baseDef: 16, baseMove: 4, basicId: 'kong_basic', skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/chariot.png' },
@@ -512,7 +512,7 @@ const DATA_JADE_SLIPS = {
     id: 'jade_shizhe', name: '逝者如斯', trigram: 'kan', stageId: 'chencai', sourceLabel: '坎卦本命天賦（顏回、冉伯牛、泰山婦人）',
     shortBase: '20%吸血轉盾・每回合自淨回血8%',
     baseDesc: '無視積水減速、造成傷害的 20% 轉為生命（溢出轉護盾上限 35% 血）；每大回合自動淨化 1 負面並回血 8%。',
-    awakenDesc: '【䷜ 坎為水・合一】涉水不滯、主動行動後自淨1負面並回8%血｜【䷿ 火水未濟・相濟】遇離免灼燒、每回合首傷+1戰意。'
+    awakenDesc: '【䷜ 坎為水・合一】涉水不滯、主動行動後自淨1負面並回8%血｜【䷿ 火水未濟・相濟】遇離灼燒傷減半、每回合首傷+1戰意。'
   },
   jade_shashen: {
     id: 'jade_shashen', name: '殺身成仁', trigram: 'li', stageId: 'qi_jiagu', sourceLabel: '離卦本命天賦（子路、子夏）',
@@ -1078,13 +1078,13 @@ function buildUnitStatusDetailsHtml(u) {
   if (u.hasteBuffTurns > 0) buffs.push(`🎵 <strong>武城弦歌</strong>：移動 +2、暴擊 +20%（剩 ${u.hasteBuffTurns} 回合）`);
   if (u.guardTurns > 0) buffs.push(`🛡 <strong>防禦姿態</strong>：承受傷害 -25%（剩 ${u.guardTurns} 回合）`);
   if (u.fortressTurns > 0) buffs.push(`🏯 <strong>宗廟之器</strong>：防禦 +80%、移動降為 0（剩 ${u.fortressTurns} 回合）`);
-  if (u.invincibleTurns > 0) buffs.push(`✨ <strong>無敵金身</strong>：免疫所有傷害（剩 ${u.invincibleTurns} 回合）`);
+  if (u.invincibleTurns > 0) buffs.push(`✨ <strong>金身減傷</strong>：承受所有傷害 -50%（剩 ${u.invincibleTurns} 回合）`);
   if (u.lockHpTurns > 0) buffs.push(`🔥 <strong>結纓鎖血</strong>：鎖血 1 點、攻擊 ×2、受擊必 150% 反擊（剩 ${u.lockHpTurns} 回合）`);
   if (u.reviveGuardTurns > 0) buffs.push(`🌟 <strong>英靈庇佑</strong>：復活後承受傷害 -50%（剩 ${u.reviveGuardTurns} 回合）`);
   if (u.stealthTurns > 0) buffs.push(`🌫 <strong>帷幕隱身</strong>：無法被單體鎖定，出手傷 +40%（剩 ${u.stealthTurns} 回合）`);
   if (u.dodgeCounterTurns > 0) buffs.push(`💫 <strong>機鋒反擊</strong>：80% 閃避並反擊挫銳 -1 階（剩 ${u.dodgeCounterTurns} 回合）`);
   if (u.dodgeBonusTurns > 0) buffs.push(`🌊 <strong>浣紗身法</strong>：閃避率 +30%（剩 ${u.dodgeBonusTurns} 回合）`);
-  if (u.motherShieldActive && u.shield > 0) buffs.push(`🏮 <strong>禮容護盾</strong>：當前護盾 ${u.shield} 點，護盾期間免疫控場`);
+  if (u.motherShieldActive && u.shield > 0) buffs.push(`🏮 <strong>禮容護盾</strong>：當前護盾 ${u.shield} 點，護盾期間減傷 20% 且免疫控場與暴擊`);
   if (u.thornsShield > 0) buffs.push(`🦔 <strong>角力反傷</strong>：受近戰攻擊時反彈傷害（餘量 ${u.thornsShield}）`);
   if (u.fatalShield) buffs.push(`🪷 <strong>心齋抵死</strong>：可抵擋 1 次致命傷並轉為回血`);
   if (u.linkGuardianId && u.linkTurns > 0) {
@@ -1152,7 +1152,7 @@ function openNeutralBeastDetail(unitId) {
     },
     qilin: {
       seal: '麟', tag: '第 4 回合兩翼清空降臨・中立聖獸',
-      teamReward: '所屬陣營直接獲得 <strong>+1 杏壇積分</strong>，且全軍立即淨化並獲 <strong>1 回合無敵</strong>！',
+      teamReward: '所屬陣營直接獲得 <strong>+1 杏壇積分</strong>，且全軍立即淨化並獲 <strong>1 回合金身減傷 50%</strong>！',
       killerReward: '尾刀瞬間可改寫戰局勝負（達 3 分直接獲勝）！',
       tip: '射程 2 格且雙防紮實，務必提防對手在殘血時用遠程或突進偷走尾刀！'
     }
@@ -1241,7 +1241,7 @@ const BOND_PAIRS = [
   { id: 'kong_lu',          name: '孔子 × 子路',         comboName: '死生有命', unlockLv: 2, desc: '相鄰戰意≥4：雙人合攻 2.2× 穿防 50% 必暴斬首＋暈眩＋孔子瞬移！' },
   { id: 'gong_wo',          name: '子貢 × 宰我',         comboName: '端木賜問', unlockLv: 2, desc: '夾擊或相鄰戰意≥4：強制扣目標50%現血、清空煞氣歸零＋懷疑人生3回合' },
   { id: 'ziyou_zixia',      name: '子游 × 子夏',         comboName: '文學雙璧', unlockLv: 2, desc: '距離≤3戰意≥4：天籟聚攏全敵＋萬箭齊發毀滅清場' },
-  { id: 'trio',             name: '孔門三傑(孔/路/回)',   comboName: '君子固窮', unlockLv: 2, desc: '全軍均血<25%：全軍血量百分比反轉＋無敵3回合＋雙倍攻' },
+  { id: 'trio',             name: '孔門三傑(孔/路/回)',   comboName: '君子固窮', unlockLv: 2, desc: '全軍均血<25%：全軍血量百分比反轉＋金身減傷50%(2回合)＋鎖血2回合＋攻+60%' },
   { id: 'kong_nanzi',       name: '孔子 × 南子',         comboName: '天厭之！', unlockLv: 2, desc: '相鄰戰意≥4：全場敵軍混亂自相殘殺＋九天神雷雙倍暴擊' },
   { id: 'lu_taishan',       name: '子路 × 泰山婦人',      comboName: '以直報怨', unlockLv: 2, desc: '相鄰戰意≥4：白額猛虎衝陣造成範圍真傷並附大範圍暈眩' },
   { id: 'min_boniu',        name: '閔子騫 × 冉伯牛',      comboName: '冰心同命', unlockLv: 2, desc: '相鄰戰意≥4：將全軍所有負面狀態轉嫁給3格內敵軍並附極寒緩速、破防與真傷，同時全隊獲厚護盾＋減傷' },

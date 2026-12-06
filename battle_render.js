@@ -1710,7 +1710,7 @@ function renderUnits() {
     if (u.grievousTurns > 0) flags.push('傷');
     if (u.hasTigerPen) flags.push('🐯');
     if (u.hasTurtleShell) flags.push('🐢');
-    if (u.invincibleTurns > 0) flags.push('無敵');
+    if (u.invincibleTurns > 0) flags.push('金身');
     if (u.lockHpTurns > 0) flags.push('鎖血');
     if (u.fatalShield) flags.push('齋');
     if (u.stunned) flags.push('暈');
@@ -1721,7 +1721,7 @@ function renderUnits() {
     if (u.confusedTurns > 0) flags.push('亂');
     if (u.frozenTurns > 0) flags.push('凍');
     if (u.burnTurns > 0) flags.push((u.burnStacks || 1) > 1 ? `🔥${u.burnStacks}` : '🔥');
-    if (u.internalBleedTurns > 0) flags.push('傷');
+    if (u.internalBleedTurns > 0) flags.push((u.bleedStacks || 1) > 1 ? `🩸${u.bleedStacks}` : '傷');
     if (u.harshTaxTurns > 0) flags.push('苛');
     if (u.doubtTurns > 0) flags.push('疑');
     if (u.tauntTurns > 0) flags.push('嘲');

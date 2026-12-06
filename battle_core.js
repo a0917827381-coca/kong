@@ -175,11 +175,13 @@ const MAX_BLEED_STACKS = 5;
 const MAX_DOT_BURST_PER_ROUND = 3;
 
 function triggerDotCleanseBacklash(u, kind, stacks) {
-  if (!u || u.hp <= 0 || stacks <= 0 || u.invincibleTurns > 0) return 0;
-  if (kind === 'burn' && getUnitHexKey(u) === 'li_kan') return 0;
+  if (!u || u.hp <= 0 || stacks <= 0) return 0;
   const pct = (kind === 'burn') ? 0.04 : 0.03;
   const minPerStack = (kind === 'burn') ? 6 : 5;
-  const rawDmg = Math.max(minPerStack * stacks, Math.round(u.maxHp * pct * stacks));
+  let mult = 1.0;
+  if (kind === 'burn' && getUnitHexKey(u) === 'li_kan') mult *= 0.5;
+  if (u.invincibleTurns > 0) mult *= 0.5;
+  const rawDmg = Math.max(1, Math.round(Math.max(minPerStack * stacks, Math.round(u.maxHp * pct * stacks)) * mult));
   const real = Math.max(0, Math.min(u.hp - 1, rawDmg));
   if (real > 0) {
     u.hp -= real;
@@ -209,23 +211,21 @@ function clearSingleDebuffKey(u, dk, triggerBacklash = true) {
 
 async function applyBurnStack(target, turns = 2, stacks = 1, sourceAttacker = null, allowBurst = true) {
   if (!target || target.hp <= 0 || stacks <= 0) return;
-  if (getUnitHexKey(target) === 'li_kan') {
-    spawnFloatText(target.r, target.c, '火水未濟免灼', 'info');
-    return;
-  }
   const cur = (target.burnTurns > 0) ? Math.max(1, target.burnStacks || 1) : 0;
   const rawNext = cur + stacks;
   const overflow = Math.max(0, rawNext - MAX_BURN_STACKS);
   target.burnStacks = Math.min(MAX_BURN_STACKS, rawNext);
   target.burnTurns = Math.max(target.burnTurns || 0, turns);
   if (overflow > 0 && allowBurst) {
+    const isLiKan = (getUnitHexKey(target) === 'li_kan');
     let triggered = 0;
     for (let k = 0; k < overflow; k++) {
       if (target.hp <= 0 || (target.dotBurstCountThisRound || 0) >= MAX_DOT_BURST_PER_ROUND) break;
       target.dotBurstCountThisRound = (target.dotBurstCountThisRound || 0) + 1;
       triggered++;
-      const burstDmg = Math.max(18, Math.round(target.maxHp * 0.10));
-      spawnFloatText(target.r, target.c, `🔥滿層爆燃-${burstDmg}`, 'crit');
+      const baseBurst = Math.max(18, Math.round(target.maxHp * 0.10));
+      const burstDmg = isLiKan ? Math.max(1, Math.round(baseBurst * 0.5)) : baseBurst;
+      spawnFloatText(target.r, target.c, isLiKan ? `🔥未濟減半爆燃-${burstDmg}` : `🔥滿層爆燃-${burstDmg}`, 'crit');
       VfxEngine.spawnRipple(target.r, target.c, '#f07167', 2, false);
       target._isBurnHit = true;
       await applyDamage(target, burstDmg, false, true, sourceAttacker);
@@ -830,7 +830,7 @@ function getAvailableCombo(u) {
   const wf = getActiveSynergies(t).waterFire;
   const reqM = (idA, idB) => (wf && (['p_lu','p_hui'].includes(idA) || ['p_lu','p_hui'].includes(idB))) ? 3 : 4;
   if (!used.combo_trio && getTeamBondLv(t, 'trio') >= 2 && kong && lu && hui && avgHp < 0.25 && ['p_kong', 'p_lu', 'p_hui'].includes(hk))
-    return { id: 'combo_trio', name: '君子固窮', partners: [kong, lu, hui], needTarget: false, desc: '全軍血量百分比反轉＋無敵2回合＋攻+60%（每場限1次）！' };
+    return { id: 'combo_trio', name: '君子固窮', partners: [kong, lu, hui], needTarget: false, desc: '全軍血量百分比反轉＋金身減傷50%(2回合)＋鎖血2回合＋攻+60%（每場限1次）！' };
   if (!used.combo_kong_hui && getTeamBondLv(t, 'kong_hui') >= 2 && kong && hui && manhattan(kong.r, kong.c, hui.r, hui.c) === 1 && kong.qi >= reqM('p_kong','p_hui') && hui.qi >= reqM('p_kong','p_hui') && (hk === 'p_kong' || hk === 'p_hui'))
     return { id: 'combo_kong_hui', name: '吾與點也', partners: [kong, hui], needTarget: false, desc: '全軍滿血淨化、其餘友軍 +2 戰意＋全場聖光審判真傷（每場限1次）！' };
   if (!used.combo_kong_lu && getTeamBondLv(t, 'kong_lu') >= 2 && kong && lu && manhattan(kong.r, kong.c, lu.r, lu.c) === 1 && kong.qi >= reqM('p_kong','p_lu') && lu.qi >= reqM('p_kong','p_lu') && (hk === 'p_kong' || hk === 'p_lu'))
@@ -1516,7 +1516,7 @@ function promptPlayerCounter(attacker, defender, isCrush = false) {
       <div class="counter-warn-box">
         ${isCrush ? '⚠ 敵將施展<strong>【破陣重擊】</strong>（135%傷＋破防）！<br>' : ''}
         預計承受傷害：<strong style="color:#ff7b75;">${estIncoming}</strong>（防禦可降至 <strong style="color:#79c997;">${estDefend}</strong>）
-        ${defender.hp <= estIncoming && defender.lockHpTurns <= 0 && !defender.fatalShield && defender.invincibleTurns <= 0 ? '｜<strong style="color:#ff4d4f;">⚠ 致命危險！</strong>' : ''}
+        ${defender.hp <= Math.round(estIncoming * (defender.invincibleTurns > 0 ? 0.5 : 1)) && defender.lockHpTurns <= 0 && !defender.fatalShield ? '｜<strong style="color:#ff4d4f;">⚠ 致命危險！</strong>' : ''}
       </div>
       ${passiveNoteHtml}
       <div class="counter-choice-list">
@@ -1686,10 +1686,10 @@ async function handleNeutralBeastKilled(beast, killer) {
     allies.forEach(a => {
       clearUnitDebuffs(a);
       a.invincibleTurns = Math.max(a.invincibleTurns || 0, 1);
-      spawnFloatText(a.r, a.c, '麒麟無敵+淨化！', 'taiji');
+      spawnFloatText(a.r, a.c, '麒麟金身減傷50%+淨化！', 'taiji');
     });
     spawnVfx(beast.r, beast.c, true, '西狩獲麟・杏壇積分 +1！', 'domain', '#c792d4');
-    addLog(`🦄 【${killer.name}】尾刀擊破【西狩麒麟】！直接獲得 +1 杏壇積分（${pvpState.scores[winT]}/3）且全軍淨化無敵 1 回合！`, 'ult');
+    addLog(`🦄 【${killer.name}】尾刀擊破【西狩麒麟】！直接獲得 +1 杏壇積分（${pvpState.scores[winT]}/3）且全軍淨化並獲 1 回合金身減傷 50%！`, 'ult');
   }
   renderBattleTop();
   renderUnits();
@@ -2108,6 +2108,8 @@ async function executePlayerAction(unit, mode, tr, tc) {
         window._activeAoeHit = true;
         for (const e of crossTargets) {
           if (e.hp <= 0) continue;
+          focusCameraOn(e.r, e.c);
+          await sleep(180);
           primaryEnemy = e;
           VfxEngine.spawnClaw(e.r, e.c, '#c83e37');
           AudioManager.play('slash');
@@ -2117,7 +2119,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           await applyDamage(e, 45 + bonusShieldDmg, false, true, unit);
           e._isHarshTaxHit = false;
           if (e.hp <= 0) killedAny = true;
-          await sleep(100);
+          await sleep(240);
         }
         window._activeAoeHit = false;
         if (killedAny) {
@@ -2174,10 +2176,13 @@ async function executePlayerAction(unit, mode, tr, tc) {
           VfxEngine.spawnGroundScar(nr, nc, 'crack', '#ecd29b', 1.3);
           const occ = getUnitAt(nr, nc);
           if (occ && occ.team !== allyT) {
+            focusCameraOn(nr, nc);
+            await sleep(180);
             primaryEnemy = occ;
             VfxEngine.spawnSkyPillar(nr, nc, '#ecd29b', false);
             await applyDamage(occ, trueDmg, false, true, unit);
             if (occ.hp <= 0) killed = true;
+            await sleep(240);
           }
         }
         focusCameraOn(unit.r, unit.c);
@@ -2185,7 +2190,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           unit.hp = unit.maxHp; unit.invincibleTurns = 1;
           VfxEngine.spawnSkyPillar(unit.r, unit.c, '#ecd29b', false);
           VfxEngine.spawnGroundScar(unit.r, unit.c, 'bagua', '#ecd29b', 1.4);
-          spawnFloatText(unit.r, unit.c, '聖人無敵', 'taiji');
+          spawnFloatText(unit.r, unit.c, '聖人金身(減傷50%)', 'taiji');
         }
       } else if (sk.type === 'self_berserk') {
         unit.lockHpTurns = 2;
@@ -2222,11 +2227,12 @@ async function executePlayerAction(unit, mode, tr, tc) {
           window._activeAoeHit = true;
           for (const e of nearFoes) {
             if (e.hp <= 0) continue;
-            focusCameraOn(e.r, e.c); await sleep(120);
+            focusCameraOn(e.r, e.c); await sleep(240);
             primaryEnemy = e;
             VfxEngine.spawnSkyPillar(e.r, e.c, '#79c997', false);
             loseMorale(e, 1, '心齋挫銳');
             await applyDamage(e, soloDmg, false, true, unit);
+            await sleep(220);
           }
           window._activeAoeHit = false;
           focusCameraOn(unit.r, unit.c);
@@ -2265,13 +2271,14 @@ async function executePlayerAction(unit, mode, tr, tc) {
           for (const ch of spawnedChariots) {
             const nearF = units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(ch.r, ch.c, e.r, e.c) <= 2).sort((a, b) => a.hp - b.hp)[0];
             if (nearF) {
-              focusCameraOn(nearF.r, nearF.c); await sleep(110);
+              focusCameraOn(nearF.r, nearF.c); await sleep(220);
               primaryEnemy = nearF;
               await playLunge(ch, nearF.r, nearF.c);
               await playAttackVfx(ch, nearF);
               const chDmg = calcDamage(getEffectiveStats(ch).atk * 1.15, getEffectiveStats(nearF).def, false, nearF, ch);
               await applyDamage(nearF, chDmg, false, false, ch);
               if (nearF.hp > 0) { nearF.defBreakTurns = Math.max(nearF.defBreakTurns || 0, 1); spawnFloatText(nearF.r, nearF.c, '戰車破防', 'info'); }
+              await sleep(200);
             }
           }
           focusCameraOn(unit.r, unit.c);
@@ -2284,20 +2291,22 @@ async function executePlayerAction(unit, mode, tr, tc) {
           loseMorale(v, 2, '舌戰挫銳');
           const others = units.filter(o => o.team !== allyT && o.hp > 0 && o.id !== v.id);
           if (!others.length) {
-            focusCameraOn(v.r, v.c); await sleep(130);
+            focusCameraOn(v.r, v.c); await sleep(260);
             primaryEnemy = v;
             VfxEngine.spawnCrossSlash(v.r, v.c, '#6ea8a1', false);
             spawnFloatText(v.r, v.c, '自噬心魔！', 'taiji');
             const selfDmg = calcDamage(getEffectiveStats(v).atk * 1.50, getEffectiveStats(v).def * 0.75, false, v, unit);
             await applyDamage(v, selfDmg, false, false, unit);
             if (v.hp > 0) v.confusedTurns = Math.max(v.confusedTurns, 1);
+            await sleep(220);
             continue;
           }
           others.sort((a, b) => manhattan(v.r, v.c, a.r, a.c) - manhattan(v.r, v.c, b.r, b.c));
-          focusCameraOn(v.r, v.c); await sleep(140);
+          focusCameraOn(v.r, v.c); await sleep(280);
           await playLunge(v, others[0].r, others[0].c);
           await playAttackVfx(v, others[0]);
           await applyDamage(others[0], calcDamage(getEffectiveStats(v).atk * 1.15, getEffectiveStats(others[0]).def, false, others[0]), false, false, null);
+          await sleep(220);
         }
       } else if (sk.type === 'frost_domain') {
         const soloMin = isSoloHeroOnTeam(unit);
@@ -2311,7 +2320,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         const soloFrostDmg = soloMin ? Math.max(30, Math.round(stats.def * 1.30)) : 0;
         window._activeAoeHit = true;
         for (const e of units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= 3)) {
-          focusCameraOn(e.r, e.c); await sleep(130);
+          focusCameraOn(e.r, e.c); await sleep(260);
           primaryEnemy = e;
           if (!tryBlockHardCC(e, '凍結')) {
             e.frozenTurns = getBoniuAdjustedDebuffTurns(e, 2);
@@ -2323,7 +2332,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
             VfxEngine.spawnSkyPillar(e.r, e.c, '#8ec9c2', false);
             await applyDamage(e, soloFrostDmg, false, true, unit);
           }
-          renderUnits(); await sleep(100);
+          renderUnits(); await sleep(240);
         }
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
@@ -2342,12 +2351,13 @@ async function executePlayerAction(unit, mode, tr, tc) {
         VfxEngine.spawnDomain(unit.r, unit.c, '#9370a8', 3.0, true);
         window._activeAoeHit = true;
         for (const e of units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(unit.r, unit.c, x.r, x.c) <= 4)) {
-          focusCameraOn(e.r, e.c); await sleep(140);
+          focusCameraOn(e.r, e.c); await sleep(280);
           primaryEnemy = e; e.defBreakTurns = 2;
           loseMorale(e, 1, '厄運挫銳');
           VfxEngine.spawnCurseChain(unit.r, unit.c, e.r, e.c, '#9370a8');
           await applyDamage(e, dmg, false, true, unit);
           if (e.hp > 0) await applyBleedStack(e, 3, 2, unit);
+          await sleep(240);
         }
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
@@ -2364,7 +2374,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           window._activeAoeHit = true;
           for (const e of units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(unit.r, unit.c, x.r, x.c) <= 3)) {
             if (e.hp <= 0) continue;
-            focusCameraOn(e.r, e.c); await sleep(120);
+            focusCameraOn(e.r, e.c); await sleep(240);
             primaryEnemy = e;
             VfxEngine.spawnDebris(e.r, e.c);
             const zDmg = calcDamage(slamPower, getEffectiveStats(e).def, false, e, unit);
@@ -2373,6 +2383,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
               e.defBreakTurns = Math.max(e.defBreakTurns, 2);
               spawnFloatText(e.r, e.c, '震嶽破防！', 'info');
             }
+            await sleep(220);
           }
           window._activeAoeHit = false;
           focusCameraOn(unit.r, unit.c);
@@ -2395,11 +2406,13 @@ async function executePlayerAction(unit, mode, tr, tc) {
         renderGrid();
         for (const occ of hitEnemies) {
           if (occ.hp <= 0) continue;
+          focusCameraOn(occ.r, occ.c);
+          await sleep(160);
           primaryEnemy = occ;
           VfxEngine.spawnSkyPillar(occ.r, occ.c, '#f0a45d', false);
           await applyDamage(occ, calcDamage(stats.atk * 1.45, getEffectiveStats(occ).def, false, occ, unit), false, false, unit);
           if (occ.hp > 0) { occ.defBreakTurns = Math.max(occ.defBreakTurns, 2); occ.slowMoveTurns = Math.max(occ.slowMoveTurns, 2); }
-          await sleep(100);
+          await sleep(240);
         }
       } else if (sk.type === 'ya_music_all') {
         const soloYou = isSoloHeroOnTeam(unit);
@@ -2417,7 +2430,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         for (const e of enemies) {
           if (e.hp <= 0) continue;
           focusCameraOn(e.r, e.c);
-          await sleep(160);
+          await sleep(320);
           primaryEnemy = e;
           VfxEngine.spawnRipple(e.r, e.c, '#8ec9c2', 4, false);
           AudioManager.play('guqin');
@@ -2425,7 +2438,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           const yaMult = soloYou ? 1.75 : 1.25;
           const yaDefFactor = soloYou ? 0.65 : 0.80;
           await applyDamage(e, calcDamage(stats.atk * yaMult, getEffectiveStats(e).def * yaDefFactor, false, e, unit), false, false, unit);
-          await sleep(110);
+          await sleep(240);
         }
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
@@ -2446,6 +2459,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         VfxEngine.spawnBeam(unit.r, unit.c, lastR, lastC, '#8ec9c2', 52);
         for (const occ of lineTargets) {
           focusCameraOn(occ.r, occ.c);
+          await sleep(180);
           primaryEnemy = occ; occ.buffTurns = 0; occ.shield = 0;
           VfxEngine.spawnCrossSlash(occ.r, occ.c, '#8ec9c2', false);
           VfxEngine.spawnGroundScar(occ.r, occ.c, 'crack', '#8ec9c2', 1.2);
@@ -2454,7 +2468,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
             spawnFloatText(occ.r, occ.c, '貫心一箭！', 'taiji');
           }
           await applyDamage(occ, calcDamage(stats.atk * 2.00 * singleBonus, getEffectiveStats(occ).def * 0.4, true, occ, unit), true, false, unit);
-          await sleep(100);
+          await sleep(240);
         }
         focusCameraOn(unit.r, unit.c);
       } else if (sk.type === 'nanzi_assassinate') {
@@ -2463,7 +2477,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         for (const e of enemies) {
           if (e.hp <= 0) continue;
           focusCameraOn(e.r, e.c);
-          await sleep(150);
+          await sleep(300);
           primaryEnemy = e;
           if ((e.qi || 0) >= 3 && (e.shield || 0) > 0) { e.shield = 0; spawnFloatText(e.r, e.c, '碎盾！', 'dmg'); }
           triggerImpactFrame(); triggerCameraShake(5, 160);
@@ -2473,7 +2487,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
             e.shakenTurns = getBoniuAdjustedDebuffTurns(e, 2);
             spawnFloatText(e.r, e.c, '心神動搖・防-40%', 'info');
           }
-          await sleep(110);
+          await sleep(240);
         }
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
@@ -2499,11 +2513,14 @@ async function executePlayerAction(unit, mode, tr, tc) {
           triggerCameraShake(5, 120);
           if (w === 2) triggerImpactFrame();
           for (const e of aliveInCross) {
+            focusCameraOn(e.r, e.c);
+            await sleep(140);
             primaryEnemy = e;
             VfxEngine.spawnClaw(e.r, e.c, w % 2 === 0 ? '#c83e37' : '#9370a8');
             await applyDamage(e, dmgPlan.get(e.id)[w], false, false, unit);
+            await sleep(120);
           }
-          await sleep(80);
+          await sleep(200);
         }
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
@@ -2533,7 +2550,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           const hitCrit = combatRandom() < critCh;
           await applyDamage(pick, calcDamage(stats.atk * 0.65, getEffectiveStats(pick).def * 0.65, hitCrit, pick, unit), hitCrit, false, unit);
           prevR = pick.r; prevC = pick.c;
-          await sleep(85);
+          await sleep(220);
         }
         VfxEngine.spawnDashTrail(prevR, prevC, unit.r, unit.c, '#8ec9c2');
         focusCameraOn(unit.r, unit.c);
@@ -2596,7 +2613,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         triggerImpactFrame(); triggerCameraShake(6, 260);
         for (const p of units.filter(p => p.team === allyT && p.hp > 0 && !p.isTower)) {
           p.hp = Math.max(1, Math.round(p.maxHp * Math.max(0.15, 1 - p.hp / p.maxHp)));
-          p.invincibleTurns = 3; p.lockHpTurns = 2;
+          p.invincibleTurns = 2; p.lockHpTurns = 2;
           VfxEngine.spawnSkyPillar(p.r, p.c, '#ecd29b', false);
           VfxEngine.spawnTaiji(p.r, p.c);
           spawnFloatText(p.r, p.c, '固窮逆轉！', 'taiji');
@@ -2624,13 +2641,14 @@ async function executePlayerAction(unit, mode, tr, tc) {
         for (const e of targets) {
           if (e.hp <= 0) continue;
           focusCameraOn(e.r, e.c);
-          await sleep(120);
+          await sleep(240);
           AudioManager.play('thunder');
           triggerImpactFrame(); triggerCameraShake(7, 160);
           VfxEngine.spawnSkyPillar(e.r, e.c, '#ecd29b', false);
           VfxEngine.spawnGroundScar(e.r, e.c, 'crack', '#ecd29b', 1.3);
           primaryEnemy = e;
           await applyDamage(e, 50 + aliveCnt * 12, false, true, unit);
+          await sleep(240);
         }
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
@@ -2688,13 +2706,14 @@ async function executePlayerAction(unit, mode, tr, tc) {
         for (const e of enemies) {
           if (e.hp <= 0) continue;
           focusCameraOn(e.r, e.c);
-          await sleep(120);
+          await sleep(240);
           AudioManager.play('thunder');
           triggerImpactFrame(); triggerCameraShake(7, 160);
           VfxEngine.spawnCrossSlash(e.r, e.c, '#8ec9c2', false);
           VfxEngine.spawnGroundScar(e.r, e.c, 'crack', '#8ec9c2', 1.2);
           primaryEnemy = e;
           await applyDamage(e, calcDamage(avgLitAtk * litMult, getEffectiveStats(e).def * 0.6, true, e, unit), true, false, unit);
+          await sleep(240);
         }
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
@@ -2708,7 +2727,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         for (const e of targets) {
           if (e.hp <= 0) continue;
           focusCameraOn(e.r, e.c);
-          await sleep(120);
+          await sleep(240);
           AudioManager.play('thunder');
           triggerImpactFrame(); triggerCameraShake(7, 170);
           VfxEngine.spawnSkyPillar(e.r, e.c, '#e0827c', true);
@@ -2716,6 +2735,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           primaryEnemy = e;
           await applyDamage(e, calcDamage(avgKnAtk * knMult, getEffectiveStats(e).def * 0.55, true, e, unit), true, false, unit);
           if (e.hp > 0) e.confusedTurns = 1;
+          await sleep(240);
         }
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
@@ -2729,12 +2749,12 @@ async function executePlayerAction(unit, mode, tr, tc) {
         triggerImpactFrame();
         for (const e of units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(tr, tc, x.r, x.c) <= 2)) {
           if (e.hp <= 0) continue;
-          focusCameraOn(e.r, e.c); await sleep(130);
+          focusCameraOn(e.r, e.c); await sleep(260);
           primaryEnemy = e;
           VfxEngine.spawnClaw(e.r, e.c, '#c83e37');
           await applyDamage(e, 95, false, true, unit);
           if (e.hp > 0) { if (hasActiveAffix('stoic_wood') || e.ultAlert) spawnFloatText(e.r, e.c, e.ultAlert ? '警覺免暈！' : '剛毅免疫！', 'info'); else { e.stunned = true; spawnFloatText(e.r, e.c, '恐懼暈眩！', 'info'); } }
-          await sleep(100);
+          await sleep(240);
         }
         focusCameraOn(unit.r, unit.c);
       } else if (cdef.id === 'combo_min_boniu') {
@@ -2765,6 +2785,8 @@ async function executePlayerAction(unit, mode, tr, tc) {
           window._activeAoeHit = true;
           for (const e of foeTargets) {
             if (e.hp <= 0) continue;
+            focusCameraOn(e.r, e.c);
+            await sleep(180);
             primaryEnemy = e;
             VfxEngine.spawnCurseChain(unit.r, unit.c, e.r, e.c, '#b87ce6');
             VfxEngine.spawnGroundScar(e.r, e.c, 'crack', '#8ec9c2', 1.3);
@@ -2774,7 +2796,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
             await applyDamage(e, trueDmg, false, true, unit);
             if (e.hp > 0) await applyBleedStack(e, 3, 2, unit);
             if (e.hp > 0) spawnFloatText(e.r, e.c, '極寒破防・厄噬！', 'info');
-            await sleep(isEcoVfx() ? 55 : 85);
+            await sleep(isEcoVfx() ? 160 : 240);
           }
           window._activeAoeHit = false;
         }
@@ -2842,13 +2864,15 @@ async function executePlayerAction(unit, mode, tr, tc) {
           window._activeAoeHit = true;
           for (const e of volleyTargets) {
             if (e.hp <= 0) continue;
+            focusCameraOn(e.r, e.c);
+            await sleep(160);
             primaryEnemy = e;
             const shooter = spawnedTowers.length ? spawnedTowers[0] : ranyou;
             await VfxEngine.fireProjectile(shooter.r, shooter.c, e.r, e.c, 'arrow', '#f0a45d');
             AudioManager.play('slash');
             VfxEngine.spawnHitSparks(e.r, e.c, true);
             await applyDamage(e, calcDamage(stats.atk * 1.35, getEffectiveStats(e).def * 0.65, false, e, unit), false, false, unit);
-            await sleep(isEcoVfx() ? 45 : 70);
+            await sleep(isEcoVfx() ? 140 : 220);
           }
           window._activeAoeHit = false;
         }
@@ -2874,7 +2898,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           VfxEngine.spawnSkyPillar(p.r, p.c, '#fff3d6', false);
           VfxEngine.spawnDashTrail(p.r, Math.max(0, p.c - 1), p.r, p.c, '#79c997');
           spawnFloatText(p.r, p.c, realH > 0 ? `+${realH}・閃反盾！` : '淨化・閃反盾！', 'heal');
-          await sleep(isEcoVfx() ? 40 : 65);
+          await sleep(isEcoVfx() ? 120 : 180);
         }
         renderUnits();
         focusCameraOn(unit.r, unit.c);
@@ -3106,7 +3130,6 @@ function calcDamage(atk, def, isCrit, target, attacker = null) {
 
 
 async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null) {
-  if (target.invincibleTurns > 0) { spawnFloatText(target.r, target.c, '無敵！', 'taiji'); return; }
 
   // 仲弓【泰山石敢當】被動全額擋刀（周圍1格限2次/大回合；宗廟之器2格無限次）
   if (!isTrue && attacker && attacker.team !== target.team && isHumanControlledTeam(target.team) && !target._isGuardedHit && !target.isTower) {
@@ -3215,6 +3238,13 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   if (target.wuchengGuardTurns > 0) finalDmg = Math.max(1, Math.round(finalDmg * 0.80));
   if (target.sealDmgRedTurns > 0) finalDmg = Math.max(1, Math.round(finalDmg * 0.70));
   if (target.reviveGuardTurns > 0) finalDmg = Math.max(1, Math.round(finalDmg * 0.50));
+  if (target.invincibleTurns > 0) {
+    finalDmg = Math.max(1, Math.round(finalDmg * 0.50));
+    spawnFloatText(target.r, target.c, '金身減傷50%', 'taiji');
+  }
+  if (!isTrue && target.shield > 0 && target.motherShieldActive) {
+    finalDmg = Math.max(1, Math.round(finalDmg * 0.80));
+  }
   if (target.dodgeCounterTurns > 0 && (window._activeAoeHit || (isTrue && !activeUltOrCombo))) {
     finalDmg = Math.max(1, Math.round(finalDmg * 0.75));
     spawnFloatText(target.r, target.c, '機鋒卸勁-25%', 'info');
@@ -3337,7 +3367,6 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   const bypassShield = Boolean(isLeiliBypass || target._isBurnHit || target._isBleedHit);
   if (isLeiliBypass && target.shield > 0) spawnFloatText(target.r, target.c, '雷厲破盾！', 'taiji');
   const hadShieldBefore = (target.shield || 0) > 0;
-  const hadMotherShield = Boolean(hadShieldBefore && target.motherShieldActive);
   // v3.0 常駐【固窮底線】：單次普攻/絕招最多扣 55% 最大生命，單次大絕最多扣 75% 最大生命
   if (isHumanControlledTeam(target.team) && !target.isTower && attacker && attacker.team !== target.team) {
     const capRatio = activeUltOrCombo ? 0.75 : 0.55;
@@ -3405,9 +3434,6 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   if (bossHalfCap !== null && nextHp <= bossHalfCap) {
     target.hp = bossHalfCap;
     spawnFloatText(target.r, target.c, `-${finalDmg}(半血鎖血)`, 'taiji');
-  } else if (nextHp <= 0 && hadMotherShield) {
-    target.hp = 1;
-    spawnFloatText(target.r, target.c, '禮容庇護！', 'taiji');
   } else if (nextHp <= 0 && target.lockHpTurns > 0) { target.hp = 1; spawnFloatText(target.r, target.c, `-${finalDmg}(鎖血)`, 'taiji'); }
   else if (nextHp <= 0 && target.taiChuFatalReady) { target.taiChuFatalReady = false; target.hp = Math.round(target.maxHp * 0.45); target.qi = MAX_MORALE; spawnFloatText(target.r, target.c, '獲麟免死・滿戰意！', 'taiji'); }
   else if (nextHp <= 0 && target.fatalShield) { target.fatalShield = false; target.hp = Math.round(target.maxHp * 0.35); spawnFloatText(target.r, target.c, '抵死護盾！', 'heal'); }

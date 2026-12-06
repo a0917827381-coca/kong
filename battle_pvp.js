@@ -1941,32 +1941,43 @@ async function endPvpBigRound() {
     }
   }
   for (const u of units.filter(x => x.hp > 0 && (x.burnTurns > 0 || x.internalBleedTurns > 0 || x.harshTaxTurns > 0))) {
+    if (u.hp <= 0) continue;
+    focusCameraOn(u.r, u.c);
+    await sleep(260);
     if (u.burnTurns > 0) {
       const bStacks = Math.max(1, u.burnStacks || 1);
       u.burnTurns--;
       if (u.burnTurns <= 0) u.burnStacks = 0;
-      if (getUnitHexKey(u) === 'li_kan') spawnFloatText(u.r, u.c, '火水未濟免灼', 'info');
-      else {
-        const burnDmg = Math.max(12 * bStacks, Math.round(u.maxHp * 0.08 * bStacks));
-        spawnFloatText(u.r, u.c, bStacks > 1 ? `🔥灼燒×${bStacks} -${burnDmg}` : `🔥灼燒-${burnDmg}`, 'dmg');
-        u._isBurnHit = true;
-        await applyDamage(u, burnDmg, false, true, null);
-        u._isBurnHit = false;
-      }
+      const isLiKan = (getUnitHexKey(u) === 'li_kan');
+      const baseBurn = Math.max(12 * bStacks, Math.round(u.maxHp * 0.08 * bStacks));
+      const burnDmg = isLiKan ? Math.max(1, Math.round(baseBurn * 0.5)) : baseBurn;
+      VfxEngine.spawnRipple(u.r, u.c, '#f07167', 3, false);
+      VfxEngine.spawnHitSparks(u.r, u.c, bStacks >= 3);
+      triggerCameraShake(bStacks >= 3 ? 5 : 3, 150);
+      spawnFloatText(u.r, u.c, isLiKan ? `🔥未濟減半×${bStacks} -${burnDmg}` : (bStacks > 1 ? `🔥灼燒×${bStacks} -${burnDmg}` : `🔥灼燒-${burnDmg}`), bStacks >= 3 ? 'crit' : 'dmg');
+      u._isBurnHit = true;
+      await applyDamage(u, burnDmg, false, true, null);
+      u._isBurnHit = false;
+      await sleep(340);
     }
     if (u.hp > 0 && u.internalBleedTurns > 0) {
       const blStacks = Math.max(1, u.bleedStacks || 1);
       u.internalBleedTurns--;
       if (u.internalBleedTurns <= 0) u.bleedStacks = 0;
       const bleedDmg = Math.max(8 * blStacks, Math.round(u.maxHp * 0.05 * blStacks));
-      spawnFloatText(u.r, u.c, blStacks > 1 ? `🩸內傷×${blStacks} -${bleedDmg}` : `🩸內傷-${bleedDmg}`, 'dmg');
+      VfxEngine.spawnRipple(u.r, u.c, '#c83e37', 2, false);
+      triggerCameraShake(blStacks >= 3 ? 4 : 3, 140);
+      spawnFloatText(u.r, u.c, blStacks > 1 ? `🩸內傷×${blStacks} -${bleedDmg}` : `🩸內傷-${bleedDmg}`, blStacks >= 3 ? 'crit' : 'dmg');
       u._isBleedHit = true;
       await applyDamage(u, bleedDmg, false, true, null);
       u._isBleedHit = false;
+      await sleep(340);
     }
     if (u.hp > 0 && u.harshTaxTurns > 0) {
       u.harshTaxTurns--;
-      spawnFloatText(u.r, u.c, '猛虎撕咬！', 'dmg');
+      VfxEngine.spawnClaw(u.r, u.c, '#c83e37');
+      triggerCameraShake(4, 150);
+      spawnFloatText(u.r, u.c, '猛虎撕咬 -45', 'dmg');
       drainEnemyShaQi(u, 20, '苛政化氣');
       u._isHarshTaxHit = true;
       await applyDamage(u, 45, false, true, null);
@@ -1978,6 +1989,7 @@ async function endPvpBigRound() {
           gainMorale(tsUnit, 1, '苛政咒殺');
         }
       }
+      await sleep(340);
     }
   }
   if (checkVictoryOrDefeat()) return;
@@ -2182,7 +2194,7 @@ function chooseAiPvpCounter(defender, attacker) {
   // 1. 若不防禦會暴斃、但防禦能活下來 -> 必選克己防禦
   const kejiMult = getKejiDefendMult(defender);
   const estDefDmg = Math.max(1, Math.round(estInDmg * kejiMult));
-  if (defender.lockHpTurns <= 0 && !defender.fatalShield && defender.invincibleTurns <= 0 && defender.dodgeCounterTurns <= 0) {
+  if (defender.lockHpTurns <= 0 && !defender.fatalShield && defender.dodgeCounterTurns <= 0) {
     if (estInDmg >= effHp && estDefDmg < effHp) return 'defend';
   }
 
@@ -2195,7 +2207,7 @@ function chooseAiPvpCounter(defender, attacker) {
   let bestScore = estInDmg * (1 - kejiMult) * 1.15 + moraleBreakBonus + lowHpSafety + (atkHasControl ? 26 : 0);
 
   // 3. 評估【普攻反擊】價值（能反殺、仲弓反震、子路殘血穿防、對敵挫銳）
-  if (canBasic && attacker.invincibleTurns <= 0 && attacker.lockHpTurns <= 0 && attacker.dodgeCounterTurns <= 0) {
+  if (canBasic && attacker.lockHpTurns <= 0 && attacker.dodgeCounterTurns <= 0) {
     const dbSk = DATA_SKILLS[defender.basicId];
     let pen = 0;
     if (dbSk?.type === 'armor_pierce') pen = 0.45;
@@ -2382,7 +2394,7 @@ function scoreAiTilePosition(u, r, c, foes, allies, altarUrgency, threatMap) {
     const effHp = u.hp + (u.shield || 0);
     const riskWeight = role === 'tank' ? 0.08 : (role === 'support' ? 0.34 : 0.24);
     sc -= danger * riskWeight * (hpPct < 0.5 ? 1.65 : 1.0);
-    if (danger >= effHp * 1.15 && u.lockHpTurns <= 0 && !u.fatalShield && u.invincibleTurns <= 0) {
+    if (danger >= effHp * 1.15 && u.lockHpTurns <= 0 && !u.fatalShield) {
       sc -= (role === 'tank' ? 28 : 68);
     }
   }
@@ -2435,7 +2447,7 @@ function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, alt
   if (mode === 'combo') {
     const cb = getAvailableCombo(u);
     if (!cb) return -9999;
-    if (cb.needTarget && (!target || target.invincibleTurns > 0)) return -9999;
+    if (cb.needTarget && !target) return -9999;
     sc += 235 + taijiBonus;
     if (cb.id === 'combo_kong_hui') {
       const missingTot = allies.reduce((s, a) => s + (a.maxHp - a.hp), 0);
@@ -2451,7 +2463,7 @@ function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, alt
 
   if (mode === 'basic') {
     if (!target || (target.team !== 'player' && !target.isNeutral)) return -9999;
-    if (target.invincibleTurns > 0) return -500;
+    if (target.invincibleTurns > 0) sc -= 35;
     if (target.isNeutral) {
       const sk = DATA_SKILLS[u.basicId];
       const estD = calcDamage(stats.atk * (sk?.mult || 1.15), getEffectiveStats(target).def, false, target, u);
@@ -2558,7 +2570,7 @@ function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, alt
   if (sk.type === 'domain') {
     const hurtAllies = allies.filter(a => a.hp < a.maxHp * 0.65).length;
     const debTot = allies.reduce((s, a) => s + countUnitDebuffs(a), 0);
-    const soloFoes = isSoloHeroOnTeam(u) ? foes.filter(f => f.invincibleTurns <= 0 && manhattan(candR, candC, f.r, f.c) <= 3).length : 0;
+    const soloFoes = isSoloHeroOnTeam(u) ? foes.filter(f => manhattan(candR, candC, f.r, f.c) <= 3).length : 0;
     return sc + 95 + hurtAllies * 45 + debTot * 24 + soloFoes * 72;
   }
   if (sk.type === 'revive_aura') {
@@ -2573,18 +2585,18 @@ function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, alt
     return nearFoes > 0 ? (sc + nearFoes * 65 + soloB + (PVP_ALTAR_SET.has(keyOf(candR, candC)) ? 55 : 0)) : -9999;
   }
   if (sk.type === 'frost_domain') {
-    const nearFoes = foes.filter(f => f.invincibleTurns <= 0 && manhattan(candR, candC, f.r, f.c) <= 3);
+    const nearFoes = foes.filter(f => manhattan(candR, candC, f.r, f.c) <= 3);
     const soloB = isSoloHeroOnTeam(u) ? nearFoes.length * 55 : 0;
     return nearFoes.length > 0 ? (sc + nearFoes.reduce((s, f) => s + 64 * getAiTargetPriority(f), 0) + soloB) : -9999;
   }
   if (sk.type === 'detonate_debuffs') {
     const myDeb = countUnitDebuffs(u);
-    const nearFoes = foes.filter(f => f.invincibleTurns <= 0 && manhattan(candR, candC, f.r, f.c) <= 4);
+    const nearFoes = foes.filter(f => manhattan(candR, candC, f.r, f.c) <= 4);
     const floorB = (myDeb === 0 || isSoloHeroOnTeam(u)) ? nearFoes.length * 36 : 0;
     return nearFoes.length > 0 ? (sc + myDeb * 58 + nearFoes.length * 46 + floorB) : -9999;
   }
   if (sk.type === 'ya_music_all' || sk.type === 'nanzi_assassinate') {
-    const nearF = foes.filter(f => f.invincibleTurns <= 0 && manhattan(candR, candC, f.r, f.c) <= 3);
+    const nearF = foes.filter(f => manhattan(candR, candC, f.r, f.c) <= 3);
     if (!nearF.length) return -9999;
     let val = nearF.reduce((s, f) => s + 64 * getAiTargetPriority(f), 0) + taijiBonus;
     if (sk.type === 'ya_music_all') val += allies.filter(a => a.id !== u.id && manhattan(candR, candC, a.r, a.c) <= 3).length * 26;
@@ -2592,7 +2604,7 @@ function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, alt
     return sc + val;
   }
   if (sk.type === 'harsh_tax_curse') {
-    const hitF = foes.filter(f => f.invincibleTurns <= 0 && manhattan(tr, tc, f.r, f.c) <= 1);
+    const hitF = foes.filter(f => manhattan(tr, tc, f.r, f.c) <= 1);
     if (!hitF.length) return -9999;
     let val = hitF.reduce((s, f) => s + 66 * getAiTargetPriority(f) + ((f.shield > 0 ? 22 : 0)) + (f.hp <= 55 ? 115 : 0), 0) + taijiBonus;
     return sc + val;
@@ -2609,7 +2621,7 @@ function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, alt
       const nr = candR + dr * st, nc = candC + dc * st;
       if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) break;
       const occ = getUnitAt(nr, nc);
-      if (occ && occ.team === 'player' && occ.invincibleTurns <= 0) hits.push(occ);
+      if (occ && occ.team === 'player') hits.push(occ);
     }
     if (!hits.length) return -9999;
     const estLineDmg = sk.type === 'line_true' ? Math.round(stats.atk * 1.85 + Math.floor(u.hp * 0.5)) : Math.round(stats.atk * 2.1 * (hits.length === 1 ? 1.3 : 1.0));
@@ -2623,11 +2635,11 @@ function evaluateAiSingleAction(u, candR, candC, mode, tr, tc, allies, foes, alt
     return sc + val;
   }
   if (sk.type === 'siege_3x3') {
-    const hits = foes.filter(f => f.invincibleTurns <= 0 && Math.abs(f.r - tr) <= 1 && Math.abs(f.c - tc) <= 1);
+    const hits = foes.filter(f => Math.abs(f.r - tr) <= 1 && Math.abs(f.c - tc) <= 1);
     return hits.length > 0 ? (sc + hits.reduce((s, f) => s + 92 * getAiTargetPriority(f), 0) + taijiBonus) : -9999;
   }
   if (['charge_stun', 'bribe', 'sleep', 'infight', 'mark_vuln', 'stealth_charm', 'three_tigers', 'agu_five_hits'].includes(sk.type)) {
-    if (!target || target.team !== 'player' || target.invincibleTurns > 0 || target.stealthTurns > 0) return -9999;
+    if (!target || target.team !== 'player' || target.stealthTurns > 0) return -9999;
     const prio = getAiTargetPriority(target);
     let val = 68 * prio + taijiBonus;
     if (sk.type === 'charge_stun') {
@@ -3525,28 +3537,37 @@ async function endPlayerTurn() {
 
   setState(STATE.TURN_END_CHECK);
   for (const u of units.filter(x => x.hp > 0 && (x.burnTurns > 0 || x.internalBleedTurns > 0))) {
+    if (u.hp <= 0) continue;
+    focusCameraOn(u.r, u.c);
+    await sleep(260);
     if (u.burnTurns > 0) {
       const bStacks = Math.max(1, u.burnStacks || 1);
       u.burnTurns--;
       if (u.burnTurns <= 0) u.burnStacks = 0;
-      if (getUnitHexKey(u) === 'li_kan') spawnFloatText(u.r, u.c, '火水未濟免灼', 'info');
-      else {
-        const burnDmg = Math.max(12 * bStacks, Math.round(u.maxHp * 0.08 * bStacks));
-        spawnFloatText(u.r, u.c, bStacks > 1 ? `🔥灼燒×${bStacks} -${burnDmg}` : `🔥灼燒-${burnDmg}`, 'dmg');
-        u._isBurnHit = true;
-        await applyDamage(u, burnDmg, false, true, null);
-        u._isBurnHit = false;
-      }
+      const isLiKan = (getUnitHexKey(u) === 'li_kan');
+      const baseBurn = Math.max(12 * bStacks, Math.round(u.maxHp * 0.08 * bStacks));
+      const burnDmg = isLiKan ? Math.max(1, Math.round(baseBurn * 0.5)) : baseBurn;
+      VfxEngine.spawnRipple(u.r, u.c, '#f07167', 3, false);
+      VfxEngine.spawnHitSparks(u.r, u.c, bStacks >= 3);
+      triggerCameraShake(bStacks >= 3 ? 5 : 3, 150);
+      spawnFloatText(u.r, u.c, isLiKan ? `🔥未濟減半×${bStacks} -${burnDmg}` : (bStacks > 1 ? `🔥灼燒×${bStacks} -${burnDmg}` : `🔥灼燒-${burnDmg}`), bStacks >= 3 ? 'crit' : 'dmg');
+      u._isBurnHit = true;
+      await applyDamage(u, burnDmg, false, true, null);
+      u._isBurnHit = false;
+      await sleep(340);
     }
     if (u.hp > 0 && u.internalBleedTurns > 0) {
       const blStacks = Math.max(1, u.bleedStacks || 1);
       u.internalBleedTurns--;
       if (u.internalBleedTurns <= 0) u.bleedStacks = 0;
       const bleedDmg = Math.max(8 * blStacks, Math.round(u.maxHp * 0.05 * blStacks));
-      spawnFloatText(u.r, u.c, blStacks > 1 ? `🩸內傷×${blStacks} -${bleedDmg}` : `🩸內傷-${bleedDmg}`, 'dmg');
+      VfxEngine.spawnRipple(u.r, u.c, '#c83e37', 2, false);
+      triggerCameraShake(blStacks >= 3 ? 4 : 3, 140);
+      spawnFloatText(u.r, u.c, blStacks > 1 ? `🩸內傷×${blStacks} -${bleedDmg}` : `🩸內傷-${bleedDmg}`, blStacks >= 3 ? 'crit' : 'dmg');
       u._isBleedHit = true;
       await applyDamage(u, bleedDmg, false, true, null);
       u._isBleedHit = false;
+      await sleep(340);
     }
   }
   await checkAndSpawnReinforcements(false);
