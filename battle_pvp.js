@@ -1954,7 +1954,16 @@ async function endPvpBigRound() {
         u._isBurnHit = false;
       }
     }
-    if (u.hp > 0 && u.internalBleedTurns > 0) { u.internalBleedTurns--; await applyDamage(u, Math.max(5, Math.round(u.maxHp * 0.05)), false, true, null); }
+    if (u.hp > 0 && u.internalBleedTurns > 0) {
+      const blStacks = Math.max(1, u.bleedStacks || 1);
+      u.internalBleedTurns--;
+      if (u.internalBleedTurns <= 0) u.bleedStacks = 0;
+      const bleedDmg = Math.max(8 * blStacks, Math.round(u.maxHp * 0.05 * blStacks));
+      spawnFloatText(u.r, u.c, blStacks > 1 ? `🩸內傷×${blStacks} -${bleedDmg}` : `🩸內傷-${bleedDmg}`, 'dmg');
+      u._isBleedHit = true;
+      await applyDamage(u, bleedDmg, false, true, null);
+      u._isBleedHit = false;
+    }
     if (u.hp > 0 && u.harshTaxTurns > 0) {
       u.harshTaxTurns--;
       spawnFloatText(u.r, u.c, '猛虎撕咬！', 'dmg');
@@ -2046,7 +2055,7 @@ async function endPvpBigRound() {
     u.moved = false; u.acted = false; u.hasActedThisTurn = false;
     u.postMoveOnly = false; u.moveDistThisTurn = 0; u.leiliDodgeBoost = false;
     u.unactedGuardUsed = false; u.extraActUsedThisRound = false; u.guardCountThisRound = 0; u.boniuAbsorbUsedThisRound = false;
-    u.minShareQiThisRound = false; u.kejiQiUsedThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; u.boniuCmdCleanseUsed = false; u.hexQianBonusUsed = false; u.hexXunDrainUsed = false; u.hexLiKanHitUsed = false; u.pureAspectQiUsedThisRound = false;
+    u.minShareQiThisRound = false; u.kejiQiUsedThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; u.boniuCmdCleanseUsed = false; u.hexQianBonusUsed = false; u.hexXunDrainUsed = false; u.hexLiKanHitUsed = false; u.pureAspectQiUsedThisRound = false; u.dotBurstCountThisRound = 0;
     if (u.skillCd > 0) u.skillCd--;
     if (u.ultCd > 0) u.ultCd--;
     if (u.retortCd > 0) u.retortCd--;
@@ -2079,7 +2088,7 @@ async function endPvpBigRound() {
       if (hh > 0) u.hp += hh;
       if (u.stunned) { u.stunned = false; } else if (u.delayedStun) { u.delayedStun = false; } else {
         const debuffKeys = ['defBreakTurns','burnTurns','internalBleedTurns','vulnerableTurns','confusedTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns'];
-        for (const dk of debuffKeys) { if (u[dk] > 0) { u[dk] = 0; if (dk === 'burnTurns') u.burnStacks = 0; break; } }
+        for (const dk of debuffKeys) { if (u[dk] > 0) { clearSingleDebuffKey(u, dk, true); break; } }
       }
     }
   });
@@ -3393,7 +3402,7 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
               spawnFloatText(atkT.r, atkT.c, '釘足移-1！', 'dmg');
             }
             if (useSingleSkill && enemy.enemyType === 'cavalry') {
-              if (atkT.hp > 0) { atkT.internalBleedTurns = Math.max(atkT.internalBleedTurns, 2); spawnFloatText(atkT.r, atkT.c, '鑿穿內傷！', 'info'); }
+              if (atkT.hp > 0) { await applyBleedStack(atkT, 2, 1, enemy); }
               const br = atkT.r + Math.sign(atkT.r - enemy.r), bc = atkT.c + Math.sign(atkT.c - enemy.c);
               if (enemy.hp > 0 && br >= 0 && br < GRID_SIZE && bc >= 0 && bc < GRID_SIZE && grid[br][bc] === 0 && !getUnitAt(br, bc)) {
                 enemy.r = br; enemy.c = bc; renderUnits(); spawnFloatText(enemy.r, enemy.c, '鑿穿！', 'dmg');
@@ -3413,7 +3422,7 @@ async function runEnemyTurnPhase(bannerTurn = turnNumber, isOpeningEnemyTurn = f
               spawnFloatText(atkT.r, atkT.c, '毒矢重傷！', 'info');
             }
             if (atkT.hp > 0 && hasActiveAffix('inner_trouble') && Math.random() < 0.5) {
-              if (Math.random() < 0.5) { atkT.internalBleedTurns = Math.max(atkT.internalBleedTurns, 2); spawnFloatText(atkT.r, atkT.c, '蕭牆・內傷', 'info'); }
+              if (Math.random() < 0.5) { await applyBleedStack(atkT, 2, 1, enemy); }
               else { atkT.defBreakTurns = Math.max(atkT.defBreakTurns, 2); spawnFloatText(atkT.r, atkT.c, '蕭牆・破防', 'info'); }
             }
             addLog(`${enemy.name}【${moveLabel}】攻擊 ${atkT.name} 造成 ${dmg} 傷${counterChoice === 'defend' ? '（防禦減傷）' : ''}${isCrit ? '（暴擊！）' : ''}。`, 'enemy');
@@ -3529,7 +3538,16 @@ async function endPlayerTurn() {
         u._isBurnHit = false;
       }
     }
-    if (u.hp > 0 && u.internalBleedTurns > 0) { u.internalBleedTurns--; await applyDamage(u, Math.max(5, Math.round(u.maxHp * 0.05)), false, true, null); }
+    if (u.hp > 0 && u.internalBleedTurns > 0) {
+      const blStacks = Math.max(1, u.bleedStacks || 1);
+      u.internalBleedTurns--;
+      if (u.internalBleedTurns <= 0) u.bleedStacks = 0;
+      const bleedDmg = Math.max(8 * blStacks, Math.round(u.maxHp * 0.05 * blStacks));
+      spawnFloatText(u.r, u.c, blStacks > 1 ? `🩸內傷×${blStacks} -${bleedDmg}` : `🩸內傷-${bleedDmg}`, 'dmg');
+      u._isBleedHit = true;
+      await applyDamage(u, bleedDmg, false, true, null);
+      u._isBleedHit = false;
+    }
   }
   await checkAndSpawnReinforcements(false);
   if (checkVictoryOrDefeat()) return;
@@ -3603,7 +3621,7 @@ async function endPlayerTurn() {
   // v1.27 玉簡每回合開始觸發（《厚德載物》《克己復禮》）
   units.filter(p => p.team === 'player' && p.hp > 0 && !p.isTower).forEach(p => {
     p.leiliDodgeBoost = false;
-    p.pureAspectQiUsedThisRound = false;
+    p.pureAspectQiUsedThisRound = false; p.dotBurstCountThisRound = 0;
     if (hasJade(p, 'jade_houde')) {
       const sh = Math.round(p.maxHp * 0.15);
       p.shield = (p.shield || 0) + sh;

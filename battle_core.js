@@ -154,7 +154,7 @@ function applyPostActionCompoundHex(u, primaryEnemy) {
   } else if (hk === 'kan_kan') {
     const debKeys = ['defBreakTurns','burnTurns','internalBleedTurns','vulnerableTurns','confusedTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns','grievousTurns','atkDownTurns'];
     let cleansed = false;
-    for (const dk of debKeys) { if ((u[dk] || 0) > 0) { u[dk] = 0; if (dk === 'burnTurns') u.burnStacks = 0; cleansed = true; break; } }
+    for (const dk of debKeys) { if ((u[dk] || 0) > 0) { clearSingleDebuffKey(u, dk, true); cleansed = true; break; } }
     const h = applyHealAmount(u, Math.round(u.maxHp * 0.08), u);
     if (cleansed || h > 0) spawnFloatText(u.r, u.c, `坎為水${cleansed ? '淨' : ''}${h > 0 ? `+${h}血` : ''}`, 'heal');
   } else if (hk === 'kun_qian') {
@@ -171,13 +171,98 @@ function applyPostActionCompoundHex(u, primaryEnemy) {
 }
 
 const MAX_BURN_STACKS = 5;
-function applyBurnStack(target, turns = 2, stacks = 1) {
+const MAX_BLEED_STACKS = 5;
+const MAX_DOT_BURST_PER_ROUND = 3;
+
+function triggerDotCleanseBacklash(u, kind, stacks) {
+  if (!u || u.hp <= 0 || stacks <= 0 || u.invincibleTurns > 0) return 0;
+  if (kind === 'burn' && getUnitHexKey(u) === 'li_kan') return 0;
+  const pct = (kind === 'burn') ? 0.04 : 0.03;
+  const minPerStack = (kind === 'burn') ? 6 : 5;
+  const rawDmg = Math.max(minPerStack * stacks, Math.round(u.maxHp * pct * stacks));
+  const real = Math.max(0, Math.min(u.hp - 1, rawDmg));
+  if (real > 0) {
+    u.hp -= real;
+    const lbl = (kind === 'burn') ? `🔥餘燼-${real}` : `🩸餘痛-${real}`;
+    spawnFloatText(u.r, u.c, lbl, 'dmg');
+    VfxEngine.spawnHitSparks(u.r, u.c, false);
+    addLog(`${kind === 'burn' ? '🔥' : '🩸'} ${u.name} 強行淨化 ${stacks} 層${kind === 'burn' ? '灼燒' : '內傷'}，承受 ${real} 點穿盾${kind === 'burn' ? '餘燼' : '餘痛'}反噬！`, 'enemy');
+  }
+  return real;
+}
+
+function clearSingleDebuffKey(u, dk, triggerBacklash = true) {
+  if (!u || !dk || (u[dk] || 0) <= 0) return false;
+  if (dk === 'burnTurns') {
+    const st = Math.max(1, u.burnStacks || 1);
+    u.burnTurns = 0; u.burnStacks = 0;
+    if (triggerBacklash) triggerDotCleanseBacklash(u, 'burn', st);
+  } else if (dk === 'internalBleedTurns') {
+    const st = Math.max(1, u.bleedStacks || 1);
+    u.internalBleedTurns = 0; u.bleedStacks = 0;
+    if (triggerBacklash) triggerDotCleanseBacklash(u, 'bleed', st);
+  } else {
+    u[dk] = 0;
+  }
+  return true;
+}
+
+async function applyBurnStack(target, turns = 2, stacks = 1, sourceAttacker = null, allowBurst = true) {
   if (!target || target.hp <= 0 || stacks <= 0) return;
+  if (getUnitHexKey(target) === 'li_kan') {
+    spawnFloatText(target.r, target.c, '火水未濟免灼', 'info');
+    return;
+  }
   const cur = (target.burnTurns > 0) ? Math.max(1, target.burnStacks || 1) : 0;
-  const next = Math.min(MAX_BURN_STACKS, cur + stacks);
-  target.burnStacks = next;
+  const rawNext = cur + stacks;
+  const overflow = Math.max(0, rawNext - MAX_BURN_STACKS);
+  target.burnStacks = Math.min(MAX_BURN_STACKS, rawNext);
   target.burnTurns = Math.max(target.burnTurns || 0, turns);
-  spawnFloatText(target.r, target.c, next > 1 ? `🔥灼燒×${next}` : '🔥灼燒', 'info');
+  if (overflow > 0 && allowBurst) {
+    let triggered = 0;
+    for (let k = 0; k < overflow; k++) {
+      if (target.hp <= 0 || (target.dotBurstCountThisRound || 0) >= MAX_DOT_BURST_PER_ROUND) break;
+      target.dotBurstCountThisRound = (target.dotBurstCountThisRound || 0) + 1;
+      triggered++;
+      const burstDmg = Math.max(18, Math.round(target.maxHp * 0.10));
+      spawnFloatText(target.r, target.c, `🔥滿層爆燃-${burstDmg}`, 'crit');
+      VfxEngine.spawnRipple(target.r, target.c, '#f07167', 2, false);
+      target._isBurnHit = true;
+      await applyDamage(target, burstDmg, false, true, sourceAttacker);
+      target._isBurnHit = false;
+    }
+    if (triggered > 0) addLog(`🔥 【滿層爆燃】${target.name} 灼燒溢出引爆 ${triggered} 次穿盾純真傷！`, 'taiji');
+    else spawnFloatText(target.r, target.c, `🔥灼燒×${target.burnStacks}`, 'info');
+  } else {
+    spawnFloatText(target.r, target.c, target.burnStacks > 1 ? `🔥灼燒×${target.burnStacks}` : '🔥灼燒', 'info');
+  }
+}
+
+async function applyBleedStack(target, turns = 3, stacks = 1, sourceAttacker = null, allowBurst = true) {
+  if (!target || target.hp <= 0 || stacks <= 0) return;
+  const cur = (target.internalBleedTurns > 0) ? Math.max(1, target.bleedStacks || 1) : 0;
+  const rawNext = cur + stacks;
+  const overflow = Math.max(0, rawNext - MAX_BLEED_STACKS);
+  target.bleedStacks = Math.min(MAX_BLEED_STACKS, rawNext);
+  target.internalBleedTurns = Math.max(target.internalBleedTurns || 0, turns);
+  if (overflow > 0 && allowBurst) {
+    let triggered = 0;
+    for (let k = 0; k < overflow; k++) {
+      if (target.hp <= 0 || (target.dotBurstCountThisRound || 0) >= MAX_DOT_BURST_PER_ROUND) break;
+      target.dotBurstCountThisRound = (target.dotBurstCountThisRound || 0) + 1;
+      triggered++;
+      const burstDmg = Math.max(14, Math.round(target.maxHp * 0.08));
+      spawnFloatText(target.r, target.c, `🩸滿層內爆-${burstDmg}`, 'crit');
+      VfxEngine.spawnRipple(target.r, target.c, '#c83e37', 2, false);
+      target._isBleedHit = true;
+      await applyDamage(target, burstDmg, false, true, sourceAttacker);
+      target._isBleedHit = false;
+    }
+    if (triggered > 0) addLog(`🩸 【滿層內爆】${target.name} 內傷溢出引爆 ${triggered} 次穿盾純真傷！`, 'taiji');
+    else spawnFloatText(target.r, target.c, `🩸內傷×${target.bleedStacks}`, 'info');
+  } else {
+    spawnFloatText(target.r, target.c, target.bleedStacks > 1 ? `🩸內傷×${target.bleedStacks}` : '🩸內傷', 'info');
+  }
 }
 
 
@@ -618,7 +703,7 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
     ap: tpl.isTower ? 0 : 1, maxAp: tpl.isTower ? 0 : 1, moved: false, acted: Boolean(tpl.isTower), hasActedThisTurn: false, chunqiuPendingExtra: false, postMoveOnly: false, overwatch: false,
     isTower: Boolean(tpl.isTower),
     stunned: false, delayedStun: false, sleepTurns: 0, defBreakTurns: 0, burnTurns: 0, burnStacks: 0,
-    internalBleedTurns: 0, vulnerableTurns: 0, confusedTurns: 0, frozenTurns: 0,
+    internalBleedTurns: 0, bleedStacks: 0, dotBurstCountThisRound: 0, vulnerableTurns: 0, confusedTurns: 0, frozenTurns: 0,
     silenceTurns: 0, harshTaxTurns: 0, shakenTurns: 0, doubtTurns: 0, grievousTurns: 0, slowMoveTurns: 0, reflectTurns: 0, firstTurnGuardTurns: 0,
     atkDownTurns: 0, wuchengGuardTurns: 0, reviveGuardTurns: 0, motherShieldActive: false, haoranGuard: 0,
     unactedGuardUsed: false, guqiongUsedThisRound: false, guardCountThisRound: 0, boniuAbsorbUsedThisRound: false, minAuraUsed: false,
@@ -1171,7 +1256,7 @@ function doWait() {
   const healAmt = applyHealAmount(u, Math.max(12, Math.round(u.maxHp * 0.10)));
   const debKeys = ['defBreakTurns','burnTurns','internalBleedTurns','vulnerableTurns','confusedTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns','grievousTurns','atkDownTurns'];
   let cleansed = false;
-  for (const dk of debKeys) { if ((u[dk] || 0) > 0) { u[dk] = 0; if (dk === 'burnTurns') u.burnStacks = 0; cleansed = true; break; } }
+  for (const dk of debKeys) { if ((u[dk] || 0) > 0) { clearSingleDebuffKey(u, dk, true); cleansed = true; break; } }
   AudioManager.play('guqin');
   spawnFloatText(u.r, u.c, `調息+${healAmt}血${cleansed ? '/淨化' : ''}`, 'heal');
   addLog(`${u.name} 待機調息，回復 ${healAmt} HP${cleansed ? ' 並淨化 1 個負面狀態' : ''}。`, u.team);
@@ -1299,11 +1384,17 @@ function countUnitDebuffs(u) {
   if (u.grievousTurns > 0) n++;
   return n;
 }
-function clearUnitDebuffs(u) {
+function clearUnitDebuffs(u, skipDotBacklash = false) {
   const beforeCnt = countUnitDebuffs(u) + (u.atkDownTurns > 0 ? 1 : 0);
+  const prevBurn = (u.burnTurns > 0) ? Math.max(1, u.burnStacks || 1) : 0;
+  const prevBleed = (u.internalBleedTurns > 0) ? Math.max(1, u.bleedStacks || 1) : 0;
   u.stunned = false; u.delayedStun = false; u.sleepTurns = 0; u.defBreakTurns = 0; u.burnTurns = 0; u.burnStacks = 0;
-  u.internalBleedTurns = 0; u.vulnerableTurns = 0; u.confusedTurns = 0; u.frozenTurns = 0;
+  u.internalBleedTurns = 0; u.bleedStacks = 0; u.vulnerableTurns = 0; u.confusedTurns = 0; u.frozenTurns = 0;
   u.silenceTurns = 0; u.shakenTurns = 0; u.doubtTurns = 0; u.grievousTurns = 0; u.atkDownTurns = 0;
+  if (!skipDotBacklash && u.hp > 0) {
+    if (prevBurn > 0) triggerDotCleanseBacklash(u, 'burn', prevBurn);
+    if (prevBleed > 0) triggerDotCleanseBacklash(u, 'bleed', prevBleed);
+  }
   if (beforeCnt > 0 && isPvpBattle() && getTeamCommander(u.team) === 'p_boniu' && !u.boniuCmdCleanseUsed) {
     u.boniuCmdCleanseUsed = true;
     gainMorale(u, 1, '克疾');
@@ -1507,7 +1598,7 @@ async function executePlayerCounter(defender, attacker, choice) {
       }
       if (sk.type === 'damage_gold' && combatRandom() < 0.5) { addTeamGold(defender.team, 120); spawnFloatText(defender.r, defender.c, '+120兩', 'taiji'); }
       if (sk.type === 'min_guard') { defender.defStanceTurns = 1; if (attacker.hp > 0) { attacker.atkDownTurns = Math.max(attacker.atkDownTurns || 0, 1); spawnFloatText(attacker.r, attacker.c, '降攻-20%', 'info'); } }
-      if (sk.type === 'boniu_bleed' && attacker.hp > 0) { attacker.internalBleedTurns = 3; spawnFloatText(attacker.r, attacker.c, '內傷！', 'info'); }
+      if (sk.type === 'boniu_bleed' && attacker.hp > 0) { await applyBleedStack(attacker, 3, 1, defender); }
       if (sk.type === 'wo_confuse' && attacker.hp > 0 && combatRandom() < 0.4) { attacker.confusedTurns = 1; spawnFloatText(attacker.r, attacker.c, '混亂！', 'info'); drainEnemyShaQi(attacker, 20); }
       if (sk.type === 'ziyou_song') {
         const needy = units.filter(a => a.team === defender.team && a.hp > 0 && !a.isTower && manhattan(a.r, a.c, attacker.r, attacker.c) <= 2).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
@@ -1646,7 +1737,7 @@ async function executeEnemyCounter(enemy, playerUnit) {
       spawnFloatText(playerUnit.r, playerUnit.c, '毒矢重傷！', 'info');
     }
     if (playerUnit.hp > 0 && hasActiveAffix('inner_trouble') && Math.random() < 0.5) {
-      if (Math.random() < 0.5) { playerUnit.internalBleedTurns = Math.max(playerUnit.internalBleedTurns, 2); spawnFloatText(playerUnit.r, playerUnit.c, '蕭牆・內傷', 'info'); }
+      if (Math.random() < 0.5) { await applyBleedStack(playerUnit, 2, 1, enemy); }
       else { playerUnit.defBreakTurns = Math.max(playerUnit.defBreakTurns, 2); spawnFloatText(playerUnit.r, playerUnit.c, '蕭牆・破防', 'info'); }
     }
     gainEnemyShaQi(enemy, 5);
@@ -1796,7 +1887,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         addTeamGold(allyT, gAmt); spawnFloatText(unit.r, unit.c, `+${gAmt}兩`, 'taiji');
       }
       if (sk.type === 'min_guard') { unit.defStanceTurns = 1; if (enemy.hp > 0) { enemy.atkDownTurns = Math.max(enemy.atkDownTurns || 0, 1); spawnFloatText(enemy.r, enemy.c, '克己降攻-20%', 'info'); } spawnFloatText(unit.r, unit.c, '防禦姿態', 'info'); }
-      if (sk.type === 'boniu_bleed' && enemy.hp > 0) { enemy.internalBleedTurns = 3; spawnFloatText(enemy.r, enemy.c, '內傷！', 'info'); }
+      if (sk.type === 'boniu_bleed' && enemy.hp > 0) { await applyBleedStack(enemy, 3, 1, unit); }
       if (sk.type === 'zhong_still' && !unit.moved && enemy.hp > 0 && !isImmuneToKnockback(enemy)) {
         const kr = enemy.r + Math.sign(enemy.r - unit.r), kc = enemy.c + Math.sign(enemy.c - unit.c);
         if (kr >= 0 && kr < GRID_SIZE && kc >= 0 && kc < GRID_SIZE && grid[kr][kc] === 0 && !getUnitAt(kr, kc)) {
@@ -1937,8 +2028,8 @@ async function executePlayerAction(unit, mode, tr, tc) {
             absorbed += cnt;
             if (a.burnTurns > 0) { unit.burnTurns = Math.max(unit.burnTurns, a.burnTurns); unit.burnStacks = Math.min(MAX_BURN_STACKS, (unit.burnStacks || 0) + Math.max(1, a.burnStacks || 1)); }
             if (a.defBreakTurns > 0) unit.defBreakTurns = Math.max(unit.defBreakTurns, a.defBreakTurns);
-            if (a.internalBleedTurns > 0) unit.internalBleedTurns = Math.max(unit.internalBleedTurns, a.internalBleedTurns);
-            clearUnitDebuffs(a);
+            if (a.internalBleedTurns > 0) { unit.internalBleedTurns = Math.max(unit.internalBleedTurns, a.internalBleedTurns); unit.bleedStacks = Math.min(MAX_BLEED_STACKS, (unit.bleedStacks || 0) + Math.max(1, a.bleedStacks || 1)); }
+            clearUnitDebuffs(a, true);
             spawnFloatText(a.r, a.c, '淨化！', 'heal');
           }
         });
@@ -1948,7 +2039,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           gainMorale(unit, 1);
           spawnFloatText(unit.r, unit.c, `吸${absorbed}疾 +${heal}/+1戰意`, 'heal');
         } else {
-          unit.internalBleedTurns = 2;
+          unit.internalBleedTurns = Math.max(unit.internalBleedTurns || 0, 2); unit.bleedStacks = Math.min(MAX_BLEED_STACKS, (unit.bleedStacks || 0) + 1);
           const heal = applyHealAmount(unit, Math.round(unit.maxHp * 0.20));
           unit.shield = (unit.shield || 0) + 45;
           spawnFloatText(unit.r, unit.c, `蓄疾+${heal}/盾+45`, 'heal');
@@ -2241,7 +2332,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         const soloBo = isSoloHeroOnTeam(unit);
         const floorDmg = Math.round(stats.atk * (soloBo ? 1.80 : 1.45));
         const dmg = rawCnt > 0 ? Math.max(floorDmg, 45 + rawCnt * 45) : floorDmg;
-        clearUnitDebuffs(unit);
+        clearUnitDebuffs(unit, true);
         unit.hp = Math.min(unit.maxHp, unit.hp + Math.round(unit.maxHp * 0.25));
         if (rawCnt === 0 || soloBo) {
           unit.shield = (unit.shield || 0) + 55;
@@ -2252,10 +2343,11 @@ async function executePlayerAction(unit, mode, tr, tc) {
         window._activeAoeHit = true;
         for (const e of units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(unit.r, unit.c, x.r, x.c) <= 4)) {
           focusCameraOn(e.r, e.c); await sleep(140);
-          primaryEnemy = e; e.internalBleedTurns = 2; e.defBreakTurns = 2;
+          primaryEnemy = e; e.defBreakTurns = 2;
           loseMorale(e, 1, '厄運挫銳');
           VfxEngine.spawnCurseChain(unit.r, unit.c, e.r, e.c, '#9370a8');
           await applyDamage(e, dmg, false, true, unit);
+          if (e.hp > 0) await applyBleedStack(e, 3, 2, unit);
         }
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
@@ -2657,7 +2749,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           const cnt = countUnitDebuffs(p) + (p.atkDownTurns > 0 ? 1 : 0);
           totalDebuffs += cnt;
           if (cnt > 0) VfxEngine.spawnCurseChain(p.r, p.c, unit.r, unit.c, '#b87ce6');
-          clearUnitDebuffs(p);
+          clearUnitDebuffs(p, true);
           p.shield = (p.shield || 0) + 75;
           p.wuchengGuardTurns = Math.max(p.wuchengGuardTurns || 0, 1);
           VfxEngine.spawnRipple(p.r, p.c, '#8ec9c2', 2, false);
@@ -2679,8 +2771,8 @@ async function executePlayerAction(unit, mode, tr, tc) {
             VfxEngine.spawnInkGlyph(e.r, e.c, totalDebuffs > 0 ? '厄' : '寒', '#b87ce6', 0.72);
             e.slowMoveTurns = Math.max(e.slowMoveTurns || 0, 2);
             e.defBreakTurns = Math.max(e.defBreakTurns || 0, 2);
-            e.internalBleedTurns = Math.max(e.internalBleedTurns || 0, 2);
             await applyDamage(e, trueDmg, false, true, unit);
+            if (e.hp > 0) await applyBleedStack(e, 3, 2, unit);
             if (e.hp > 0) spawnFloatText(e.r, e.c, '極寒破防・厄噬！', 'info');
             await sleep(isEcoVfx() ? 55 : 85);
           }
@@ -3108,7 +3200,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     finalDmg = Math.max(1, Math.round(finalDmg * 0.7));
   }
   // v1.42 方案A：演武防禦抗非大絕真傷（每10防降5%，上限35%；苛政真傷不受此限）
-  if (isPvpBattle() && isTrue && !activeUltOrCombo && !target._isHarshTaxHit && !target._isBurnHit && !target._isTaijiHit) {
+  if (isPvpBattle() && isTrue && !activeUltOrCombo && !target._isHarshTaxHit && !target._isBurnHit && !target._isBleedHit && !target._isTaijiHit) {
     const tDef = getEffectiveStats(target).def;
     const antiTrue = Math.min(0.35, Math.floor(Math.max(0, tDef) / 10) * 0.05);
     if (antiTrue > 0) finalDmg = Math.max(1, Math.round(finalDmg * (1 - antiTrue)));
@@ -3241,8 +3333,9 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     spawnFloatText(attacker.r, attacker.c, `山澤損竊盾+${stolenS}`, 'taiji');
   }
   // 《先難後獲》本命震覺醒：移動 ≥ 3 格後出招直接無視護盾
-  const bypassShield = Boolean(attacker && isHumanControlledTeam(attacker.team) && hasJade(attacker, 'jade_leili') && (attacker.moveDistThisTurn || 0) >= 3);
-  if (bypassShield && target.shield > 0) spawnFloatText(target.r, target.c, '雷厲破盾！', 'taiji');
+  const isLeiliBypass = Boolean(attacker && isHumanControlledTeam(attacker.team) && hasJade(attacker, 'jade_leili') && (attacker.moveDistThisTurn || 0) >= 3);
+  const bypassShield = Boolean(isLeiliBypass || target._isBurnHit || target._isBleedHit);
+  if (isLeiliBypass && target.shield > 0) spawnFloatText(target.r, target.c, '雷厲破盾！', 'taiji');
   const hadShieldBefore = (target.shield || 0) > 0;
   const hadMotherShield = Boolean(hadShieldBefore && target.motherShieldActive);
   // v3.0 常駐【固窮底線】：單次普攻/絕招最多扣 55% 最大生命，單次大絕最多扣 75% 最大生命
@@ -3325,7 +3418,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     target.shield = (target.shield || 0) + 65;
     const minDebKeys = ['defBreakTurns','burnTurns','internalBleedTurns','vulnerableTurns','confusedTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns','grievousTurns','atkDownTurns'];
     let minCleansed = false;
-    for (const dk of minDebKeys) { if ((target[dk] || 0) > 0) { target[dk] = 0; if (dk === 'burnTurns') target.burnStacks = 0; minCleansed = true; break; } }
+    for (const dk of minDebKeys) { if ((target[dk] || 0) > 0) { clearSingleDebuffKey(target, dk, true); minCleansed = true; break; } }
     gainMorale(target, 1);
     spawnFloatText(target.r, target.c, minCleansed ? '蘆衣+65盾/淨/+1戰意' : '蘆衣+65盾/+1戰意', 'heal');
   }
@@ -3406,7 +3499,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
       const canBurnSeal = Boolean(attacker.sealBurnOnHit);
       const canBurnWarcry = Boolean(attacker.liWarcryTurns > 0);
       if (canBurnHex || canBurnJade || canBurnSeal || canBurnWarcry) {
-        applyBurnStack(target, 2, 1);
+        await applyBurnStack(target, 2, 1, attacker);
       }
     }
     if (hasJade(attacker, 'jade_buqi') && !targetHadDebuffs) {
@@ -3435,8 +3528,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
       { k: 'silenceTurns', label: '沉默' }
     ];
     const pick = pool[Math.floor(Math.random() * pool.length)];
-    target[pick.k] = Math.max(target[pick.k] || 0, 2);
-    spawnFloatText(target.r, target.c, `春秋筆・${pick.label}！`, 'taiji');
+    if (pick.k === 'internalBleedTurns') { await applyBleedStack(target, 2, 1, attacker); }
+    else { target[pick.k] = Math.max(target[pick.k] || 0, 2); spawnFloatText(target.r, target.c, `春秋筆・${pick.label}！`, 'taiji'); }
   }
   updateGoalProgress();
   if (target.hp <= 0) {

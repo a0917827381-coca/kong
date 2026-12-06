@@ -670,7 +670,7 @@ function captureUnitSealSnap(u) {
     sealDmgRedTurns: u.sealDmgRedTurns || 0,
     stunned: Boolean(u.stunned), delayedStun: Boolean(u.delayedStun),
     sleepTurns: u.sleepTurns || 0, defBreakTurns: u.defBreakTurns || 0,
-    burnTurns: u.burnTurns || 0, burnStacks: u.burnStacks || 0, internalBleedTurns: u.internalBleedTurns || 0,
+    burnTurns: u.burnTurns || 0, burnStacks: u.burnStacks || 0, internalBleedTurns: u.internalBleedTurns || 0, bleedStacks: u.bleedStacks || 0,
     vulnerableTurns: u.vulnerableTurns || 0, confusedTurns: u.confusedTurns || 0,
     frozenTurns: u.frozenTurns || 0, silenceTurns: u.silenceTurns || 0,
     shakenTurns: u.shakenTurns || 0, doubtTurns: u.doubtTurns || 0,
@@ -709,7 +709,7 @@ function tryPickupHexSealAt(unit, r, c, recordForUndo = false) {
     const debKeys = ['defBreakTurns','burnTurns','internalBleedTurns','vulnerableTurns','confusedTurns','frozenTurns','silenceTurns','shakenTurns','doubtTurns','grievousTurns','atkDownTurns'];
     let cleansed = false;
     for (const dk of debKeys) {
-      if ((unit[dk] || 0) > 0) { unit[dk] = 0; if (dk === 'burnTurns') unit.burnStacks = 0; cleansed = true; break; }
+      if ((unit[dk] || 0) > 0) { clearSingleDebuffKey(unit, dk, true); cleansed = true; break; }
     }
     spawnFloatText(r, c, cleansed ? '坤印：+60盾 淨化！' : '坤印：+60護盾', 'heal');
   } else if (seal.hexId === 'kan') {
@@ -1102,8 +1102,8 @@ function buildUnitStatusDetailsHtml(u) {
   if (u.armorBrokenTurns > 0) debuffs.push(`💥 <strong>護甲歸零</strong>：防禦暫時降為 0（剩 ${u.armorBrokenTurns} 回合）`);
   if (u.vulnerableTurns > 0) debuffs.push(`🎯 <strong>易傷</strong>：承受傷害 +35%、無法閃避（剩 ${u.vulnerableTurns} 回合）`);
   if (u.atkDownTurns > 0) debuffs.push(`⬇ <strong>降攻</strong>：攻擊 -20%（剩 ${u.atkDownTurns} 回合）`);
-  if (u.burnTurns > 0) { const _bs = Math.max(1, u.burnStacks || 1); debuffs.push(`🔥 <strong>灼燒 ×${_bs}層</strong>：每回合結算受 ${_bs * 8}% 最大生命純真傷（上限 5 層，剩 ${u.burnTurns} 回合）`); }
-  if (u.internalBleedTurns > 0) debuffs.push(`🩸 <strong>內傷</strong>：每回合損 5% 最大生命（剩 ${u.internalBleedTurns} 回合）`);
+  if (u.burnTurns > 0) { const _bs = Math.max(1, u.burnStacks || 1); debuffs.push(`🔥 <strong>灼燒 ×${_bs}層</strong>：每回合結算受 ${_bs * 8}% 最大生命<strong>穿盾純真傷</strong>；滿 5 層溢出即爆 10%、強行淨化跳每層 4% 餘燼（剩 ${u.burnTurns} 回合）`); }
+  if (u.internalBleedTurns > 0) { const _bls = Math.max(1, u.bleedStacks || 1); debuffs.push(`🩸 <strong>內傷 ×${_bls}層</strong>：每回合結算受 ${_bls * 5}% 最大生命<strong>穿盾純真傷</strong>；滿 5 層溢出即爆 8%、強行淨化跳每層 3% 餘痛（剩 ${u.internalBleedTurns} 回合）`); }
   if (u.harshTaxTurns > 0) debuffs.push(`🐅 <strong>苛政詛咒</strong>：結算遭猛虎撕咬真傷＋挫銳（剩 ${u.harshTaxTurns} 回合）`);
   if (u.grievousTurns > 0) debuffs.push(`☠ <strong>重傷</strong>：受治療量 -50%（剩 ${u.grievousTurns} 回合）`);
   if (u.stunned) debuffs.push(`⚡ <strong>暈眩</strong>：本回合無法行動與反擊`);
