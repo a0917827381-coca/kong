@@ -2233,7 +2233,7 @@ function spawnFloatText(r, c, text, type = 'dmg') {
   const vp = toViewPos(r, c);
   el.className = `float-text ${type}`; el.textContent = text;
   el.style.left = `${vp.c * TILE_PX + TILE_PX / 2}px`; el.style.top = `${vp.r * TILE_PX + 16}px`;
-  fx.appendChild(el); setTimeout(() => el.remove(), type === 'taiji' ? 1350 : 950);
+  fx.appendChild(el); setTimeout(() => el.remove(), type === 'taiji' ? 2350 : 1950);
 }
 function addLog(msg, cls = '') {
   const box = document.getElementById('logBox'), div = document.createElement('div');

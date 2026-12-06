@@ -1899,9 +1899,23 @@ async function advancePvpTurnAfterAction(actedUnit) {
   }
   await endPvpBigRound();
 }
+function showBigRoundEndBanner(roundNum, subText) {
+  return new Promise(resolve => {
+    const sLayer = document.getElementById('screenVfxLayer');
+    if (!sLayer) { resolve(); return; }
+    sLayer.querySelectorAll('.turn-banner').forEach(el => el.remove());
+    AudioManager.play('bell');
+    const div = document.createElement('div');
+    div.className = 'turn-banner round-end';
+    div.innerHTML = `<div class="turn-banner-title">第 ${roundNum} 大回合結算</div><div class="turn-banner-sub">${subText}</div>`;
+    sLayer.appendChild(div);
+    setTimeout(() => { div.remove(); resolve(); }, 1050);
+  });
+}
 async function endPvpBigRound() {
   if (!isPvpBattle() || gameState === STATE.GAME_OVER) return;
   setState(STATE.TURN_END_CHECK);
+  await showBigRoundEndBanner(turnNumber, turnNumber === 1 ? '靈獸・箭塔・灼燒內傷結算（佈陣期）' : '靈獸・箭塔・灼燒內傷與杏壇計分');
   units.filter(p => p.hp > 0 && !p.isTower && hasJade(p, 'jade_houde')).forEach(holder => {
     units.filter(a => a.team === holder.team && a.hp > 0 && !a.isTower && manhattan(holder.r, holder.c, a.r, a.c) <= 2).forEach(a => {
       a.shield = (a.shield || 0) + 25;
@@ -1943,7 +1957,7 @@ async function endPvpBigRound() {
   for (const u of units.filter(x => x.hp > 0 && (x.burnTurns > 0 || x.internalBleedTurns > 0 || x.harshTaxTurns > 0))) {
     if (u.hp <= 0) continue;
     focusCameraOn(u.r, u.c);
-    await sleep(260);
+    await sleep(420);
     if (u.burnTurns > 0) {
       const bStacks = Math.max(1, u.burnStacks || 1);
       u.burnTurns--;
@@ -1953,12 +1967,12 @@ async function endPvpBigRound() {
       const burnDmg = isLiKan ? Math.max(1, Math.round(baseBurn * 0.5)) : baseBurn;
       VfxEngine.spawnRipple(u.r, u.c, '#f07167', 3, false);
       VfxEngine.spawnHitSparks(u.r, u.c, bStacks >= 3);
-      triggerCameraShake(bStacks >= 3 ? 5 : 3, 150);
+      triggerCameraShake(bStacks >= 3 ? 6 : 4, 180);
       spawnFloatText(u.r, u.c, isLiKan ? `🔥未濟減半×${bStacks} -${burnDmg}` : (bStacks > 1 ? `🔥灼燒×${bStacks} -${burnDmg}` : `🔥灼燒-${burnDmg}`), bStacks >= 3 ? 'crit' : 'dmg');
       u._isBurnHit = true;
       await applyDamage(u, burnDmg, false, true, null);
       u._isBurnHit = false;
-      await sleep(340);
+      await sleep(640);
     }
     if (u.hp > 0 && u.internalBleedTurns > 0) {
       const blStacks = Math.max(1, u.bleedStacks || 1);
@@ -1966,17 +1980,17 @@ async function endPvpBigRound() {
       if (u.internalBleedTurns <= 0) u.bleedStacks = 0;
       const bleedDmg = Math.max(8 * blStacks, Math.round(u.maxHp * 0.05 * blStacks));
       VfxEngine.spawnRipple(u.r, u.c, '#c83e37', 2, false);
-      triggerCameraShake(blStacks >= 3 ? 4 : 3, 140);
+      triggerCameraShake(blStacks >= 3 ? 5 : 3, 160);
       spawnFloatText(u.r, u.c, blStacks > 1 ? `🩸內傷×${blStacks} -${bleedDmg}` : `🩸內傷-${bleedDmg}`, blStacks >= 3 ? 'crit' : 'dmg');
       u._isBleedHit = true;
       await applyDamage(u, bleedDmg, false, true, null);
       u._isBleedHit = false;
-      await sleep(340);
+      await sleep(640);
     }
     if (u.hp > 0 && u.harshTaxTurns > 0) {
       u.harshTaxTurns--;
       VfxEngine.spawnClaw(u.r, u.c, '#c83e37');
-      triggerCameraShake(4, 150);
+      triggerCameraShake(4, 160);
       spawnFloatText(u.r, u.c, '猛虎撕咬 -45', 'dmg');
       drainEnemyShaQi(u, 20, '苛政化氣');
       u._isHarshTaxHit = true;
@@ -1989,7 +2003,7 @@ async function endPvpBigRound() {
           gainMorale(tsUnit, 1, '苛政咒殺');
         }
       }
-      await sleep(340);
+      await sleep(640);
     }
   }
   if (checkVictoryOrDefeat()) return;
@@ -2019,7 +2033,7 @@ async function endPvpBigRound() {
     }
   }
   renderBattleTop();
-  await sleep(420);
+  await sleep(850);
   if (checkVictoryOrDefeat()) return;
 
   turnNumber++;
@@ -3536,10 +3550,14 @@ async function endPlayerTurn() {
   if (gameState === STATE.GAME_OVER) return;
 
   setState(STATE.TURN_END_CHECK);
-  for (const u of units.filter(x => x.hp > 0 && (x.burnTurns > 0 || x.internalBleedTurns > 0))) {
+  const pveDotUnits = units.filter(x => x.hp > 0 && (x.burnTurns > 0 || x.internalBleedTurns > 0));
+  if (pveDotUnits.length > 0) {
+    await showBigRoundEndBanner(turnNumber, '回合末灼燒・內傷結算');
+  }
+  for (const u of pveDotUnits) {
     if (u.hp <= 0) continue;
     focusCameraOn(u.r, u.c);
-    await sleep(260);
+    await sleep(420);
     if (u.burnTurns > 0) {
       const bStacks = Math.max(1, u.burnStacks || 1);
       u.burnTurns--;
@@ -3549,12 +3567,12 @@ async function endPlayerTurn() {
       const burnDmg = isLiKan ? Math.max(1, Math.round(baseBurn * 0.5)) : baseBurn;
       VfxEngine.spawnRipple(u.r, u.c, '#f07167', 3, false);
       VfxEngine.spawnHitSparks(u.r, u.c, bStacks >= 3);
-      triggerCameraShake(bStacks >= 3 ? 5 : 3, 150);
+      triggerCameraShake(bStacks >= 3 ? 6 : 4, 180);
       spawnFloatText(u.r, u.c, isLiKan ? `🔥未濟減半×${bStacks} -${burnDmg}` : (bStacks > 1 ? `🔥灼燒×${bStacks} -${burnDmg}` : `🔥灼燒-${burnDmg}`), bStacks >= 3 ? 'crit' : 'dmg');
       u._isBurnHit = true;
       await applyDamage(u, burnDmg, false, true, null);
       u._isBurnHit = false;
-      await sleep(340);
+      await sleep(640);
     }
     if (u.hp > 0 && u.internalBleedTurns > 0) {
       const blStacks = Math.max(1, u.bleedStacks || 1);
@@ -3562,12 +3580,12 @@ async function endPlayerTurn() {
       if (u.internalBleedTurns <= 0) u.bleedStacks = 0;
       const bleedDmg = Math.max(8 * blStacks, Math.round(u.maxHp * 0.05 * blStacks));
       VfxEngine.spawnRipple(u.r, u.c, '#c83e37', 2, false);
-      triggerCameraShake(blStacks >= 3 ? 4 : 3, 140);
+      triggerCameraShake(blStacks >= 3 ? 5 : 3, 160);
       spawnFloatText(u.r, u.c, blStacks > 1 ? `🩸內傷×${blStacks} -${bleedDmg}` : `🩸內傷-${bleedDmg}`, blStacks >= 3 ? 'crit' : 'dmg');
       u._isBleedHit = true;
       await applyDamage(u, bleedDmg, false, true, null);
       u._isBleedHit = false;
-      await sleep(340);
+      await sleep(640);
     }
   }
   await checkAndSpawnReinforcements(false);

@@ -3466,12 +3466,12 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   VfxEngine.spawnHitSparks(target.r, target.c, isCrit || woke);
   if (isCrit || woke) { triggerHitstop(60); triggerCameraShake(4, 150); }
   const nowTs = performance.now();
-  target.hitFlashUntil = nowTs + 150;
-  target.shakeUntil = nowTs + 150;
+  target.hitFlashUntil = nowTs + 200;
+  target.shakeUntil = nowTs + 200;
   unitCanvasDirty = true;
   const anc = unitAncMap.get(target.id);
-  if (anc) { anc.classList.add('hit-flash', 'shake'); setTimeout(() => anc.classList.remove('hit-flash', 'shake'), 150); }
-  renderUnits(); await sleep(180);
+  if (anc) { anc.classList.add('hit-flash', 'shake'); setTimeout(() => anc.classList.remove('hit-flash', 'shake'), 200); }
+  renderUnits(); await sleep(360);
 
   if (target.enemyType === 'boss' && target.hp > 0 && target.phase === 1 && target.hp <= Math.ceil(target.maxHp * 0.5)) {
     target.phase = 2;
