@@ -347,7 +347,7 @@ const DATA_UNITS = {
 
   // ---- v2.0 第三方中立靈獸（東西翼對稱爭奪） ----
   neutral_turtle: { id: 'neutral_turtle', char: '龜', name: '洛水靈龜', role: '中立靈獸・反傷25%／擊殺全軍回血+50盾+1戰意', team: 'neutral', isNeutral: true, neutralKind: 'turtle', color: '#0f766e', yinYang: '陰', trigram: 'kan', maxHp: 260, baseAtk: 44, baseDef: 48, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/turtle.png' },
-  neutral_tiger:  { id: 'neutral_tiger',  char: '虎', name: '泰山白虎', role: '中立靈獸・擊殺全軍攻+20%／尾刀滿戰意穿防', team: 'neutral', isNeutral: true, neutralKind: 'tiger',  color: '#b45309', yinYang: '陽', trigram: 'li',  maxHp: 220, baseAtk: 74, baseDef: 24, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/tiger.png' },
+  neutral_tiger:  { id: 'neutral_tiger',  char: '虎', name: '泰山白虎', role: '中立靈獸・擊殺全軍攻+20%／尾刀+1戰意穿防', team: 'neutral', isNeutral: true, neutralKind: 'tiger',  color: '#b45309', yinYang: '陽', trigram: 'li',  maxHp: 220, baseAtk: 74, baseDef: 24, baseMove: 0, range: 1, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/tiger.png' },
   neutral_qilin:  { id: 'neutral_qilin',  char: '麟', name: '西狩麒麟', role: '中立聖獸・擊殺+1杏壇分+無敵', team: 'neutral', isNeutral: true, neutralKind: 'qilin',  color: '#9333ea', yinYang: '陽/陰', trigram: 'qian', maxHp: 320, baseAtk: 64, baseDef: 40, baseMove: 0, range: 2, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/qilin.png' },
 
   // ---- 召喚單位與敵軍 ----
@@ -565,7 +565,7 @@ function clearUnitTempSealBuffs(u) {
 
 function captureUnitSealSnap(u) {
   return {
-    hp: u.hp, qi: u.qi, skillCd: u.skillCd || 0, ultCd: u.ultCd || 0, shield: u.shield || 0, haoranGuard: u.haoranGuard || 0,
+    hp: u.hp, qi: u.qi, skillCd: u.skillCd || 0, ultCd: u.ultCd || 0, shield: u.shield || 0, haoranGuard: u.haoranGuard || 0, fatalShield: Boolean(u.fatalShield), huiExShieldGranted: Boolean(u.huiExShieldGranted),
     sealAtkPct: u.sealAtkPct || 0, sealCritBonus: u.sealCritBonus || 0,
     sealPen30: Boolean(u.sealPen30), sealBurnOnHit: Boolean(u.sealBurnOnHit),
     sealPostMove: Boolean(u.sealPostMove), sealRangeBonus: u.sealRangeBonus || 0,
@@ -1022,7 +1022,7 @@ function openNeutralBeastDetail(unitId) {
     tiger: {
       seal: '虎', tag: '東翼守土靈獸・高攻破甲',
       teamReward: '全軍獲得 <strong>2 回合【虎威振奮】</strong>（攻擊 +20%、防禦 +20%、移動 +1）',
-      killerReward: '尾刀武將瞬間 <strong>滿戰意（5 階）</strong>，並永久獲得<strong>【🐯 泰山虎威】</strong>：所有攻擊無視 <strong>25% 防禦</strong>！',
+      killerReward: '尾刀武將獲得 <strong>+1 階戰意</strong>，並永久獲得<strong>【🐯 泰山虎威】</strong>：所有攻擊無視 <strong>25% 防禦</strong>！',
       tip: '攻擊高達 74，近身硬打會吃痛反擊！善用遠程消耗穩步壓血再搶尾刀。'
     },
     qilin: {

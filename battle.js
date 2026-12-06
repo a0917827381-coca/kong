@@ -218,7 +218,7 @@ function toggleHexDescToast() {
 
 const STATE = { PLAYER_TURN: 'PLAYER_TURN', ANIMATION_BUSY: 'ANIMATION_BUSY', ENEMY_TURN: 'ENEMY_TURN', TURN_END_CHECK: 'TURN_END_CHECK', GAME_OVER: 'GAME_OVER' };
 let activeStage = null, gameState = STATE.PLAYER_TURN, turnNumber = 1;
-let hexIndex = 0, hexCountdown = 2, hexLockedByStage = false, hexFlipRemaining = 2, hexFlipUsedThisTurn = false;
+let hexIndex = 0, hexCountdown = 2, hexLockedByStage = false, hexFlipRemaining = 2, hexFlipUsedThisTurn = false, awaitingOpeningDivination = false;
 let forecastVisible = false, xinzhaiDomainTurns = 0, summonCounter = 1, showGuides = false;
 let grid = [], units = [], fallenAllies = [], selectedUnitId = null, actionMode = 'move', activeComboDef = null;
 let reachableTiles = new Map(), targetableTiles = new Set(), lastPlayerAction = null, pendingMove = null;
@@ -384,7 +384,7 @@ function tryBlockHardCC(target, ccLabel = '控場') {
   return false;
 }
 function isImmuneToKnockback(u) {
-  if (!u) return true;
+  if (!u || u.isNeutral) return true;
   if (u.shield > 0 && isJadeAwakened(u, 'jade_houde')) return true;
   if (isPvpBattle() && getHeroKey(u) === 'p_zhonggong' && PVP_ALTAR_SET.has(keyOf(u.r, u.c))) return true;
   return false;
@@ -656,6 +656,7 @@ function applyOnlineSnapshot(snap) {
   document.getElementById('hudLayer').innerHTML = '';
   document.getElementById('ghostLayer').innerHTML = '';
   unitAncMap.clear(); unitHudMap.clear(); unitCanvasDirty = true;
+  awaitingOpeningDivination = false;
   applyHexagramTerrain();
   setState(STATE.PLAYER_TURN);
   renderAll();
@@ -813,11 +814,12 @@ async function reconnectOnlinePvpRoom(code, myTeam, roomVal) {
   const pvpStage = {
     id: 'pvp_xingtan_online',
     isPvp: true,
+    randomStartHex: true,
     cityLabel: `連線房 ${code}`,
     region: '跨機連線・5v5 公平演武',
     name: `杏壇演武（房號 ${code}）`,
     enemyScale: 1.0,
-    startHex: 'qian',
+    startHex: null,
     victoryType: 'pvp',
     obstacles: [[2, 2], [2, 6], [6, 2], [6, 6]],
     modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
@@ -842,7 +844,7 @@ async function reconnectOnlinePvpRoom(code, myTeam, roomVal) {
     applyOnlineSnapshot(freshSnap);
     addLog(`⚡ 已重連至房號 ${code}（還原至第 ${turnNumber} 大回合）！`, 'taiji');
   } else {
-    launchPvpStage(pvpStage, roomVal.divination && roomVal.divination.result ? roomVal.divination.result : null);
+    launchPvpStage(pvpStage, roomVal.divination && roomVal.divination.result ? roomVal.divination : null);
   }
 
   onlinePvp.seenEventKeys.clear();
@@ -1021,11 +1023,12 @@ function launchOnlinePvpBattle() {
   const pvpStage = {
     id: 'pvp_xingtan_online',
     isPvp: true,
+    randomStartHex: true,
     cityLabel: `連線房 ${onlinePvp.roomCode}`,
     region: '跨機連線・5v5 公平演武',
     name: `杏壇演武（房號 ${onlinePvp.roomCode}）`,
     enemyScale: 1.0,
-    startHex: 'qian',
+    startHex: null,
     victoryType: 'pvp',
     obstacles: [[2, 2], [2, 6], [6, 2], [6, 6]],
     modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
@@ -1409,7 +1412,8 @@ function startTower15MirrorMatch() {
     region: '知命境・5v5 宗師鏡像演武',
     name: '孔門心魔鏡像戰（公平滿配 5v5）',
     enemyScale: 1.0,
-    startHex: 'qian',
+    randomStartHex: true,
+    startHex: null,
     victoryType: 'pvp',
     rewardGold: 600 + 15 * 90,
     rewardExp: 180 + 15 * 25,
@@ -1502,7 +1506,8 @@ function startAiPvpPracticeMatch() {
     region: '單人測陣・5v5 宗師電腦對決',
     name: `杏壇演武・對戰電腦（${aiLabel}）`,
     enemyScale: 1.0,
-    startHex: 'qian',
+    randomStartHex: true,
+    startHex: null,
     victoryType: 'pvp',
     obstacles: [[2, 2], [2, 6], [6, 2], [6, 6]],
     modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
@@ -1731,11 +1736,12 @@ function startPvpMatch() {
   const pvpStage = {
     id: 'pvp_xingtan',
     isPvp: true,
+    randomStartHex: true,
     cityLabel: '杏壇演武',
     region: '公平競技・5v5 交替對決',
     name: '杏壇演武（同機雙人）',
     enemyScale: 1.0,
-    startHex: 'qian',
+    startHex: null,
     victoryType: 'pvp',
     obstacles: [[2, 2], [2, 6], [6, 2], [6, 6]],
     modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
@@ -1744,14 +1750,23 @@ function startPvpMatch() {
   };
   launchPvpStage(pvpStage);
 }
-function launchPvpStage(stageObj, presetDivRes = null) {
+function launchPvpStage(stageObj, presetDiv = null) {
   activeStage = stageObj;
   resetBattleGoalState();
   document.getElementById('endOverlay').classList.remove('show');
   switchScene('battle');
   turnNumber = 1;
-  const stHexIdx = DATA_HEXAGRAMS.findIndex(h => h.id === (activeStage.startHex || 'qian'));
-  hexIndex = stHexIdx >= 0 ? stHexIdx : 0;
+  const presetDivRes = (presetDiv && typeof presetDiv === 'object') ? presetDiv.result : presetDiv;
+  const presetHexIdx = (presetDiv && typeof presetDiv === 'object' && typeof presetDiv.hexIdx === 'number') ? presetDiv.hexIdx : null;
+  const needRollHex = Boolean(activeStage.randomStartHex);
+  if (needRollHex && presetHexIdx === null) {
+    awaitingOpeningDivination = true;
+    hexIndex = 0;
+  } else {
+    awaitingOpeningDivination = false;
+    const stHexIdx = (presetHexIdx !== null) ? presetHexIdx : DATA_HEXAGRAMS.findIndex(h => h.id === (activeStage.startHex || 'qian'));
+    hexIndex = (stHexIdx >= 0 && stHexIdx < DATA_HEXAGRAMS.length) ? stHexIdx : 0;
+  }
   hexLockedByStage = false; hexCountdown = 2;
   const maxFlips = (pvpState.p1Picks.length <= 3) ? 1 : 2;
   hexFlipRemaining = maxFlips; hexFlipUsedThisTurn = false; forecastVisible = false; xinzhaiDomainTurns = 0;
@@ -1779,7 +1794,7 @@ function launchPvpStage(stageObj, presetDivRes = null) {
 
   grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
   (activeStage.obstacles || []).forEach(([r, c]) => { grid[r][c] = 1; });
-  applyHexagramTerrain();
+  if (!awaitingOpeningDivination) applyHexagramTerrain();
 
   units = []; fallenAllies = [];
   const getSymSlots = (row, cnt) => {
@@ -1843,8 +1858,12 @@ function launchPvpStage(stageObj, presetDivRes = null) {
   spawnNeutralBeast('neutral_turtle', 4, 1, 'n_turtle_1');
   spawnNeutralBeast('neutral_tiger',  4, 7, 'n_tiger_1');
   hexSeals = []; sealCounter = 0;
-  const initSealRng = isOnlinePvp() ? makeFloorRng(Number(onlinePvp.roomCode || 1) * 7919 + 42) : Math.random;
-  spawnHexSealsForHex(getHex().id, initSealRng);
+  if (!awaitingOpeningDivination) {
+    const initSealRng = isOnlinePvp() ? makeFloorRng(Number(onlinePvp.roomCode || 1) * 7919 + 42 + hexIndex * 31) : Math.random;
+    spawnHexSealsForHex(getHex().id, initSealRng);
+  } else {
+    renderHexSeals();
+  }
 
   document.getElementById('logBox').innerHTML = ''; document.getElementById('unitLayer').innerHTML = '';
   document.getElementById('hudLayer').innerHTML = ''; document.getElementById('ghostLayer').innerHTML = '';
@@ -1871,14 +1890,17 @@ function launchPvpStage(stageObj, presetDivRes = null) {
   renderAll(); startAnimLoop();
   (async () => {
     let divRes = presetDivRes || 'yang';
+    let rolledHexIdx = presetHexIdx;
     if (!presetDivRes) {
       if (isOnlinePvp()) {
         if (onlinePvp.myTeam === 'player') {
-          divRes = await playYinYangDivination();
-          onlinePvp.roomRef.child('divination').set({ result: divRes }).catch(() => {});
+          const dOut = await playYinYangDivination({ rollHex: needRollHex });
+          divRes = (dOut && typeof dOut === 'object') ? dOut.side : dOut;
+          rolledHexIdx = (dOut && typeof dOut === 'object') ? dOut.hexIdx : null;
+          onlinePvp.roomRef.child('divination').set({ result: divRes, hexIdx: rolledHexIdx }).catch(() => {});
         } else {
-          showOnlineWaitToast('☯ 等待房主卜陰陽', `房號 ${onlinePvp.roomCode}｜靜候甲方(南軍)親手擲卦定先手…`);
-          divRes = await new Promise(resolve => {
+          showOnlineWaitToast('☯ 等待房主卜陰陽定天時', `房號 ${onlinePvp.roomCode}｜靜候甲方(南軍)親手擲卦決定先手與開局卦象…`);
+          const dVal = await new Promise(resolve => {
             const dRef = onlinePvp.roomRef.child('divination');
             onlinePvp.divRef = dRef;
             onlinePvp.divHandler = dRef.on('value', snap => {
@@ -1887,19 +1909,34 @@ function launchPvpStage(stageObj, presetDivRes = null) {
                 dRef.off('value', onlinePvp.divHandler);
                 onlinePvp.divRef = null; onlinePvp.divHandler = null;
                 hideOnlineWaitToast();
-                resolve(v.result);
+                resolve(v);
               }
             });
           });
+          divRes = dVal.result;
+          rolledHexIdx = (typeof dVal.hexIdx === 'number') ? dVal.hexIdx : null;
           AudioManager.play(divRes === 'yang' ? 'taiji' : 'bell');
         }
       } else {
-        divRes = await playYinYangDivination();
+        const dOut = await playYinYangDivination({ rollHex: needRollHex });
+        divRes = (dOut && typeof dOut === 'object') ? dOut.side : dOut;
+        rolledHexIdx = (dOut && typeof dOut === 'object') ? dOut.hexIdx : null;
       }
+    }
+    if (needRollHex) {
+      hexIndex = (typeof rolledHexIdx === 'number' && rolledHexIdx >= 0 && rolledHexIdx < DATA_HEXAGRAMS.length)
+        ? rolledHexIdx
+        : Math.floor(Math.random() * DATA_HEXAGRAMS.length);
+      awaitingOpeningDivination = false;
+      applyHexagramTerrain();
+      const postSealRng = isOnlinePvp() ? makeFloorRng(Number(onlinePvp.roomCode || 1) * 7919 + 42 + hexIndex * 31) : Math.random;
+      spawnHexSealsForHex(getHex().id, postSealRng);
+    } else {
+      awaitingOpeningDivination = false;
     }
     pvpState.firstTeam = (divRes === 'yang') ? 'player' : 'enemy';
     pvpState.activeTeam = pvpState.firstTeam;
-    addLog(`☯ 開局卜陰陽：卜得【${divRes === 'yang' ? '陽象' : '陰象'}】，由【${getPvpTeamLabel(pvpState.firstTeam)}】先動第 1 隻！（純粹互補制）`, 'hex');
+    addLog(`☯ 開局卜卦：卜得【${divRes === 'yang' ? '陽象' : '陰象'}】由【${getPvpTeamLabel(pvpState.firstTeam)}】先動第 1 隻，開局天時為【${getHex().name}】（${getHex().desc}）！`, 'hex');
     setState(STATE.PLAYER_TURN);
     renderAll();
     if (isOnlinePvp() && onlinePvp.myTeam === 'player' && !presetDivRes) {
@@ -1909,7 +1946,7 @@ function launchPvpStage(stageObj, presetDivRes = null) {
     const myTag = isAiPvpBattle()
       ? (pvpState.activeTeam === 'player' ? '我方先手出擊！' : aiFoeTag)
       : (isOnlinePvp() ? (pvpState.activeTeam === onlinePvp.myTeam ? '輪到你先手出擊！' : '對手先手，請稍候') : '先手出擊');
-    await showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・${myTag}`);
+    await showPvpTurnBanner(pvpState.activeTeam, `第 ${turnNumber} 大回合・${myTag}｜${getHex().name}`);
     if (isAiPvpBattle() && pvpState.activeTeam === 'enemy' && gameState !== STATE.GAME_OVER) {
       runAiPvpSingleTurn();
     }
@@ -2801,11 +2838,16 @@ function getEffectiveTurnLimit(st = activeStage) {
   return st.primaryGoal.maxTurns + battleTurnLimitBonus;
 }
 
-function playYinYangDivination() {
+function playYinYangDivination(opts = {}) {
+  const rollHex = Boolean(opts && opts.rollHex);
   return new Promise(resolve => {
     const hasTurnLim = Boolean(activeStage && activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit');
     const sLayer = document.getElementById('screenVfxLayer');
-    if (!sLayer) { resolve(Math.random() < 0.5 ? 'yang' : 'yin'); return; }
+    if (!sLayer) {
+      const fbSide = Math.random() < 0.5 ? 'yang' : 'yin';
+      resolve(rollHex ? { side: fbSide, hexIdx: Math.floor(Math.random() * DATA_HEXAGRAMS.length) } : fbSide);
+      return;
+    }
     sLayer.querySelectorAll('.yinyang-div-overlay').forEach(el => el.remove());
 
     const div = document.createElement('div');
@@ -2813,17 +2855,18 @@ function playYinYangDivination() {
     div.style.cursor = 'default';
     const isPvp = isPvpBattle();
     div.innerHTML = `
-      <div style="font-family:var(--font-serif); font-size:0.84rem; color:#d4af6a; letter-spacing:3px;">${isPvp ? '杏壇演武・開局卜陰陽' : '開局卜陰陽・親手定先手'}</div>
+      <div style="font-family:var(--font-serif); font-size:0.84rem; color:#d4af6a; letter-spacing:3px;">${rollHex ? '杏壇演武・開局卜陰陽定天時' : (isPvp ? '杏壇演武・開局卜陰陽' : '開局卜陰陽・親手定先手')}</div>
       <div class="yinyang-coin idle" id="yyCoinEl" title="點擊擲卦"><div class="yinyang-coin-glyph" id="yyGlyphEl">☯</div></div>
-      <div class="yinyang-div-title" id="yyTitleEl">請親手擲卦・卜陰陽</div>
+      <div class="yinyang-div-title" id="yyTitleEl">${rollHex ? '請親手擲卦・卜陰陽定天時' : '請親手擲卦・卜陰陽'}</div>
       <div class="yinyang-div-sub" id="yySubEl">${isPvp
-        ? '<strong style="color:#9dd4cc;">【陽象】</strong>甲方(南軍)先動第 1 隻・搶佔先機<br><strong style="color:#ffb3c4;">【陰象】</strong>乙方(北軍)先動第 1 隻・甲方握尾動權（純粹互補制）'
+        ? `<strong style="color:#9dd4cc;">【陽象】</strong>甲方(南軍)先動第 1 隻・搶佔先機<br><strong style="color:#ffb3c4;">【陰象】</strong>乙方(北軍)先動第 1 隻・甲方握尾動權（純粹互補制）${rollHex ? '<br><span style="color:#ecd29b;">☯ 同時隨機卜出本場【開局八純卦】天時！</span>' : ''}`
         : `<strong style="color:#ecd29b;">【陽象】</strong>我方先攻，搶佔先機<br><strong style="color:#ffb3c4;">【陰象】</strong>敵軍先攻（獲<strong>前 2 回合減傷 30%</strong>${hasTurnLim ? ' ＋ <strong>回合上限 +1</strong>' : ''}）`
       }</div>
-      <button class="btn primary yinyang-div-btn" id="yyActionBtn">☯ 擲卦定先手</button>`;
+      <button class="btn primary yinyang-div-btn" id="yyActionBtn">${rollHex ? '☯ 擲卦定先手與天時' : '☯ 擲卦定先手'}</button>`;
 
     let phase = 'ready'; // 'ready' | 'spinning' | 'done'
     let finalResult = null;
+    let finalHexIdx = null;
     let flipTimer = null;
 
     const coinEl = div.querySelector('#yyCoinEl');
@@ -2837,7 +2880,7 @@ function playYinYangDivination() {
       phase = 'closed';
       if (flipTimer) clearInterval(flipTimer);
       div.remove();
-      resolve(finalResult);
+      resolve(rollHex ? { side: finalResult, hexIdx: finalHexIdx } : finalResult);
     };
 
     const triggerThrow = (e) => {
@@ -2845,9 +2888,10 @@ function playYinYangDivination() {
       if (phase !== 'ready') return;
       phase = 'spinning';
       finalResult = Math.random() < 0.5 ? 'yang' : 'yin';
+      finalHexIdx = rollHex ? Math.floor(Math.random() * DATA_HEXAGRAMS.length) : null;
       AudioManager.play('guqin');
       coinEl.className = 'yinyang-coin spinning';
-      titleEl.textContent = '陰陽翻轉・卦象將現…';
+      titleEl.textContent = rollHex ? '陰陽翻轉・八純卦將現…' : '陰陽翻轉・卦象將現…';
       btnEl.disabled = true;
       btnEl.textContent = '擲卦中…';
 
@@ -2855,6 +2899,10 @@ function playYinYangDivination() {
       flipTimer = setInterval(() => {
         tick++;
         glyphEl.textContent = (tick % 2 === 0) ? '陽' : '陰';
+        if (rollHex) {
+          const previewH = DATA_HEXAGRAMS[tick % DATA_HEXAGRAMS.length];
+          titleEl.textContent = `陰陽翻轉・天時【${previewH.name}】…`;
+        }
       }, 85);
 
       setTimeout(() => {
@@ -2866,11 +2914,23 @@ function playYinYangDivination() {
         div.style.cursor = 'pointer';
         coinEl.className = 'yinyang-coin ' + finalResult;
         glyphEl.textContent = isYang ? '陽' : '陰';
+        if (rollHex && finalHexIdx !== null) {
+          hexIndex = finalHexIdx;
+          awaitingOpeningDivination = false;
+          applyHexagramTerrain();
+          renderBattleTop();
+          renderGrid();
+        }
         if (isPvp) {
+          const h = (rollHex && finalHexIdx !== null) ? DATA_HEXAGRAMS[finalHexIdx] : null;
           titleEl.textContent = isYang ? '卜得【陽象】・甲方先動！' : '卜得【陰象】・乙方先動！';
-          subEl.innerHTML = isYang
+          const orderTxt = isYang
             ? '甲方(南軍)搶先動第 1 隻；乙方(北軍)握有大回合尾動權！'
             : '乙方(北軍)搶先動第 1 隻；甲方(南軍)握有大回合尾動權！';
+          const hexBox = h
+            ? `<div style="margin-top:8px; padding:6px 10px; border-radius:6px; background:rgba(28,22,14,0.92); border:1px solid #d4af6a;"><div style="color:#ffd98a; font-weight:900; font-size:0.86rem;">☯ 開局天時：【${h.name}】</div><div style="color:#d6cebf; font-size:0.74rem; margin-top:2px;">${h.desc}</div></div>`
+            : '';
+          subEl.innerHTML = orderTxt + hexBox;
           btnEl.disabled = false;
           btnEl.className = 'btn ' + (isYang ? 'gold' : 'primary') + ' yinyang-div-btn';
           btnEl.textContent = '⚔ 開始演武';
@@ -4537,7 +4597,7 @@ function computeTargetable(unit, mode) {
   if (mode === 'combo') {
     const cb = getAvailableCombo(unit); if (!cb) return targets;
     if (!cb.needTarget) targets.add(keyOf(unit.r, unit.c));
-    else units.filter(e => e.team === foeT && e.hp > 0).forEach(e => targets.add(keyOf(e.r, e.c)));
+    else units.filter(e => e.team !== allyT && e.hp > 0).forEach(e => targets.add(keyOf(e.r, e.c)));
     return cb.needTarget ? applyPvpTauntFilter(unit, targets) : targets;
   }
   const sk = DATA_SKILLS[mode === 'skill' ? unit.skillId : unit.ultId]; if (!sk) return targets;
@@ -4563,7 +4623,7 @@ function computeTargetable(unit, mode) {
       .forEach(a => targets.add(keyOf(a.r, a.c)));
   } else if (sk.type === 'bribe') {
     if (isPvpBattle()) {
-      units.filter(e => e.team === foeT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= sk.range + rBonus)
+      units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= sk.range + rBonus)
         .forEach(e => targets.add(keyOf(e.r, e.c)));
     } else {
       const bribeCap = (unit.equip && unit.equip.weapon === 'ex_gong') ? 0.55 : 0.4;
@@ -5208,10 +5268,10 @@ async function handleNeutralBeastKilled(beast, killer) {
       a.buffTurns = Math.max(a.buffTurns || 0, 2);
       spawnFloatText(a.r, a.c, '白虎攻+20%！', 'taiji');
     });
-    gainMorale(killer, MAX_MORALE, '白虎滿戰意');
+    gainMorale(killer, 1, '白虎');
     killer.hasTigerPen = true;
     spawnVfx(beast.r, beast.c, true, '擊殺泰山白虎・虎威破甲！', 'domain', '#f0a45d');
-    addLog(`🐯 【${killer.name}】尾刀擊破【泰山白虎】！全軍攻防+20%(2回合)，${killer.name} 瞬間滿戰意(5階)並永久獲【虎威（穿防25%）】！`, 'taiji');
+    addLog(`🐯 【${killer.name}】尾刀擊破【泰山白虎】！全軍攻防+20%(2回合)，${killer.name} 戰意 +1 階並永久獲【虎威（穿防25%）】！`, 'taiji');
   } else if (beast.neutralKind === 'qilin') {
     pvpState.scores[winT] = (pvpState.scores[winT] || 0) + 1;
     allies.forEach(a => {
@@ -5423,14 +5483,14 @@ async function executePlayerAction(unit, mode, tr, tc) {
     });
 
     if (unit.equip.weapon === 'bamboo_slip') {
-      units.filter(e => e.team === foeT && e.hp > 0 && manhattan(e.r, e.c, enemy.r, enemy.c) <= 1).forEach(v => { v.defBreakTurns = 2; spawnFloatText(v.r, v.c, '破防!', 'info'); });
+      units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(e.r, e.c, enemy.r, enemy.c) <= 1).forEach(v => { v.defBreakTurns = 2; spawnFloatText(v.r, v.c, '破防!', 'info'); });
     }
     if (sk.type === 'pierce') {
       const br = enemy.r + Math.sign(enemy.r - unit.r), bc = enemy.c + Math.sign(enemy.c - unit.c);
       if (br >= 0 && br < GRID_SIZE && bc >= 0 && bc < GRID_SIZE && grid[br][bc] !== 1 && grid[br][bc] !== 3 && !getUnitAt(br, bc)) {
         unit.r = br; unit.c = bc; AudioManager.play('move'); renderUnits(); spawnFloatText(unit.r, unit.c, '貫穿！', 'info'); await sleep(150);
         if (unit.equip.weapon === 'rooster_halberd') {
-          for (const st of units.filter(e => e.team === foeT && e.hp > 0 && manhattan(e.r, e.c, unit.r, unit.c) === 1))
+          for (const st of units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(e.r, e.c, unit.r, unit.c) === 1))
             await applyDamage(st, calcDamage(stats.atk * 0.55, getEffectiveStats(st).def, false, st), false, false, unit);
         }
       }
@@ -5504,7 +5564,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
       } else if (sk.type === 'sleep') {
         const e = getUnitAt(tr, tc); if (!e) return; primaryEnemy = e; AudioManager.play('bell');
         const sleepTargets = (unit.equip && unit.equip.weapon === 'ex_wo')
-          ? units.filter(x => x.team === foeT && x.hp > 0 && manhattan(e.r, e.c, x.r, x.c) <= 1)
+          ? units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(e.r, e.c, x.r, x.c) <= 1)
           : [e];
         sleepTargets.forEach(t => {
           if (unit.equip && unit.equip.weapon === 'ex_wo') t.defBreakTurns = Math.max(t.defBreakTurns, 2);
@@ -5592,7 +5652,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
       } else if (sk.type === 'harsh_tax_curse') {
         AudioManager.play('bell');
         focusCameraOn(tr, tc);
-        const crossTargets = units.filter(e => e.team === foeT && e.hp > 0 && manhattan(tr, tc, e.r, e.c) <= 1);
+        const crossTargets = units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(tr, tc, e.r, e.c) <= 1);
         let killedAny = false;
         window._activeAoeHit = true;
         for (const e of crossTargets) {
@@ -5661,7 +5721,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           const nr = unit.r + dr * st, nc = unit.c + dc * st; if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) break;
           VfxEngine.spawnGroundScar(nr, nc, 'crack', '#ecd29b', 1.3);
           const occ = getUnitAt(nr, nc);
-          if (occ && occ.team === foeT) {
+          if (occ && occ.team !== allyT) {
             primaryEnemy = occ;
             VfxEngine.spawnSkyPillar(nr, nc, '#ecd29b', false);
             await applyDamage(occ, trueDmg, false, true, unit);
@@ -5725,9 +5785,9 @@ async function executePlayerAction(unit, mode, tr, tc) {
       } else if (sk.type === 'infight') {
         focusCameraOn(tr, tc); await sleep(120);
         VfxEngine.spawnRipple(tr, tc, '#6ea8a1', 4, false);
-        for (const v of units.filter(e => e.team === foeT && e.hp > 0 && manhattan(e.r, e.c, tr, tc) <= 1)) {
+        for (const v of units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(e.r, e.c, tr, tc) <= 1)) {
           loseMorale(v, 2, '舌戰挫銳');
-          const others = units.filter(o => o.team === foeT && o.hp > 0 && o.id !== v.id); if (!others.length) continue;
+          const others = units.filter(o => o.team !== allyT && o.hp > 0 && o.id !== v.id); if (!others.length) continue;
           others.sort((a, b) => manhattan(v.r, v.c, a.r, a.c) - manhattan(v.r, v.c, b.r, b.c));
           focusCameraOn(v.r, v.c); await sleep(140);
           await playLunge(v, others[0].r, others[0].c);
@@ -5738,7 +5798,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         triggerImpactFrame(); triggerCameraShake(5, 220);
         VfxEngine.spawnDomain(unit.r, unit.c, '#8ec9c2', 3.2, false);
         units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower).forEach(a => { a.shield = (a.shield || 0) + 40; spawnFloatText(a.r, a.c, '順母+40盾', 'heal'); });
-        for (const e of units.filter(e => e.team === foeT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= 3)) {
+        for (const e of units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= 3)) {
           focusCameraOn(e.r, e.c); await sleep(130);
           if (!tryBlockHardCC(e, '凍結')) {
             e.frozenTurns = getBoniuAdjustedDebuffTurns(e, 2);
@@ -5756,7 +5816,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         unit.hp = Math.min(unit.maxHp, unit.hp + Math.round(unit.maxHp * 0.25));
         triggerImpactFrame(); triggerCameraShake(6, 240);
         VfxEngine.spawnDomain(unit.r, unit.c, '#9370a8', 3.0, true);
-        for (const e of units.filter(x => x.team === foeT && x.hp > 0 && manhattan(unit.r, unit.c, x.r, x.c) <= 4)) {
+        for (const e of units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(unit.r, unit.c, x.r, x.c) <= 4)) {
           focusCameraOn(e.r, e.c); await sleep(140);
           primaryEnemy = e; e.internalBleedTurns = 2; e.defBreakTurns = 2;
           loseMorale(e, 1, '厄運挫銳');
@@ -5784,7 +5844,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
             VfxEngine.spawnDebris(rr, cc);
           }
           const occ = getUnitAt(rr, cc);
-          if (occ && occ.team === foeT) hitEnemies.push(occ);
+          if (occ && occ.team !== allyT) hitEnemies.push(occ);
         }
         renderGrid();
         for (const occ of hitEnemies) {
@@ -5796,7 +5856,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           await sleep(100);
         }
       } else if (sk.type === 'ya_music_all') {
-        const enemies = units.filter(e => e.team === foeT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= 3);
+        const enemies = units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= 3);
         VfxEngine.spawnDomain(unit.r, unit.c, '#8ec9c2', 3.2, true);
         units.filter(p => p.team === allyT && p.hp > 0 && !p.isTower && manhattan(unit.r, unit.c, p.r, p.c) <= 3).forEach(p => {
           p.yaAtkBonus = 0.25; p.buffTurns = Math.max(p.buffTurns, 2);
@@ -5825,7 +5885,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) break;
           lastR = nr; lastC = nc;
           const occ = getUnitAt(nr, nc);
-          if (occ && occ.team === foeT) lineTargets.push(occ);
+          if (occ && occ.team !== allyT) lineTargets.push(occ);
         }
         const singleBonus = (lineTargets.length === 1) ? 1.30 : 1.0;
         AudioManager.play('thunder');
@@ -5845,7 +5905,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         }
         focusCameraOn(unit.r, unit.c);
       } else if (sk.type === 'nanzi_assassinate') {
-        const enemies = units.filter(x => x.team === foeT && x.hp > 0 && manhattan(unit.r, unit.c, x.r, x.c) <= 3);
+        const enemies = units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(unit.r, unit.c, x.r, x.c) <= 3);
         window._activeAoeHit = true;
         for (const e of enemies) {
           if (e.hp <= 0) continue;
@@ -5867,7 +5927,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
       } else if (sk.type === 'three_tigers') {
         focusCameraOn(tr, tc); await sleep(140);
         let totalSteal = 0;
-        const targets = units.filter(x => x.team === foeT && x.hp > 0 && manhattan(tr, tc, x.r, x.c) <= 1);
+        const targets = units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(tr, tc, x.r, x.c) <= 1);
         for (let w = 0; w < 3; w++) {
           VfxEngine.spawnClaw(tr, tc, w % 2 === 0 ? '#c83e37' : '#9370a8');
           triggerCameraShake(5, 120);
@@ -5888,7 +5948,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         unit.hp += heal; VfxEngine.spawnRipple(unit.r, unit.c, '#79c997', 2, false);
         spawnFloatText(unit.r, unit.c, `吞噬+${heal}HP`, 'heal');
       } else if (sk.type === 'agu_five_hits') {
-        const targets = units.filter(x => x.team === foeT && x.hp > 0 && manhattan(tr, tc, x.r, x.c) <= 2);
+        const targets = units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(tr, tc, x.r, x.c) <= 2);
         let prevR = unit.r, prevC = unit.c;
         const critCh = hex.critRate + (unit.bonusCrit || 0) + (unit.hasteBuffTurns > 0 ? 0.2 : 0) + getTeamCmdCritBonus(unit.team);
         for (let i = 0; i < 5; i++) {
@@ -5992,7 +6052,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         });
         renderUnits();
         await sleep(220);
-        const targets = units.filter(x => x.team === foeT && x.hp > 0);
+        const targets = units.filter(x => x.team !== allyT && x.hp > 0);
         window._activeAoeHit = true;
         for (const e of targets) {
           if (e.hp <= 0) continue;
@@ -6037,7 +6097,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         await applyDamage(enemy, cut, false, true, unit);
         if (enemy.hp > 0) spawnFloatText(enemy.r, enemy.c, '懷疑人生3回合！', 'taiji');
       } else if (cdef.id === 'combo_ziyou_zixia') {
-        const enemies = units.filter(x => x.team === foeT && x.hp > 0);
+        const enemies = units.filter(x => x.team !== allyT && x.hp > 0);
         AudioManager.play('taiji');
         spawnScreenInkWash('雅', '#8ec9c2');
         focusCameraOn(4, 4);
@@ -6072,7 +6132,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         window._activeAoeHit = false;
         focusCameraOn(unit.r, unit.c);
       } else if (cdef.id === 'combo_kong_nanzi') {
-        const targets = units.filter(x => x.team === foeT && x.hp > 0);
+        const targets = units.filter(x => x.team !== allyT && x.hp > 0);
         const knK = getTeamUnitByHero(allyT, 'p_kong'), knN = getTeamUnitByHero(allyT, 'p_nanzi');
         const avgKnAtk = Math.round(((knK ? getEffectiveStats(knK).atk : stats.atk) + (knN ? getEffectiveStats(knN).atk : stats.atk)) / 2);
         const knMult = isPvpBattle() ? 1.60 : 1.95;
@@ -6100,7 +6160,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
           await sleep(95);
         }
         triggerImpactFrame();
-        for (const e of units.filter(x => x.team === foeT && x.hp > 0 && manhattan(tr, tc, x.r, x.c) <= 2)) {
+        for (const e of units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(tr, tc, x.r, x.c) <= 2)) {
           if (e.hp <= 0) continue;
           focusCameraOn(e.r, e.c); await sleep(130);
           primaryEnemy = e;
@@ -6130,7 +6190,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         });
         renderUnits();
         await sleep(isEcoVfx() ? 140 : 220);
-        const foeTargets = units.filter(x => x.team === foeT && x.hp > 0 && (manhattan(minU.r, minU.c, x.r, x.c) <= 3 || manhattan(boniuU.r, boniuU.c, x.r, x.c) <= 3));
+        const foeTargets = units.filter(x => x.team !== allyT && x.hp > 0 && (manhattan(minU.r, minU.c, x.r, x.c) <= 3 || manhattan(boniuU.r, boniuU.c, x.r, x.c) <= 3));
         const trueDmg = 60 + Math.min(8, totalDebuffs) * 18;
         if (foeTargets.length > 0) {
           AudioManager.play('thunder');
@@ -6168,7 +6228,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         zhong.thornsShield = Math.max(zhong.thornsShield || 0, zShield);
         zhong.shield = (zhong.shield || 0) + zShield;
         spawnFloatText(zhong.r, zhong.c, `南面鎮嶽・反傷盾+${zShield}`, 'taiji');
-        const nearFoes = units.filter(x => x.team === foeT && x.hp > 0 && manhattan(zhong.r, zhong.c, x.r, x.c) <= 3);
+        const nearFoes = units.filter(x => x.team !== allyT && x.hp > 0 && manhattan(zhong.r, zhong.c, x.r, x.c) <= 3);
         nearFoes.forEach(e => {
           e.defBreakTurns = Math.max(e.defBreakTurns || 0, 2);
           e.shakenTurns = Math.max(e.shakenTurns || 0, 2);
@@ -6204,7 +6264,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
         }
         renderUnits();
         await sleep(isEcoVfx() ? 110 : 165);
-        const volleyTargets = units.filter(x => x.team === foeT && x.hp > 0 && (
+        const volleyTargets = units.filter(x => x.team !== allyT && x.hp > 0 && (
           spawnedTowers.some(tw => manhattan(tw.r, tw.c, x.r, x.c) <= 4) ||
           manhattan(ranyou.r, ranyou.c, x.r, x.c) <= 4
         ));
@@ -6371,7 +6431,7 @@ async function checkTaijiCombo(currUnit, targetEnemy) {
     const foeT = getFoeTeam(currUnit), allyT = getAllyTeam(currUnit);
     const curAtk = getEffectiveStats(currUnit).atk;
     const dmg = Math.round(22 + curAtk * 0.45) + (getHex().taijiBonus || 0) + (hasActiveAffix('harmony_diff') ? 45 : 0);
-    const victim = (targetEnemy && targetEnemy.hp > 0 && targetEnemy.team === foeT) ? targetEnemy : units.filter(e => e.team === foeT && e.hp > 0)[0];
+    const victim = (targetEnemy && targetEnemy.hp > 0 && targetEnemy.team !== allyT) ? targetEnemy : units.filter(e => e.team === foeT && e.hp > 0)[0];
     const hasHeer = hasJade(prev, 'jade_heer') || hasJade(currUnit, 'jade_heer');
     const awakHeer = isJadeAwakened(prev, 'jade_heer') || isJadeAwakened(currUnit, 'jade_heer');
     if (victim) {
@@ -6382,7 +6442,7 @@ async function checkTaijiCombo(currUnit, targetEnemy) {
         else drainEnemyShaQi(victim, 20, '太極化煞');
       }
       if (hasHeer) {
-        const splashTargets = units.filter(e => e.team === foeT && e.hp > 0 && e.id !== victim.id && manhattan(victim.r, victim.c, e.r, e.c) <= 1);
+        const splashTargets = units.filter(e => e.team !== allyT && e.hp > 0 && e.id !== victim.id && manhattan(victim.r, victim.c, e.r, e.c) <= 1);
         for (const se of splashTargets) {
           spawnFloatText(se.r, se.c, `和而不同-${dmg}`, 'taiji');
           await applyDamage(se, dmg, false, true, currUnit);
@@ -6962,7 +7022,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     }
     spawnFloatText(target.r, target.c, '擊破！', 'info');
     // v3.0 擊殺獎勵（+2 戰意、乾卦本命額外 +1、震卦打帶跑）＋【遺志傳承】
-    if (attacker && isHumanControlledTeam(attacker.team) && target.team !== attacker.team && attacker.hp > 0) {
+    if (attacker && isHumanControlledTeam(attacker.team) && target.team !== attacker.team && !target.isNeutral && !target.isTower && !target.isSummon && attacker.hp > 0) {
       const killMorale = 2 + (hasJade(attacker, 'jade_buqi') ? 1 : 0);
       gainMorale(attacker, killMorale, '斬敵');
       if (hasJade(attacker, 'jade_leili')) {
@@ -8347,10 +8407,15 @@ function renderAll() {
 function renderBattleTop() {
   const hex = getHex();
   const vp = document.getElementById('boardViewport');
-  if (vp) vp.setAttribute('data-hex', hex.id);
+  if (vp) vp.setAttribute('data-hex', awaitingOpeningDivination ? 'qian' : hex.id);
 
-  document.getElementById('hexTitle').textContent = `【${hex.name}・${hexLockedByStage ? '鎖卦' : `剩${hexCountdown}回合`}】`;
-  document.getElementById('hexDesc').textContent = hex.desc;
+  if (awaitingOpeningDivination) {
+    document.getElementById('hexTitle').textContent = '【待卜天時・剩2回合】';
+    document.getElementById('hexDesc').textContent = '請擲卦決定先手與開局八純卦…';
+  } else {
+    document.getElementById('hexTitle').textContent = `【${hex.name}・${hexLockedByStage ? '鎖卦' : `剩${hexCountdown}回合`}】`;
+    document.getElementById('hexDesc').textContent = hex.desc;
+  }
   const maxT = (activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit') ? getEffectiveTurnLimit() : (activeStage.victoryType === 'survive' ? activeStage.surviveTurns : null);
   document.getElementById('turnBadge').textContent = maxT ? `T${turnNumber}/${maxT}` : `T${turnNumber}`;
   const gStrip = document.getElementById('battleGoalStrip');
