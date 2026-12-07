@@ -771,16 +771,280 @@ function renderMapScene() {
   populateStageBriefing(saveData.selectedStageId);
 }
 
-function openGuideModal(tab = 'basic') {
-  switchGuideTab(tab);
+const DATA_GUIDE_BOOK = {
+  rules: [
+    {
+      seal: '交', tone: 'cyan', title: '交替單隻行動', sub: '開局卜先手・輪流 1 隻',
+      bullets: [
+        '開局卜陰陽定先手，雙方每次輪流操作 <span class="sk-num">1</span> 位武將。',
+        '全場行動點耗盡後，進入大回合末結算（靈獸、箭塔、灼燒內傷、杏壇計分）。'
+      ]
+    },
+    {
+      seal: '壇', tone: 'gold', title: '雙重勝利條件', sub: '全滅對手 或 杏壇 3 分',
+      bullets: [
+        '<strong>全滅勝利</strong>：擊破敵方所有正式武將。',
+        '<strong>杏壇積分</strong>：中央【杏壇十字 5 格】人多者 <span class="sk-num">+1</span> 分，先滿 <span class="sk-num">3</span> 分即勝（召喚物與箭塔不計）。',
+        '<strong>佈陣期</strong>：第 <span class="sk-num">1</span> 大回合不計分，第 <span class="sk-num">2</span> 大回合起正式計分。'
+      ]
+    },
+    {
+      seal: '局', tone: 'cyan', title: '殘局與公平演武', sub: '滿配專武・零刷裝純戰棋',
+      bullets: [
+        '全 <span class="sk-num">15</span> 名將統一滿配專武＋單一本命天賦，純拼走位與決策。',
+        '<strong>春秋 15 關</strong>：固定主題陣容對抗軟克制敵軍。',
+        '<strong>跨機演武／電腦測陣／天道 15F</strong>：開放自由 <span class="sk-num">15 選 5</span>。'
+      ]
+    },
+    {
+      seal: '陣', tone: 'gold', title: '陣前站位與設帥', sub: '中軍置中・獨立指定主帥',
+      bullets: [
+        '點將台站位依序為：<strong>#1 中軍、#2 中左、#3 中右、#4 最左、#5 最右</strong>。',
+        '點擊兩位已選名將可互換站位；點擊 <strong>☆設帥</strong> 獨立指定主帥光環，不影響站位。'
+      ]
+    }
+  ],
+  morale: [
+    {
+      seal: '意', tone: 'gold', title: '浩然戰意 0～5 階', sub: '0 階開局・挨打不漲意',
+      bullets: [
+        '全員統一 <span class="sk-num">0</span> 階開局，杜絕首回合秒殺。',
+        '<strong>+1 階</strong>：主動普攻、克己防禦（每回合限 1 次）、太極合擊、純陽／純陰歸元。',
+        '<strong>+2 階</strong>：擊殺敵方正式武將。單純挨打不會獲得戰意。'
+      ]
+    },
+    {
+      seal: '鋒', tone: 'crimson', title: '二階開鋒與大絕', sub: '2 階開專武・4 階開大絕',
+      bullets: [
+        '<strong>戰意 ≥ 2 階</strong>：解鎖絕招（不耗戰意、CD 2）並<strong>喚醒專武開鋒</strong>。若被挫銳打回 1 階，專武特效暫時熄火。',
+        '<strong>戰意 ≥ 4 階</strong>：解鎖大絕（CD 3、施放落 2 階）與合體奧義（每組每場限 1 次）。'
+      ]
+    },
+    {
+      seal: '遺', tone: 'gold', title: '遺志傳承', sub: '隊友陣亡・全隊爆發反擊',
+      bullets: [
+        '每名正式友軍陣亡時，存活全隊立即獲得：',
+        '戰意 <span class="sk-num">+1</span> 階、護盾 <span class="sk-num">+15%</span> 最大生命、全技能 CD <span class="sk-num">-1</span>。'
+      ]
+    },
+    {
+      seal: '孤', tone: 'crimson', title: '孤軍覺醒雙動', sub: '剩 1～2 人且落後 ≥2 人',
+      bullets: [
+        '我方僅剩 <span class="sk-num">1～2</span> 人且人數落後敵方 <span class="sk-num">≥2</span> 人時自動啟動。',
+        '獲得 <strong>2 AP 雙動</strong>、<strong>杏壇權重 ×2</strong>、<strong>免疫挫銳</strong>、每回合首次硬控免疫，並享攻防加成（2 人 ±25%、1 人 ±35%）。'
+      ]
+    },
+    {
+      seal: '底', tone: 'cyan', title: '固窮傷害底線', sub: '單次承傷上限防秒殺',
+      bullets: [
+        '單次普攻／絕招最多扣除目標 <span class="sk-num">55%</span> 最大生命。',
+        '單次大絕／合體最多扣除目標 <span class="sk-num">75%</span> 最大生命。'
+      ]
+    }
+  ],
+  hex: [
+    {
+      seal: '重', tone: 'gold', title: '天人合一六十四卦', sub: '場地(上卦) × 本命(下卦)',
+      bullets: [
+        '<strong>天人合一（同卦 8 純卦）</strong>：覺醒本命超能力。',
+        '<strong>陰陽相濟（對沖 8 名卦）</strong>：開啟跨界奇變（如水火既濟、火水未濟）。',
+        '其餘 48 常卦依當前天時常規生效。'
+      ]
+    },
+    {
+      seal: '天', tone: 'cyan', title: '八純卦天時速查', sub: '每 2 大回合輪轉一次',
+      customHtml: `<div class="guide-hex-grid">
+        <div class="guide-hex-item"><strong>乾</strong>：攻+25%、暴+30%</div>
+        <div class="guide-hex-item"><strong>坤</strong>：防+50%、移-1</div>
+        <div class="guide-hex-item"><strong>坎</strong>：積水耗2、陰+25%</div>
+        <div class="guide-hex-item"><strong>離</strong>：陽+25%、普攻灼燒</div>
+        <div class="guide-hex-item"><strong>震</strong>：移+1、攻+15%</div>
+        <div class="guide-hex-item"><strong>巽</strong>：射程+1、暴+10%</div>
+        <div class="guide-hex-item"><strong>艮</strong>：未移減傷30%、防+20%</div>
+        <div class="guide-hex-item"><strong>兌</strong>：治療+30%、太極+20傷</div>
+      </div>`
+    },
+    {
+      seal: '易', tone: 'purple', title: '主動改寫天時', sub: '孔子韋編・子貢以財易卦',
+      bullets: [
+        '<strong>孔子【韋編三絕】</strong>：0 AP、戰意 ≥2（非主帥降 1 階，每場 2 次），任選八純卦並觸發全軍戰吼。',
+        '<strong>子貢【以財易卦】</strong>：0 AP、耗 <span class="sk-num">300</span> 兩（每場 1 次），任選八純卦（無戰吼）。'
+      ]
+    },
+    {
+      seal: '印', tone: 'gold', title: '戰場八純卦印', sub: '變卦生成 2 枚・踩格生效',
+      bullets: [
+        '開局、輪轉或主動切卦時對稱生成 <span class="sk-num">2</span> 枚（場上限 6 枚），悔步可還原：',
+        '<strong>乾</strong>：攻+25%暴+35%｜<strong>坤</strong>：+60盾並淨化 1 負面',
+        '<strong>坎</strong>：戰意+1、全CD-1（子貢+150兩）｜<strong>離</strong>：穿防30%+灼燒',
+        '<strong>震</strong>：攻+15%+打帶跑｜<strong>巽</strong>：射程+1、戰意+1',
+        '<strong>艮</strong>：免控護體+減傷30%｜<strong>兌</strong>：自回25%血、2格友回12%血'
+      ]
+    }
+  ],
+  taiji: [
+    {
+      seal: '太', tone: 'gold', title: '太極合擊', sub: '相鄰陰陽互異前後出手',
+      bullets: [
+        '相鄰 <span class="sk-num">1</span> 格且陰陽互異（陽↔陰）的友軍前後出手自動觸發。',
+        '追加<strong>無視高防減免的純真傷</strong>、挫銳目標 <span class="sk-num">-1</span> 階，雙人回血並各 <span class="sk-num">+1</span> 戰意。',
+        '孔子天生【陽/陰雙全】，與任一相鄰友軍皆可觸發。'
+      ]
+    },
+    {
+      seal: '陽', tone: 'crimson', title: '純陽無極', sub: '存活全陽啟用・斬將回春',
+      bullets: [
+        '場上存活正式武將全為<strong>純陽</strong>時自動啟用。',
+        '主動暴擊或單次造成 <span class="sk-num">≥25%</span> 目標最大生命傷害，額外 <span class="sk-num">+1</span> 戰意（每人每回合限 1 次）。',
+        '擊殺敵方正式武將時，擊殺者與最低血友軍各回 <span class="sk-num">20%</span> 血。'
+      ]
+    },
+    {
+      seal: '陰', tone: 'cyan', title: '純陰歸元', sub: '存活全陰啟用・輔控漲意',
+      bullets: [
+        '場上存活正式武將全為<strong>純陰</strong>時自動啟用。',
+        '主動施放治療／護盾／淨化，或對敵附加負面狀態，額外 <span class="sk-num">+1</span> 戰意（每人每回合限 1 次）。'
+      ]
+    },
+    {
+      seal: '歸', tone: 'purple', title: '太極歸一', sub: '單人陰陽雙全殘局啟用',
+      bullets: [
+        '場上僅剩 <span class="sk-num">1</span> 名正式武將且為<strong>陽/陰雙全</strong>時啟用。',
+        '同時具備【純陽無極】與【純陰歸元】的額外 <span class="sk-num">+1</span> 戰意條件（每回合限 1 次），擊殺正式武將回血 <span class="sk-num">20%</span>。'
+      ]
+    },
+    {
+      seal: '合', tone: 'purple', title: '陣型連攜與合體', sub: '水火既濟・地天泰・合體技',
+      bullets: [
+        '<strong>水火既濟</strong>：子路×顏回相鄰，絕招 CD <span class="sk-num">-1</span>、合體門檻降為 3 階。',
+        '<strong>地天泰</strong>：子貢站孔子前方，孔子穿防 <span class="sk-num">30%</span>、子貢減傷 <span class="sk-num">40%</span>。',
+        '<strong>合體奧義</strong>：搭檔相鄰（或指定距離）且雙人戰意 ≥4 階可發動，每組每場限 1 次。'
+      ]
+    }
+  ],
+  leader: [
+    {
+      seal: '帥', tone: 'gold', title: '15 主帥光環速查', sub: '鐵壁・控場・爆發・天時',
+      bullets: [
+        '<strong>鐵壁</strong>：仲弓(防+20%/克己55%)｜閔子騫(破半血+65盾淨+1意)｜顏徵在(開局+40盾/受療+20%)',
+        '<strong>控場</strong>：宰我(普攻35%挫銳)｜冉伯牛(負面-1回合/首淨+1意)｜子游(T1移+1/受控-35%傷)｜南子(T1-15%傷/打負面+15%)',
+        '<strong>爆發</strong>：子路(近戰穿防15%/反擊+15%)｜子夏(程+1/暴+5%)｜泰山婦人(打盾+25%)｜冉有(殺/破盾+25盾)｜阿谷(閃+15%/閃回10%血挫銳)',
+        '<strong>天時</strong>：孔子(太極回15%/切卦不降意)｜顏回(血+8%/首發太極+35%且CD-1)｜子貢(+400兩/暴+10%/每500兩攻+6%)'
+      ]
+    },
+    {
+      seal: '龜', tone: 'cyan', title: '洛水靈龜（西翼）', sub: '高防反傷・全軍回血盾意',
+      bullets: [
+        '位置 <span class="sk-num">(4,1)</span>｜HP 260 / 防 48，受非真傷攻擊反傷 <span class="sk-num">25%</span>。',
+        '<strong>全軍獎勵</strong>：回血 <span class="sk-num">25%</span> ＋ <span class="sk-num">50</span> 護盾 ＋ <span class="sk-num">+1</span> 戰意。',
+        '<strong>尾刀永久【龜甲】</strong>：每大回合開始自動 <span class="sk-num">+35</span> 護盾。'
+      ]
+    },
+    {
+      seal: '虎', tone: 'crimson', title: '泰山白虎（東翼）', sub: '高攻反擊・全軍增攻穿防',
+      bullets: [
+        '位置 <span class="sk-num">(4,7)</span>｜HP 220 / 攻 74，近戰反擊極痛。',
+        '<strong>全軍獎勵</strong>：攻防 <span class="sk-num">+20%</span>、移動 <span class="sk-num">+1</span>（2 回合）。',
+        '<strong>尾刀永久【虎威】</strong>：<span class="sk-num">+1</span> 戰意，所有攻擊永久無視 <span class="sk-num">25%</span> 防禦。'
+      ]
+    },
+    {
+      seal: '麟', tone: 'purple', title: '西狩麒麟（T4 聖獸）', sub: '尾刀 +1 杏壇分＋金身',
+      bullets: [
+        '第 <span class="sk-num">4</span> 大回合且兩翼靈獸清空時降臨（HP 320 / 射程 2）。',
+        '<strong>尾刀獎勵</strong>：直接 <span class="sk-num">+1</span> 杏壇積分，全軍淨化並獲 <span class="sk-num">1</span> 回合金身減傷 <span class="sk-num">50%</span>。'
+      ]
+    }
+  ],
+  terms: [
+    {
+      seal: '炎', tone: 'crimson', title: '灼燒與滿層爆燃', sub: '穿盾真傷・5 層溢出即爆',
+      bullets: [
+        '可疊至 <span class="sk-num">5</span> 層，無視護盾與高防減免直接扣血。',
+        '<strong>結算</strong>：每層 <span class="sk-num">8%</span> 最大生命真傷。',
+        '<strong>溢出爆燃</strong>：滿 5 層再疊立刻引爆 <span class="sk-num">10%</span> 真傷（每目標每回合上限 3 次）。',
+        '<strong>淨化餘燼</strong>：強行淨化每層反噬 <span class="sk-num">4%</span> 真傷（遇【火水未濟】灼燒全傷害減半）。'
+      ]
+    },
+    {
+      seal: '傷', tone: 'crimson', title: '內傷與滿層內爆', sub: '穿盾真傷・5 層溢出內爆',
+      bullets: [
+        '可疊至 <span class="sk-num">5</span> 層，無視護盾與高防減免直接扣血。',
+        '<strong>結算</strong>：每層 <span class="sk-num">5%</span> 最大生命真傷。',
+        '<strong>溢出內爆</strong>：滿 5 層再疊立刻引爆 <span class="sk-num">8%</span> 真傷（每目標每回合上限 3 次）。',
+        '<strong>淨化餘痛</strong>：強行淨化每層反噬 <span class="sk-num">3%</span>（冉伯牛吸收轉移不觸發反噬）。'
+      ]
+    },
+    {
+      seal: '破', tone: 'gold', title: '破防 vs 穿防', sub: '狀態減防 vs 當次無視',
+      bullets: [
+        '<strong>破防</strong>：負面狀態，令目標防禦 <span class="sk-num">-30%</span>。',
+        '<strong>穿防 X%</strong>：僅當次攻擊無視目標 <span class="sk-num">X%</span> 防禦。'
+      ]
+    },
+    {
+      seal: '暴', tone: 'cyan', title: '暴擊與閃避規則', sub: '防禦抗暴・必中判定',
+      bullets: [
+        '<strong>暴擊</strong>：基礎 <span class="sk-num">1.5×</span>；每 10 防削弱 5% 暴傷加成（上限 35%）；【禮容護盾】免暴。',
+        '<strong>閃避</strong>：上限 <span class="sk-num">95%</span>，僅可閃普攻、反擊與單體非真傷絕招。',
+        '<strong>必中</strong>：大絕／合體、真傷、AOE、目標帶【易傷】皆無視閃避。'
+      ]
+    },
+    {
+      seal: '守', tone: 'cyan', title: '克己防禦與金身', sub: '減傷免控・無絕對免疫',
+      bullets: [
+        '<strong>克己防禦</strong>：減傷 <span class="sk-num">45%</span>（仲弓帥 55%）、免疫本次控場與破防、首防 <span class="sk-num">+1</span> 戰意。',
+        '<strong>金身減傷</strong>：孔子擊殺、西狩麒麟、君子固窮提供承受所有傷害 <span class="sk-num">-50%</span>。',
+        '<strong>禮容護盾</strong>：護盾期間承受非真傷 <span class="sk-num">-20%</span>，並免疫控場與暴擊。'
+      ]
+    }
+  ]
+};
+
+let activeGuideTab = 'rules';
+function openGuideModal(tab = 'rules') {
+  const mapOld = { basic: 'rules', leader: 'leader', beast: 'leader', hex: 'hex' };
+  const target = DATA_GUIDE_BOOK[tab] ? tab : (mapOld[tab] || 'rules');
+  switchGuideTab(target);
   document.getElementById('guideModal').classList.add('show');
 }
 function switchGuideTab(tab) {
-  ['basic', 'leader', 'beast', 'hex'].forEach(t => {
+  if (!DATA_GUIDE_BOOK[tab]) tab = 'rules';
+  activeGuideTab = tab;
+  Object.keys(DATA_GUIDE_BOOK).forEach(t => {
     const btn = document.getElementById('guideTab_' + t);
-    const pane = document.getElementById('guidePane_' + t);
     if (btn) btn.classList.toggle('active', t === tab);
-    if (pane) pane.classList.toggle('active', t === tab);
+  });
+  const gridEl = document.getElementById('guideCardGrid');
+  if (!gridEl) return;
+  const items = DATA_GUIDE_BOOK[tab] || [];
+  gridEl.innerHTML = items.map((it, idx) => `
+    <button type="button" class="guide-topic-card tone-${it.tone || 'gold'}" onclick="openGuideTopicDialog('${tab}', ${idx})">
+      <span class="guide-topic-seal">${it.seal}</span>
+      <div class="guide-topic-body">
+        <div class="guide-topic-title">${it.title}</div>
+        <div class="guide-topic-sub">${it.sub}</div>
+      </div>
+      <span class="guide-topic-arrow">›</span>
+    </button>`).join('');
+}
+function openGuideTopicDialog(catId, idx) {
+  const item = (DATA_GUIDE_BOOK[catId] || [])[idx];
+  if (!item) return;
+  let bodyHtml = '';
+  if (item.customHtml) {
+    bodyHtml = item.customHtml;
+  } else {
+    bodyHtml = `<div class="skill-section-box" style="margin-bottom:0;"><div class="skill-bullet-list">` +
+      (item.bullets || []).map(b => `<div class="skill-bullet-item"><span class="skill-bullet-dot">◆</span><span class="skill-bullet-text">${b}</span></div>`).join('') +
+      `</div></div>`;
+  }
+  showInkDialog({
+    seal: item.seal,
+    sealTone: (item.tone === 'cyan' || item.tone === 'purple') ? 'info' : 'warn',
+    title: item.title,
+    bodyHtml,
+    actions: [{ label: '明白了', cls: 'primary' }]
   });
 }
 
