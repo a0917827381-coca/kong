@@ -1669,7 +1669,6 @@ function launchPvpStage(stageObj, presetDiv = null) {
   document.getElementById('hudLayer').innerHTML = ''; document.getElementById('ghostLayer').innerHTML = '';
   unitAncMap.clear(); unitHudMap.clear(); unitCanvasDirty = true;
   clearThreatPool(); VfxEngine.clear();
-  document.getElementById('forecastBar').style.display = 'none';
   addLog(`=== ⚔ 杏壇演武 5v5 公平對決開戰 ===`, 'hex');
   const p1Cmd = DATA_UNITS[pvpState.commanders.player]?.name || '';
   const p1Aura = DATA_COMMANDER_AURAS[pvpState.commanders.player]?.name || '';
