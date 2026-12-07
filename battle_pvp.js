@@ -1153,7 +1153,7 @@ function openPvpRulesDialog() {
         <div>• <strong>浩然戰意（0～5階）</strong>：全員 0 階開局，絕無首回合秒殺！普攻/克己(每回合限1次)/太極/擊殺漲戰意；<strong>2 階開鋒專武＋絕招(CD2)</strong>、<strong>4 階開大絕(CD3・落2階)</strong>與合體奧義。</div><div>• <strong>遺志傳承與孤軍雙動</strong>：隊友陣亡觸發【遺志】全隊 +1 戰意/+15%盾/CD-1；僅剩 1～2 人且落後 ≥2 人啟動【孤軍覺醒】2 AP 雙動＋杏壇權重 ×2！</div>
         <div>• <strong>交替單隻行動</strong>：開局卜陰陽定先手（純粹互補制），雙方每次輪流操作 1 位武將，直到全場行動點耗盡結算大回合。</div>
         <div>• <strong>中軍陣列＋獨立設帥</strong>：站位順序為 <strong>#1中軍(正中) / #2中左 / #3中右 / #4最左 / #5最右</strong>；點選陣容席中兩位武將即可互換站位，點「☆設帥」獨立指定主帥光環（不影響站位）。</div>
-        <div>• <strong>雙重勝利條件</strong>：全滅對手，或佔領中央<strong>【杏壇十字 5 格】</strong>先滿 <strong>3 分</strong>即勝（<strong>第 1 大回合為佈陣期不計分，第 2 大回合起正式計分</strong>）！</div>
+        <div>• <strong>雙重勝利條件</strong>：全滅對手，或佔領中央<strong>【杏壇十字 5 格】</strong>人多者 +1 分、<strong>平手雙方皆不加分</strong>，先滿 <strong>3 分</strong>即勝（<strong>第 1 大回合為佈陣期不計分，第 2 大回合起正式計分</strong>）！</div>
         <div>• <strong>精選隊伍儲存</strong>：上方【陣一／陣二／陣三】會即時自動儲存於本機，下次開戰一鍵秒換流派。</div>
       </div>`,
     actions: [{ label: '明白了', cls: 'primary' }]

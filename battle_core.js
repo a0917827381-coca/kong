@@ -384,7 +384,7 @@ function showBattleGoalDialog() {
       bodyHtml: `
         <div style="background:#141311; border:1px solid #6e5938; border-radius:6px; padding:8px 10px; margin-bottom:6px;">
           <div style="color:#ecd29b; font-weight:900;">① 杏壇積分（T2 起計分・先滿 3 分勝）</div>
-          <div><strong>第 1 大回合為佈陣期不計分</strong>；自第 2 大回合起，每大回合結束時中央【杏壇十字 5 格】內存活武將較多者 <strong>+1 分</strong>（召喚物與箭塔不計）。</div>
+          <div><strong>第 1 大回合為佈陣期不計分</strong>；自第 2 大回合起，每大回合結束時中央【杏壇十字 5 格】內存活武將較多者 <strong>+1 分</strong>，<strong>平手雙方皆不加分</strong>（召喚物與箭塔不計）。</div>
           <div style="margin-top:4px; color:#8ec9c2;">目前積分：<strong>甲方 ${pvpState.scores.player}/3 ： ${pvpState.scores.enemy}/3 乙方</strong>（壇內 甲${p1A}:乙${p2A}）</div>
         </div>
         <div style="background:#141311; border:1px solid #4b5563; border-radius:6px; padding:8px 10px; margin-bottom:6px;">

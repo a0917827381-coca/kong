@@ -784,7 +784,7 @@ const DATA_GUIDE_BOOK = {
       seal: '壇', tone: 'gold', title: '雙重勝利條件', sub: '全滅對手 或 杏壇 3 分',
       bullets: [
         '<strong>全滅勝利</strong>：擊破敵方所有正式武將。',
-        '<strong>杏壇積分</strong>：中央【杏壇十字 5 格】人多者 <span class="sk-num">+1</span> 分，先滿 <span class="sk-num">3</span> 分即勝（召喚物與箭塔不計）。',
+        '<strong>杏壇積分</strong>：中央【杏壇十字 5 格】人多者 <span class="sk-num">+1</span> 分，<strong>平手雙方皆不加分</strong>，先滿 <span class="sk-num">3</span> 分即勝（召喚物與箭塔不計）。',
         '<strong>佈陣期</strong>：第 <span class="sk-num">1</span> 大回合不計分，第 <span class="sk-num">2</span> 大回合起正式計分。'
       ]
     },
