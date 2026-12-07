@@ -518,8 +518,8 @@ const DATA_JADE_SLIPS = {
   },
   jade_leili: {
     id: 'jade_leili', name: '雷厲風行', trigram: 'zhen', stageId: 'song_huan', sourceLabel: '震卦本命天賦（子路、冉有）',
-    shortBase: '移動增傷破盾・擊殺打帶跑',
-    baseDesc: '本回合每移動 1 格下次傷害 +8%（移 ≥3 格無視護盾）；擊殺敵軍立刻獲得 1 次打帶跑撤退位移。',
+    shortBase: '移動增傷・移≥3格破盾',
+    baseDesc: '本回合每移動 1 格下次傷害 +8%（上限 +40%）；移動 ≥3 格後出招直接無視護盾。',
     awakenDesc: '【䷲ 震為雷・合一】本回合每移1格傷+8%（上限+32%）、箭塔攻+20%｜【䷩ 風雷益・相濟】遇巽遠程每超1格暴擊+10%（上限+30%）。'
   },
   jade_minxing: {
@@ -1057,7 +1057,7 @@ function buildUnitStatusDetailsHtml(u) {
   if (u.invincibleTurns > 0) buffs.push(`✨ <strong>金身減傷</strong>：承受所有傷害 -50%（剩 ${u.invincibleTurns} 回合）`);
   if (u.lockHpTurns > 0) buffs.push(`🔥 <strong>結纓鎖血</strong>：鎖血 1 點、攻擊 +60%、受擊必 140% 反擊（剩 ${u.lockHpTurns} 回合）`);
   if (u.reviveGuardTurns > 0) buffs.push(`🌟 <strong>英靈庇佑</strong>：復活後承受傷害 -50%（剩 ${u.reviveGuardTurns} 回合）`);
-  if (u.stealthTurns > 0) buffs.push(`🌫 <strong>帷幕隱身</strong>：無法被單體鎖定，出手傷 +40%（剩 ${u.stealthTurns} 回合）`);
+  if (u.stealthTurns > 0) buffs.push(`🌫 <strong>帷幕隱身</strong>：無法被單體鎖定，出手傷 +35%（主動攻擊後破隱，剩 ${u.stealthTurns} 回合）`);
   if (u.dodgeCounterTurns > 0) buffs.push(`💫 <strong>機鋒反擊</strong>：80% 閃避並反擊挫銳 -1 階（剩 ${u.dodgeCounterTurns} 回合）`);
   if (u.dodgeTurns > 0) buffs.push(`🌊 <strong>浣紗身法</strong>：閃避率 +30%（剩 ${u.dodgeTurns} 回合）`);
   if (u.motherShieldActive && u.shield > 0) buffs.push(`🏮 <strong>禮容護盾</strong>：當前護盾 ${u.shield} 點，護盾期間減傷 20% 且免疫控場與暴擊`);

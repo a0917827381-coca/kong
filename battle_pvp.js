@@ -2185,7 +2185,7 @@ function chooseAiPvpCounter(defender, attacker) {
     if (hkDef === 'p_lu' && defender.hp < defender.maxHp * 0.5) pen = Math.max(pen, 0.30);
     let mult = (dbSk?.mult || 1.15) * (hasJade(defender, 'jade_budong') ? 1.4 : 1.0);
     if (dbSk?.type === 'yan_purify') mult *= getYanPurifyMult(attacker);
-    const myDmg = calcDamage(dStats.atk * mult, aStats.def * (1 - pen), isJadeAwakened(defender, 'jade_budong'), attacker, defender);
+    const myDmg = calcDamage(dStats.atk * mult, aStats.def * (1 - pen), false, attacker, defender);
     let bScore = myDmg * 1.05 + 10;
     const foeEffHp = attacker.hp + (attacker.shield || 0);
     if (myDmg >= foeEffHp && attacker.lockHpTurns <= 0 && !attacker.fatalShield) bScore += 210;
@@ -2314,12 +2314,6 @@ async function executeAiPvpPostMove(u) {
   }
   if (bestPath && bestPath.length > 0) {
     await moveUnitSmooth(u, bestPath, false);
-    if (isJadeAwakened(u, 'jade_leili')) {
-      u.dodgeTurns = Math.max(u.dodgeTurns, 1);
-      u.leiliDodgeBoost = true;
-      gainMorale(u, 1);
-      spawnFloatText(u.r, u.c, '雷厲閃避+35%/+1戰意', 'taiji');
-    }
   }
   u.postMoveOnly = false;
 }
