@@ -952,26 +952,91 @@ function ensurePvpPresets() {
   return saveData.pvpPresets;
 }
 
+let pvpDeckMode = 'custom'; // 'custom' | 'tower'
+let pvpSelectedTowerFloor = null;
+let pvpTowerDropdownOpen = false;
+
 function syncCurrentPvpPreset() {
-  if (pvpModalContext === 'campaign') return;
   const presets = ensurePvpPresets();
-  const idx = saveData.pvpActivePreset || 0;
-  presets[idx].picks = [...pvpState.p1Picks].slice(0, 5);
-  presets[idx].commander = getSelectedP1Commander();
+  pvpDeckMode = 'custom';
+  pvpSelectedTowerFloor = null;
+  pvpTowerDropdownOpen = false;
+  saveData.pvpActivePreset = 0;
+  presets[0].picks = [...pvpState.p1Picks].slice(0, 5);
+  presets[0].commander = getSelectedP1Commander();
   persistSave();
 }
 
-function selectPvpPreset(idx) {
+function closePvpTowerDropdown() {
+  if (!pvpTowerDropdownOpen) return;
+  pvpTowerDropdownOpen = false;
+  const dd = document.getElementById('pvpTowerDropdown');
+  if (dd) dd.classList.remove('show');
+  const btn = document.getElementById('btnDeckTower');
+  if (btn) btn.classList.remove('open');
+}
+
+function togglePvpTowerDropdown(e) {
+  if (e) e.stopPropagation();
+  pvpTowerDropdownOpen = !pvpTowerDropdownOpen;
+  if (pvpTowerDropdownOpen) {
+    renderPvpTowerDropdown();
+    AudioManager.play('click');
+  }
+  const dd = document.getElementById('pvpTowerDropdown');
+  if (dd) dd.classList.toggle('show', pvpTowerDropdownOpen);
+  const btn = document.getElementById('btnDeckTower');
+  if (btn) btn.classList.toggle('open', pvpTowerDropdownOpen);
+}
+
+function renderPvpTowerDropdown() {
+  const gridEl = document.getElementById('pvpTowerDropdownGrid');
+  if (!gridEl || typeof DATA_TOWER_10 === 'undefined') return;
+  gridEl.innerHTML = DATA_TOWER_10.map(fl => {
+    const isSel = (pvpDeckMode === 'tower' && pvpSelectedTowerFloor === fl.floor);
+    const shortTitle = fl.title.replace(/^.+?・/, '');
+    const chars = fl.enemyPicks.map(id => {
+      const ch = DATA_UNITS[id]?.char || '';
+      return id === fl.enemyCommander ? `👑${ch}` : ch;
+    }).join('·');
+    const spCls = fl.floor === 9 ? ' is-yin' : (fl.floor === 10 ? ' is-yang' : '');
+    return `
+      <button type="button" class="pvp-td-item${isSel ? ' active' : ''}${spCls}" onclick="applyPvpTowerDeck(${fl.floor})">
+        <div class="pvp-td-top">
+          <span class="pvp-td-fl">${fl.floor}F</span>
+          <span class="pvp-td-name">${fl.icon} ${shortTitle}</span>
+          ${isSel ? '<span class="pvp-td-chk">✓</span>' : ''}
+        </div>
+        <div class="pvp-td-sub">${chars}</div>
+      </button>`;
+  }).join('');
+}
+
+function selectPvpCustomDeck() {
+  closePvpTowerDropdown();
   const presets = ensurePvpPresets();
-  if (idx < 0 || idx >= presets.length) return;
-  saveData.pvpActivePreset = idx;
+  pvpDeckMode = 'custom';
+  pvpSelectedTowerFloor = null;
   pvpSwapSourceIdx = null;
-  pvpState.p1Picks = [...presets[idx].picks].filter(id => ALL_PLAYER_IDS.includes(id)).slice(0, 5);
-  pvpState.p1Commander = (presets[idx].commander && pvpState.p1Picks.includes(presets[idx].commander))
-    ? presets[idx].commander
+  saveData.pvpActivePreset = 0;
+  pvpState.p1Picks = [...(presets[0]?.picks || [])].filter(id => ALL_PLAYER_IDS.includes(id)).slice(0, 5);
+  pvpState.p1Commander = (presets[0]?.commander && pvpState.p1Picks.includes(presets[0].commander))
+    ? presets[0].commander
     : (pvpState.p1Picks[0] || null);
-  persistSave();
   AudioManager.play('guqin');
+  renderPvpSetupModal();
+}
+
+function applyPvpTowerDeck(floorNum) {
+  const fl = DATA_TOWER_10.find(x => x.floor === floorNum);
+  if (!fl) return;
+  pvpDeckMode = 'tower';
+  pvpSelectedTowerFloor = fl.floor;
+  pvpTowerDropdownOpen = false;
+  pvpSwapSourceIdx = null;
+  pvpState.p1Picks = [...fl.enemyPicks].slice(0, 5);
+  pvpState.p1Commander = fl.enemyCommander || fl.enemyPicks[0];
+  AudioManager.play('taiji');
   renderPvpSetupModal();
 }
 
@@ -1149,7 +1214,7 @@ function openPvpRulesDialog() {
         <div>• <strong>交替單隻行動</strong>：開局卜陰陽定先手（純粹互補制），雙方每次輪流操作 1 位武將，直到全場行動點耗盡結算大回合。</div>
         <div>• <strong>中軍陣列＋獨立設帥</strong>：站位順序為 <strong>#1中軍(正中) / #2中左 / #3中右 / #4最左 / #5最右</strong>；點選陣容席中兩位武將即可互換站位，點「☆設帥」獨立指定主帥光環（不影響站位）。</div>
         <div>• <strong>雙重勝利條件</strong>：全滅對手，或佔領中央<strong>【杏壇十字 5 格】</strong>人多者 +1 分、<strong>平手雙方皆不加分</strong>，先滿 <strong>3 分</strong>即勝（<strong>第 1 大回合為佈陣期不計分，第 2 大回合起正式計分</strong>）！</div>
-        <div>• <strong>精選隊伍儲存</strong>：上方【陣一／陣二／陣三】會即時自動儲存於本機，下次開戰一鍵秒換流派。</div>
+        <div>• <strong>雙模式快速列陣</strong>：切換【自選列陣】（自動記憶個人自訂陣容）或點選【天道塔陣】下拉選單一鍵套用 1F～10F 經典流派陣容。</div>
       </div>`,
     actions: [{ label: '明白了', cls: 'primary' }]
   });
@@ -1165,12 +1230,22 @@ function openPvpSetupModal(context = 'online', floorNum = null) {
   if (statusEl) statusEl.textContent = '';
 
   pvpSwapSourceIdx = null;
-  const presets = ensurePvpPresets();
-  const curPreset = presets[saveData.pvpActivePreset || 0];
-  pvpState.p1Picks = [...(curPreset?.picks || [])].filter(id => ALL_PLAYER_IDS.includes(id)).slice(0, 5);
-  pvpState.p1Commander = (curPreset?.commander && pvpState.p1Picks.includes(curPreset.commander))
-    ? curPreset.commander
-    : (pvpState.p1Picks[0] || null);
+  pvpTowerDropdownOpen = false;
+  if (pvpDeckMode === 'tower' && pvpSelectedTowerFloor) {
+    const fl = DATA_TOWER_10.find(x => x.floor === pvpSelectedTowerFloor);
+    if (fl) {
+      pvpState.p1Picks = [...fl.enemyPicks].slice(0, 5);
+      pvpState.p1Commander = fl.enemyCommander || fl.enemyPicks[0];
+    }
+  } else {
+    pvpDeckMode = 'custom';
+    const presets = ensurePvpPresets();
+    const curPreset = presets[0];
+    pvpState.p1Picks = [...(curPreset?.picks || [])].filter(id => ALL_PLAYER_IDS.includes(id)).slice(0, 5);
+    pvpState.p1Commander = (curPreset?.commander && pvpState.p1Picks.includes(curPreset.commander))
+      ? curPreset.commander
+      : (pvpState.p1Picks[0] || null);
+  }
   renderPvpSetupModal();
   document.getElementById('pvpSetupModal').classList.add('show');
 }
@@ -1269,7 +1344,6 @@ function renderPvpSetupModal() {
   const onlPanel = document.getElementById('pvpOnlinePanel');
   const t10Panel = document.getElementById('pvpTower10Panel');
   const intelBox = document.getElementById('pvpEnemyIntelBox');
-  const presetTabs = document.getElementById('pvpPresetTabs');
   const flObj = isT10 ? (DATA_TOWER_10.find(x => x.floor === activeTower10Floor) || DATA_TOWER_10[0]) : null;
 
   if (titEl) titEl.textContent = isT10 && flObj
@@ -1277,15 +1351,26 @@ function renderPvpSetupModal() {
     : '⚔️ 演武之塔・點將台';
   if (onlPanel) onlPanel.style.display = isT10 ? 'none' : 'flex';
   if (t10Panel) t10Panel.style.display = isT10 ? 'flex' : 'none';
-  if (presetTabs) {
-    presetTabs.style.display = 'flex';
-    const presets = ensurePvpPresets();
-    const curIdx = saveData.pvpActivePreset || 0;
-    presetTabs.querySelectorAll('.pvp-preset-tab').forEach((btn, i) => {
-      btn.classList.toggle('active', i === curIdx);
-      const cnt = (presets[i]?.picks || []).length;
-      btn.innerHTML = `${presets[i]?.name || `陣${i + 1}`}<span class="pvp-tab-cnt">${cnt}/5</span>`;
-    });
+  const btnCust = document.getElementById('btnDeckCustom');
+  const btnTow = document.getElementById('btnDeckTower');
+  const lblTow = document.getElementById('btnDeckTowerLabel');
+  const ddEl = document.getElementById('pvpTowerDropdown');
+  if (btnCust) btnCust.classList.toggle('active', pvpDeckMode === 'custom');
+  if (btnTow) {
+    btnTow.classList.toggle('active', pvpDeckMode === 'tower');
+    btnTow.classList.toggle('open', pvpTowerDropdownOpen);
+  }
+  if (lblTow) {
+    const selFl = (pvpDeckMode === 'tower' && pvpSelectedTowerFloor)
+      ? DATA_TOWER_10.find(x => x.floor === pvpSelectedTowerFloor)
+      : null;
+    lblTow.textContent = selFl
+      ? `第${selFl.floor}層・${selFl.title.replace(/^.+?・/, '').slice(0, 2)}`
+      : '天道塔陣';
+  }
+  if (ddEl) {
+    ddEl.classList.toggle('show', pvpTowerDropdownOpen);
+    if (pvpTowerDropdownOpen) renderPvpTowerDropdown();
   }
   if (intelBox) {
     if (isT10 && flObj) {

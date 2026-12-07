@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4.1.0">
+<link rel="stylesheet" href="style.css?v=4.1.1">
 </head>
 <body>
 
@@ -339,7 +339,7 @@
 
 <!-- 共用點將台（演武之塔：純粹4碼跨機連線 / 天道之塔：10層練手點將） -->
 <div class="modal-backdrop center" id="pvpSetupModal" onclick="if(event.target===this) closePvpSetupModal()">
-  <div class="modal-sheet briefing-modal-sheet pvp-stage-modal">
+  <div class="modal-sheet briefing-modal-sheet pvp-stage-modal" onclick="if(!event.target.closest('#pvpPresetBar')) closePvpTowerDropdown()">
     <div class="pvp-stage-head">
       <div class="pvp-stage-title-wrap">
         <h3 id="pvpModalTitle">⚔️ 演武之塔・點將台</h3>
@@ -353,16 +353,27 @@
 
     <div id="pvpEnemyIntelBox" class="pvp-enemy-intel" style="display:none;"></div>
 
-    <!-- 精選 3 組本機隊伍頁籤 ＋ 隨機/清空 -->
+    <!-- 雙模式列陣切換：自選列陣 / 天道塔陣（水墨下拉選單） ＋ 隨機/清空 -->
     <div class="pvp-preset-bar" id="pvpPresetBar">
-      <div class="pvp-preset-tabs" id="pvpPresetTabs">
-        <button type="button" class="pvp-preset-tab active" data-pidx="0" onclick="selectPvpPreset(0)">陣一</button>
-        <button type="button" class="pvp-preset-tab" data-pidx="1" onclick="selectPvpPreset(1)">陣二</button>
-        <button type="button" class="pvp-preset-tab" data-pidx="2" onclick="selectPvpPreset(2)">陣三</button>
+      <div class="pvp-deck-switch" id="pvpDeckSwitch">
+        <button type="button" class="pvp-deck-btn active" id="btnDeckCustom" onclick="selectPvpCustomDeck()">
+          <span class="deck-ic">✦</span><span>自選列陣</span>
+        </button>
+        <button type="button" class="pvp-deck-btn tower" id="btnDeckTower" onclick="togglePvpTowerDropdown(event)">
+          <span class="deck-ic">🗼</span><span id="btnDeckTowerLabel">天道塔陣</span><span class="deck-caret" id="btnDeckTowerCaret">▾</span>
+        </button>
       </div>
       <div class="pvp-preset-tools">
         <button type="button" class="pvp-mini-tool-btn" onclick="randomizePvpSide()" title="隨機挑選5人">🎲</button>
         <button type="button" class="pvp-mini-tool-btn" onclick="clearPvpPicks()" title="清空目前陣容">↺</button>
+      </div>
+      <!-- 天道十重塔陣水墨浮動下拉選單 -->
+      <div class="pvp-tower-dropdown" id="pvpTowerDropdown">
+        <div class="pvp-td-head">
+          <span>🗼 選擇天道十重塔陣（一鍵套用 5 名將與主帥）</span>
+          <button type="button" class="pvp-td-close" onclick="closePvpTowerDropdown()">✕</button>
+        </div>
+        <div class="pvp-td-grid" id="pvpTowerDropdownGrid"></div>
       </div>
     </div>
 
@@ -476,11 +487,11 @@
   </div>
 </div>
 
-<script src="data.js?v=4.1.0"></script>
-<script src="ui.js?v=4.1.0"></script>
-<script src="battle_core.js?v=4.1.0"></script>
-<script src="battle_pvp.js?v=4.1.0"></script>
-<script src="battle_render.js?v=4.1.0"></script>
+<script src="data.js?v=4.1.1"></script>
+<script src="ui.js?v=4.1.1"></script>
+<script src="battle_core.js?v=4.1.1"></script>
+<script src="battle_pvp.js?v=4.1.1"></script>
+<script src="battle_render.js?v=4.1.1"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>
