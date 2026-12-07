@@ -1868,7 +1868,7 @@ async function advancePvpTurnAfterAction(actedUnit) {
     renderAll();
     pushOnlineSnapshot();
     if (isAiPvpBattle() && foeTeam === 'enemy') {
-      scheduleAiPvpTurn(240);
+      scheduleAiPvpTurn(160);
       return;
     }
     if (!isOnlinePvp() || foeTeam === onlinePvp.myTeam) {
@@ -1888,7 +1888,7 @@ async function advancePvpTurnAfterAction(actedUnit) {
     renderAll();
     pushOnlineSnapshot();
     if (isAiPvpBattle() && curTeam === 'enemy') {
-      scheduleAiPvpTurn(240);
+      scheduleAiPvpTurn(160);
       return;
     }
     if (!isOnlinePvp() || curTeam === onlinePvp.myTeam) {
@@ -2795,7 +2795,7 @@ async function runAiPvpSingleTurn() {
 
     const u = bestPlan.unit;
     focusCameraOn(u.r, u.c);
-    await sleep(180);
+    await sleep(110);
     if (bestPlan.path && bestPlan.path.length > 0) {
       await moveUnitSmooth(u, bestPlan.path, false);
       if (gameState === STATE.GAME_OVER || u.hp <= 0) return;

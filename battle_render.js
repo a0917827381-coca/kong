@@ -344,6 +344,7 @@ function playYinYangDivination(opts = {}) {
 
 
 let animLoopRunning = false, lastFrameTs = 0, hitstopUntil = 0;
+let globalIdleTimer = 0, globalIdleFrame = 0;
 function startAnimLoop() { if (!animLoopRunning) { animLoopRunning = true; requestAnimationFrame(tickAnimations); } }
 function tickAnimations(ts) {
   if (!lastFrameTs) lastFrameTs = ts;
@@ -351,9 +352,17 @@ function tickAnimations(ts) {
   if (currentScene === 'battle') {
     const moveLerp = 1 - Math.exp(-22 * dt);
     const notFrozen = ts >= hitstopUntil;
+    let idleTicked = false;
+    if (notFrozen) {
+      globalIdleTimer += dt;
+      if (globalIdleTimer >= 0.2) {
+        globalIdleTimer -= 0.2;
+        globalIdleFrame = (globalIdleFrame + 1) % ANIM_DEFS.idle.count;
+        idleTicked = true;
+      }
+    }
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
-      // 平滑同步精靈圖在統一畫布上的位移
       const vpos = toViewPos(u.r, u.c);
       const tx = vpos.c * TILE_PX, ty = vpos.r * TILE_PX;
       if (u.visX === undefined) { u.visX = tx; u.visY = ty; }
@@ -379,13 +388,21 @@ function tickAnimations(ts) {
         const defDie = ANIM_DEFS.die;
         if ((u.animFrame || 0) >= defDie.count - 1) continue;
       }
-      const def = ANIM_DEFS[u.animState] || ANIM_DEFS.idle;
+      const st = u.animState || 'idle';
+      if (st === 'idle') {
+        if (idleTicked) {
+          u.animFrame = globalIdleFrame;
+          updateUnitVisualFrame(u);
+        }
+        continue;
+      }
+      const def = ANIM_DEFS[st] || ANIM_DEFS.idle;
       u.animTimer = (u.animTimer || 0) + dt;
       if (u.animTimer >= 1 / def.fps) {
         u.animTimer -= 1 / def.fps; u.animFrame = (u.animFrame || 0) + 1;
         if (u.animFrame >= def.count) {
           if (def.loop) u.animFrame = 0;
-          else { u.animState = (u.hp <= 0) ? 'die' : 'idle'; u.animFrame = (u.hp <= 0) ? def.count - 1 : 0; }
+          else { u.animState = (u.hp <= 0) ? 'die' : 'idle'; u.animFrame = (u.hp <= 0) ? def.count - 1 : globalIdleFrame; }
         }
         updateUnitVisualFrame(u);
       }
@@ -1751,7 +1768,7 @@ function renderUnits() {
       );
       eH.goalMark.style.display = showFirstKillMark ? '' : 'none';
     }
-    const flagTxt = flags.slice(0, 2).join('');
+    const flagTxt = flags.slice(0, 2).join('·');
     if (flagTxt) {
       eH.status.style.display = '';
       if (eH.status.textContent !== flagTxt) eH.status.textContent = flagTxt;
@@ -1827,8 +1844,13 @@ function renderBottomCapsule() {
   const undoBtn = document.getElementById('btnCapsuleUndo');
   const u = getUnitById(selectedUnitId);
 
-  const canUndo = (gameState === STATE.PLAYER_TURN && Boolean(pendingMove));
-  if (undoBtn) undoBtn.style.display = canUndo ? 'inline-flex' : 'none';
+  const canUndoMove = (gameState === STATE.PLAYER_TURN && isMyOnlineTurn() && Boolean(pendingMove));
+  const canStepBack = (gameState === STATE.PLAYER_TURN && isMyOnlineTurn() && Boolean(pendingMove || pendingAction || actionMode !== 'move' || showCmdPopover));
+  if (undoBtn) {
+    undoBtn.style.display = canStepBack ? 'inline-flex' : 'none';
+    undoBtn.textContent = (canUndoMove && !pendingAction && actionMode === 'move') ? '↩ 悔步' : '↩ 上一步';
+  }
+  const canUndo = canUndoMove;
 
   if (!u) {
     const promptTxt = isOnlinePvp()
@@ -1927,10 +1949,12 @@ function renderFloatingUi() {
     const cb = getAvailableCombo(u);
 
     const lwTag = getLoneWolfTier(u.team).label;
-    let htmlStr = `<div class="cmd-pop-header"><span>【${u.name}】指令${lwTag ? `・${lwTag.slice(0,5)}` : ''}</span><span>戰意 ${u.qi}/${MAX_MORALE}${u.qi >= 2 ? '⚔' : ''}</span></div>`;
+    let htmlStr = `<div class="cmd-pop-header"><span>【${u.name}】指令${lwTag ? `・${lwTag.slice(0,5)}` : ''}</span><span class="cmd-pop-head-r"><span>戰意 ${u.qi}/${MAX_MORALE}${u.qi >= 2 ? '⚔' : ''}</span><button type="button" class="cmd-pop-close" onclick="stepBackBattleUi()" title="返回上一步">↩</button></span></div>`;
 
     if (pendingMove && pendingMove.unitId === u.id) {
       htmlStr += `<button class="cmd-btn undo" onclick="undoPendingMove()">↩ 悔步（退回原位）</button>`;
+    } else {
+      htmlStr += `<button class="cmd-btn back" onclick="closeCmdPopoverToMove()">↩ 返回上一步（重選走位）</button>`;
     }
 
     if (canAct && basicSk) {
@@ -2228,12 +2252,34 @@ function renderThreatIndicators() {
   }
 }
 
+const floatTextScheduleMap = new Map();
 function spawnFloatText(r, c, text, type = 'dmg') {
-  const fx = document.getElementById('fxLayer'), el = document.createElement('div');
-  const vp = toViewPos(r, c);
-  el.className = `float-text ${type}`; el.textContent = text;
-  el.style.left = `${vp.c * TILE_PX + TILE_PX / 2}px`; el.style.top = `${vp.r * TILE_PX + 16}px`;
-  fx.appendChild(el); setTimeout(() => el.remove(), type === 'taiji' ? 2350 : 1950);
+  const fx = document.getElementById('fxLayer');
+  if (!fx) return;
+  const now = performance.now();
+  const k = `${r},${c}`;
+  const rec = floatTextScheduleMap.get(k);
+  let delay = 0, slot = 0;
+  if (rec && rec.nextAt > now) {
+    delay = Math.min(840, rec.nextAt - now);
+    slot = (rec.slot + 1) % 4;
+    rec.nextAt = now + delay + 210;
+    rec.slot = slot;
+  } else {
+    floatTextScheduleMap.set(k, { nextAt: now + 210, slot: 0 });
+  }
+  const launch = () => {
+    const el = document.createElement('div');
+    const vp = toViewPos(r, c);
+    el.className = `float-text ${type}`;
+    el.textContent = text;
+    el.style.left = `${vp.c * TILE_PX + TILE_PX / 2}px`;
+    el.style.top = `${vp.r * TILE_PX + 18 - slot * 24}px`;
+    fx.appendChild(el);
+    setTimeout(() => el.remove(), type === 'taiji' ? 1900 : 1600);
+  };
+  if (delay > 0) setTimeout(launch, delay);
+  else launch();
 }
 function addLog(msg, cls = '') {
   const box = document.getElementById('logBox'), div = document.createElement('div');

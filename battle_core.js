@@ -1088,6 +1088,47 @@ function openInPlaceCmdMenu() {
   renderAll();
 }
 
+function closeCmdPopoverToMove() {
+  if (gameState !== STATE.PLAYER_TURN) return;
+  showCmdPopover = false;
+  pendingAction = null;
+  actionMode = 'move';
+  targetableTiles.clear();
+  const u = getUnitById(selectedUnitId);
+  if (u && u.team === getActiveControlTeam() && !u.acted && u.ap > 0 && !u.moved) {
+    reachableTiles = computeReachable(u);
+  }
+  AudioManager.play('undo');
+  renderAll();
+}
+
+function stepBackBattleUi() {
+  if (gameState !== STATE.PLAYER_TURN || !isMyOnlineTurn()) return;
+  if (pendingAction) {
+    cancelPendingAction();
+    return;
+  }
+  if (actionMode !== 'move') {
+    actionMode = 'move';
+    targetableTiles.clear();
+    const u = getUnitById(selectedUnitId);
+    if (u && u.team === getActiveControlTeam() && !u.acted && u.ap > 0) {
+      if (u.moved) { showCmdPopover = true; }
+      else { reachableTiles = computeReachable(u); showCmdPopover = true; }
+    }
+    AudioManager.play('undo');
+    renderAll();
+    return;
+  }
+  if (pendingMove) {
+    undoPendingMove();
+    return;
+  }
+  if (showCmdPopover) {
+    closeCmdPopoverToMove();
+  }
+}
+
 function cancelPendingAction() {
   pendingAction = null;
   const u = getUnitById(selectedUnitId);
@@ -1286,7 +1327,7 @@ async function moveUnitSmooth(unit, path, isPlayer) {
     AudioManager.play('move');
     renderUnits();
     focusCameraOn(step.r, step.c);
-    await sleep(145);
+    await sleep(110);
 
     // v1.22 敵軍弓手【張弓警戒】攔截射擊
     if (isPlayer && !unit.isTower && unit.stealthTurns <= 0 && unit.hp > 0 && !hasJade(unit, 'jade_minxing')) {
@@ -3475,7 +3516,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   unitCanvasDirty = true;
   const anc = unitAncMap.get(target.id);
   if (anc) { anc.classList.add('hit-flash', 'shake'); setTimeout(() => anc.classList.remove('hit-flash', 'shake'), 200); }
-  renderUnits(); await sleep(360);
+  renderUnits(); await sleep(220);
 
   if (target.enemyType === 'boss' && target.hp > 0 && target.phase === 1 && target.hp <= Math.ceil(target.maxHp * 0.5)) {
     target.phase = 2;
