@@ -6,7 +6,10 @@
 <title>《論語戰棋》v3.0 — 浩然戰意・孤軍翻盤・專武二階開鋒重構版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3.6.3">
 </head>
 <body>
 
@@ -594,22 +597,27 @@
   </div>
 </div>
 
-<!-- 彈窗：孔門兵法手冊（分類卡片＋彈出詳解） -->
-<div class="modal-backdrop" id="guideModal" onclick="if(event.target===this) closeModal('guideModal')">
-  <div class="modal-sheet guide-modal-sheet">
-    <div class="row-between">
-      <h3>📖 孔門兵法手冊</h3>
-      <button class="btn sm" onclick="closeModal('guideModal')">關閉</button>
+<!-- 彈窗：孔門兵法手冊（置中彈窗・分類卡片＋彈出詳解） -->
+<div class="modal-backdrop center" id="guideModal" onclick="if(event.target===this) closeModal('guideModal')">
+  <div class="modal-sheet briefing-modal-sheet guide-modal-sheet">
+    <div class="guide-modal-head">
+      <div class="guide-modal-title-wrap">
+        <span class="guide-head-seal">兵</span>
+        <div>
+          <h3>孔門兵法手冊</h3>
+          <div class="guide-modal-sub">點擊條目卡片檢視詳解</div>
+        </div>
+      </div>
+      <button type="button" class="pvp-head-circle-btn" onclick="closeModal('guideModal')" title="關閉">✕</button>
     </div>
     <div class="guide-tabs" id="guideTabsBar">
-      <button class="guide-tab-btn active" id="guideTab_rules" onclick="switchGuideTab('rules')">對戰規則</button>
-      <button class="guide-tab-btn" id="guideTab_morale" onclick="switchGuideTab('morale')">戰意逆轉</button>
-      <button class="guide-tab-btn" id="guideTab_hex" onclick="switchGuideTab('hex')">卦象卦印</button>
-      <button class="guide-tab-btn" id="guideTab_taiji" onclick="switchGuideTab('taiji')">太極陣勢</button>
-      <button class="guide-tab-btn" id="guideTab_leader" onclick="switchGuideTab('leader')">主帥靈獸</button>
-      <button class="guide-tab-btn" id="guideTab_terms" onclick="switchGuideTab('terms')">核心詞條</button>
+      <button type="button" class="guide-tab-btn active" id="guideTab_rules" onclick="switchGuideTab('rules')">對戰規則</button>
+      <button type="button" class="guide-tab-btn" id="guideTab_morale" onclick="switchGuideTab('morale')">戰意逆轉</button>
+      <button type="button" class="guide-tab-btn" id="guideTab_hex" onclick="switchGuideTab('hex')">卦象卦印</button>
+      <button type="button" class="guide-tab-btn" id="guideTab_taiji" onclick="switchGuideTab('taiji')">太極陣勢</button>
+      <button type="button" class="guide-tab-btn" id="guideTab_leader" onclick="switchGuideTab('leader')">主帥靈獸</button>
+      <button type="button" class="guide-tab-btn" id="guideTab_terms" onclick="switchGuideTab('terms')">核心詞條</button>
     </div>
-    <div class="guide-tap-hint">點擊下方卡片檢視詳解</div>
     <div class="guide-card-grid" id="guideCardGrid"></div>
   </div>
 </div>
@@ -666,12 +674,12 @@
   </div>
 </div>
 
-<script src="data.js"></script>
-<script src="story.js"></script>
-<script src="ui.js"></script>
-<script src="battle_core.js"></script>
-<script src="battle_pvp.js"></script>
-<script src="battle_render.js"></script>
+<script src="data.js?v=3.6.3"></script>
+<script src="story.js?v=3.6.3"></script>
+<script src="ui.js?v=3.6.3"></script>
+<script src="battle_core.js?v=3.6.3"></script>
+<script src="battle_pvp.js?v=3.6.3"></script>
+<script src="battle_render.js?v=3.6.3"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>
