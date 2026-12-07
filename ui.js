@@ -453,12 +453,12 @@ const DATA_GUIDE_BOOK = {
       </div><div style="margin-top:8px; font-size:0.73rem; color:#ecd29b;">★ 當場地天時與己方常駐【單卦卦陣】同卦時，該卦陣所有效果自動增幅至 <strong>1.5×</strong>！</div>`
     },
     {
-      seal: '易', tone: 'purple', title: '改寫天時與逆命易卦', sub: '主動切卦・主帥同卦逆命',
+      seal: '易', tone: 'purple', title: '改寫天時・燃血與天命鎖', sub: '主動切卦・燃血易卦・逆命鎖天',
       bullets: [
         '<strong>主動切卦</strong>：孔子【韋編三絕】（0 AP、戰意≥2、含戰吼）；子貢【以財易卦】（0 AP、300兩）。',
-        '<strong>【逆命易卦】</strong>（每場1次，<strong>僅當主帥或與主帥同卦時觸發</strong>）：',
-        '殘血(&lt;50%)改卦：<strong>子路→震</strong>（開大絕亦可）、<strong>仲弓→艮(+45盾)</strong>、<strong>冉伯牛→坎</strong>。',
-        '滿戰意(5階)改卦：<strong>泰山婦人→離</strong>、<strong>阿谷處女→巽</strong>、<strong>南子→兌</strong>。'
+        '<strong>【🩸 燃血易卦】</strong>（每隊每場限 1 次）：存活主帥站於<strong>杏壇十字 5 格內</strong>，0 AP 消耗<strong>現有 20% HP</strong>，將天時強制改為主帥本命卦（無戰吼）。',
+        '<strong>【逆命易卦】</strong>（每場 1 次，限主帥或與主帥同卦）：殘血(&lt;50%)改卦（<strong>子路→震、仲弓→艮+45盾、伯牛→坎</strong>）；滿戰意改卦（<strong>泰山→離、阿谷→巽、南子→兌</strong>）。',
+        '<strong>【🔒 天命鎖定 1 回合】</strong>：發動【燃血易卦】或觸發【逆命易卦】皆會鎖定天時 1 回合（若對手本輪已無可動武將則順延涵蓋下輪），期間雙方無法改卦，且被動逆命額度不會浪費。'
       ]
     },
     {

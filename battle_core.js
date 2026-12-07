@@ -142,8 +142,22 @@ function applyKunPureHexEntryShields() {
   });
 }
 
+function isHexDestinyLocked() {
+  return Boolean(isPvpBattle() && (pvpState.hexLockRounds || 0) > 0);
+}
+
+function applyHexDestinyLock(team) {
+  if (!isPvpBattle()) return;
+  const oppT = (team === 'player') ? 'enemy' : 'player';
+  const oppHasReady = (typeof getTeamActionableUnits === 'function') ? getTeamActionableUnits(oppT).length > 0 : true;
+  // 若對手本大回合已無可動單位，鎖定順延涵蓋整個下一大回合，確保對手完整受鎖 1 輪
+  pvpState.hexLockRounds = oppHasReady ? 1 : 2;
+  pvpState.hexLockByTeam = team;
+}
+
 function triggerHeroNatalHexShift(u, reasonLabel = '逆命易卦') {
   if (!u || u.hp <= 0 || u.natalHexShiftUsed || !u.trigram || awaitingOpeningDivination) return false;
+  if (isHexDestinyLocked()) return false;
   if (isPvpBattle()) {
     const cmdId = getTeamCommander(u.team);
     const cmdTri = cmdId ? DATA_UNITS[cmdId]?.trigram : null;
@@ -155,6 +169,7 @@ function triggerHeroNatalHexShift(u, reasonLabel = '逆命易卦') {
   hexIndex = targetIdx;
   hexCountdown = 2;
   hexLockedByStage = false;
+  applyHexDestinyLock(u.team);
   applyHexagramTerrain();
   AudioManager.play('ult');
   const hex = getHex();
@@ -167,7 +182,7 @@ function triggerHeroNatalHexShift(u, reasonLabel = '逆命易卦') {
   }
   applyKunPureHexEntryShields();
   spawnHexSealsForHex(hex.id, combatRandom);
-  addLog(`⚡ 【逆命易卦】${u.name} 觸發【${reasonLabel}】，強行將天時改寫為本命【${hex.name}】（倒數2回合）！`, 'hex');
+  addLog(`⚡ 【逆命易卦】${u.name} 觸發【${reasonLabel}】，強行將天時改寫為本命【${hex.name}】並啟動【🔒天命鎖定 1 回合】！`, 'hex');
   renderBattleTop();
   renderGrid();
   return true;
@@ -989,17 +1004,25 @@ function setState(st) {
 }
 
 function canKongHexFlip(u) {
-  if (!u || getHeroKey(u) !== 'p_kong' || u.team !== getActiveControlTeam()) return false;
+  if (!u || getHeroKey(u) !== 'p_kong' || u.team !== getActiveControlTeam() || isHexDestinyLocked()) return false;
   return Boolean(getTeamHexFlipRemaining(u.team) > 0 && !isTeamHexFlipUsed(u.team) && (u.qi || 0) >= 2 && !u.stunned && u.sleepTurns <= 0 && u.silenceTurns <= 0 && u.doubtTurns <= 0);
 }
 function canGongHexFlip(u) {
-  if (!isPvpBattle() || !u || getHeroKey(u) !== 'p_gong' || u.team !== getActiveControlTeam()) return false;
+  if (!isPvpBattle() || !u || getHeroKey(u) !== 'p_gong' || u.team !== getActiveControlTeam() || isHexDestinyLocked()) return false;
   return Boolean((pvpState.gongHexFlipRemaining?.[u.team] || 0) > 0 && !isTeamHexFlipUsed(u.team) && getTeamGold(u.team) >= 300 && !u.stunned && u.sleepTurns <= 0 && u.silenceTurns <= 0 && u.doubtTurns <= 0);
+}
+function canBloodHexFlip(u) {
+  if (!isPvpBattle() || !u || u.hp <= 1 || u.isTower || u.isSummon || u.isNeutral || u.team !== getActiveControlTeam() || awaitingOpeningDivination || isHexDestinyLocked()) return false;
+  if (getTeamCommander(u.team) !== getHeroKey(u)) return false;
+  if ((pvpState.bloodHexFlipRemaining?.[u.team] || 0) <= 0 || isTeamHexFlipUsed(u.team)) return false;
+  if (!PVP_ALTAR_SET.has(keyOf(u.r, u.c))) return false;
+  if (!u.trigram || getHex().id === u.trigram) return false;
+  return Boolean(!u.stunned && u.sleepTurns <= 0 && u.silenceTurns <= 0 && u.doubtTurns <= 0);
 }
 
 function openInPlaceCmdMenu() {
   const u = getUnitById(selectedUnitId);
-  if (!u || u.team !== getActiveControlTeam() || (u.ap <= 0 && !canKongHexFlip(u) && !canGongHexFlip(u))) return;
+  if (!u || u.team !== getActiveControlTeam() || (u.ap <= 0 && !canKongHexFlip(u) && !canGongHexFlip(u) && !canBloodHexFlip(u))) return;
   actionMode = 'move';
   pendingAction = null;
   targetableTiles.clear();
@@ -1124,7 +1147,7 @@ function onTileClick(r, c) {
     actionMode = 'move';
     pendingAction = null;
     targetableTiles.clear();
-    if (clicked.team === getActiveControlTeam() && !clicked.stunned && clicked.sleepTurns <= 0 && (clicked.ap > 0 || clicked.postMoveOnly || canKongHexFlip(clicked) || canGongHexFlip(clicked))) {
+    if (clicked.team === getActiveControlTeam() && !clicked.stunned && clicked.sleepTurns <= 0 && (clicked.ap > 0 || clicked.postMoveOnly || canKongHexFlip(clicked) || canGongHexFlip(clicked) || canBloodHexFlip(clicked))) {
       if ((clicked.ap > 0 || clicked.postMoveOnly) && !clicked.moved) {
         reachableTiles = computeReachable(clicked);
         showCmdPopover = false;
@@ -3762,6 +3785,58 @@ async function executeGongHexFlip(idx) {
     setState(STATE.PLAYER_TURN);
     renderAll();
     pushOnlineSnapshot();
+  }
+}
+
+async function executeBloodHexFlip() {
+  const actTeam = getActiveControlTeam();
+  const cmdHeroId = getTeamCommander(actTeam);
+  const cmdUnit = cmdHeroId ? getTeamUnitByHero(actTeam, cmdHeroId) : null;
+  if (actionLockBusy || gameState !== STATE.PLAYER_TURN || !canBloodHexFlip(cmdUnit)) return;
+  const targetIdx = DATA_HEXAGRAMS.findIndex(h => h.id === cmdUnit.trigram);
+  if (targetIdx < 0) return;
+  if (isOnlinePvp() && !onlinePvp.isReplaying) {
+    const rngSeed = Math.floor(Math.random() * 2147483647) + 1;
+    onlineCombatRng = makeFloorRng(rngSeed);
+    sendOnlinePvpEvent({ type: 'blood_hex_flip', rngSeed });
+  }
+  actionLockBusy = true;
+  showCmdPopover = false;
+  pendingAction = null;
+  setState(STATE.ANIMATION_BUSY);
+  try {
+    const burn = Math.max(1, Math.floor(cmdUnit.hp * 0.20));
+    cmdUnit.hp = Math.max(1, cmdUnit.hp - burn);
+    pvpState.bloodHexFlipRemaining[actTeam] = Math.max(0, (pvpState.bloodHexFlipRemaining[actTeam] || 1) - 1);
+    pvpState.hexFlipUsedThisTurn[actTeam] = true;
+    hexIndex = targetIdx;
+    hexCountdown = 2;
+    hexLockedByStage = false;
+    applyHexDestinyLock(actTeam);
+    applyHexagramTerrain();
+    AudioManager.play('ult');
+    const hex = getHex();
+    focusCameraOn(cmdUnit.r, cmdUnit.c);
+    VfxEngine.spawnSkyPillar(cmdUnit.r, cmdUnit.c, '#c83e37', false);
+    VfxEngine.spawnDomain(cmdUnit.r, cmdUnit.c, '#ecd29b', 2.6, true);
+    spawnVfx(cmdUnit.r, cmdUnit.c, true, `燃血易卦・${hex.name}`);
+    triggerCameraShake(5, 180);
+    spawnFloatText(cmdUnit.r, cmdUnit.c, `燃血-${burn}HP・🔒鎖天`, 'dmg');
+    addLog(`🩸 主帥【${cmdUnit.name}】於杏壇燃燒 ${burn} HP 施展【燃血易卦】，強行將天時改寫為本命【${hex.name}】並啟動【🔒天命鎖定 1 回合】！`, 'hex');
+    applyKunPureHexEntryShields();
+    spawnHexSealsForHex(hex.id, combatRandom);
+    await sleep(360);
+  } finally {
+    actionLockBusy = false;
+    if (isOnlinePvp() && !onlinePvp.isReplaying) onlineCombatRng = null;
+    if (gameState !== STATE.GAME_OVER && currentScene === 'battle') {
+      if (cmdUnit && cmdUnit.hp > 0 && cmdUnit.ap > 0 && !cmdUnit.moved) {
+        reachableTiles = computeReachable(cmdUnit);
+      }
+      setState(STATE.PLAYER_TURN);
+      renderAll();
+      pushOnlineSnapshot();
+    }
   }
 }
 

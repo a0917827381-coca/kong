@@ -1554,8 +1554,9 @@ function renderBattleTop() {
     document.getElementById('hexTitle').textContent = '待卜天時';
     document.getElementById('hexDesc').textContent = '請擲卦決定先手與開局八純卦…';
   } else {
-    document.getElementById('hexTitle').textContent = `${hex.name}・${hexLockedByStage ? '鎖' : `剩${hexCountdown}`}`;
-    document.getElementById('hexDesc').textContent = hex.desc;
+    const lockedNow = (typeof isHexDestinyLocked === 'function' && isHexDestinyLocked());
+    document.getElementById('hexTitle').textContent = `${lockedNow ? '🔒' : ''}${hex.name}・${hexLockedByStage ? '鎖' : (lockedNow ? '天命鎖' : `剩${hexCountdown}`)}`;
+    document.getElementById('hexDesc').textContent = lockedNow ? `【🔒天命鎖定中・禁止改卦】${hex.desc}` : hex.desc;
   }
   const maxT = (activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit') ? getEffectiveTurnLimit() : (activeStage.victoryType === 'survive' ? activeStage.surviveTurns : null);
   document.getElementById('turnBadge').textContent = maxT ? `T${turnNumber}/${maxT}` : `T${turnNumber}`;
@@ -2105,7 +2106,7 @@ function renderFloatingUi() {
 
   if (gameState !== STATE.PLAYER_TURN || pendingAction || actionMode !== 'move') return;
   const u = getUnitById(selectedUnitId);
-  if (!isMyOnlineTurn() || !u || u.team !== getActiveControlTeam() || u.isTower || u.stunned || u.sleepTurns > 0 || (u.ap <= 0 && !canKongHexFlip(u) && !canGongHexFlip(u))) return;
+  if (!isMyOnlineTurn() || !u || u.team !== getActiveControlTeam() || u.isTower || u.stunned || u.sleepTurns > 0 || (u.ap <= 0 && !canKongHexFlip(u) && !canGongHexFlip(u) && !canBloodHexFlip(u))) return;
 
   // 階段 1：尚未移動、尚未出招、未展開指令窗 -> 腳邊顯示【原地出招 / 調息】快捷浮標
   if (!showCmdPopover && !u.moved && !u.acted && u.ap > 0) {
@@ -2205,6 +2206,14 @@ function renderFloatingUi() {
       htmlStr += `<button class="cmd-btn hexflip" onclick="showCmdPopover=false; renderFloatingUi(); openHexModal('gong');">
         <div class="cmd-btn-top"><span>💰 以財易卦</span><span style="font-size:0.68rem;">0AP・300兩</span></div>
         <div class="cmd-btn-sub">強行改寫天時卦象（不附戰吼，每場1次）</div>
+      </button>`;
+    }
+    if (canBloodHexFlip(u)) {
+      const bCost = Math.max(1, Math.floor(u.hp * 0.20));
+      const bHexName = (DATA_HEXAGRAMS.find(h => h.id === u.trigram) || {}).name || '本命卦';
+      htmlStr += `<button class="cmd-btn bloodflip" onclick="showCmdPopover=false; renderFloatingUi(); executeBloodHexFlip();">
+        <div class="cmd-btn-top"><span>🩸 燃血易卦</span><span style="font-size:0.68rem;">0AP・-${bCost}血(20%)</span></div>
+        <div class="cmd-btn-sub">杏壇改為【${bHexName}】＋🔒天命鎖定1回合（每場1次）</div>
       </button>`;
     }
 

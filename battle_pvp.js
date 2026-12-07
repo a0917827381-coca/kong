@@ -45,6 +45,9 @@ let pvpState = {
   hexFlipRemaining: { player: 3, enemy: 3 },
   hexFlipUsedThisTurn: { player: false, enemy: false },
   gongHexFlipRemaining: { player: 1, enemy: 1 },
+  bloodHexFlipRemaining: { player: 1, enemy: 1 },
+  hexLockRounds: 0,
+  hexLockByTeam: null,
   xinzhaiTurns: { player: 0, enemy: 0 },
   lastActionByTeam: { player: null, enemy: null },
   commanders: { player: 'p_kong', enemy: 'p_kong' },
@@ -255,6 +258,9 @@ function serializeOnlineSnapshot() {
       hexFlipRemaining: { ...pvpState.hexFlipRemaining },
       hexFlipUsedThisTurn: { ...pvpState.hexFlipUsedThisTurn },
       gongHexFlipRemaining: { ...pvpState.gongHexFlipRemaining },
+      bloodHexFlipRemaining: { ...pvpState.bloodHexFlipRemaining },
+      hexLockRounds: pvpState.hexLockRounds || 0,
+      hexLockByTeam: pvpState.hexLockByTeam || null,
       xinzhaiTurns: { ...pvpState.xinzhaiTurns },
       commanders: { ...pvpState.commanders },
       qibingLevel: { ...pvpState.qibingLevel },
@@ -298,6 +304,9 @@ function applyOnlineSnapshot(snap) {
     pvpState.hexFlipRemaining = Object.assign({ player: 3, enemy: 3 }, snap.pvpState.hexFlipRemaining || {});
     pvpState.hexFlipUsedThisTurn = Object.assign({ player: false, enemy: false }, snap.pvpState.hexFlipUsedThisTurn || {});
     pvpState.gongHexFlipRemaining = Object.assign({ player: 1, enemy: 1 }, snap.pvpState.gongHexFlipRemaining || {});
+    pvpState.bloodHexFlipRemaining = Object.assign({ player: 1, enemy: 1 }, snap.pvpState.bloodHexFlipRemaining || {});
+    pvpState.hexLockRounds = snap.pvpState.hexLockRounds || 0;
+    pvpState.hexLockByTeam = snap.pvpState.hexLockByTeam || null;
     pvpState.xinzhaiTurns = Object.assign({ player: 0, enemy: 0 }, snap.pvpState.xinzhaiTurns || {});
     pvpState.commanders = Object.assign({ player: pvpState.p1Picks[0], enemy: pvpState.p2Picks[0] }, snap.pvpState.commanders || {});
     pvpState.qibingLevel = Object.assign({ player: 0, enemy: 0 }, snap.pvpState.qibingLevel || {});
@@ -790,6 +799,8 @@ async function processOnlineEventQueue() {
           await executeWeibianSanzhuo(ev.hexIdx);
         } else if (ev.type === 'gong_hex_flip') {
           await executeGongHexFlip(ev.hexIdx);
+        } else if (ev.type === 'blood_hex_flip') {
+          await executeBloodHexFlip();
         } else if (ev.type === 'post_move') {
           const u = getUnitById(ev.unitId);
           if (u && Array.isArray(ev.movePath) && ev.movePath.length > 0) {
@@ -1581,6 +1592,9 @@ function launchPvpStage(stageObj, presetDiv = null) {
   pvpState.hexFlipRemaining = { player: maxFlips, enemy: maxFlips };
   pvpState.hexFlipUsedThisTurn = { player: false, enemy: false };
   pvpState.gongHexFlipRemaining = { player: 1, enemy: 1 };
+  pvpState.bloodHexFlipRemaining = { player: 1, enemy: 1 };
+  pvpState.hexLockRounds = 0;
+  pvpState.hexLockByTeam = null;
   pvpState.xinzhaiTurns = { player: 0, enemy: 0 };
   pvpState.lastActionByTeam = { player: null, enemy: null };
   pvpState.usedCombos = { player: {}, enemy: {} };
@@ -1995,6 +2009,13 @@ async function endPvpBigRound() {
     }
   }
   pvpState.hexFlipUsedThisTurn = { player: false, enemy: false };
+  if ((pvpState.hexLockRounds || 0) > 0) {
+    pvpState.hexLockRounds--;
+    if (pvpState.hexLockRounds <= 0) {
+      pvpState.hexLockByTeam = null;
+      addLog('🔓 【天命鎖定】已解除，雙方可再次主動改寫天時。', 'hex');
+    }
+  }
   pvpState.huiTaijiBoostUsed = { player: false, enemy: false };
   pvpState.lastActionByTeam = { player: null, enemy: null };
   if (pvpState.xinzhaiTurns.player > 0) pvpState.xinzhaiTurns.player--;
@@ -2290,6 +2311,30 @@ async function considerAiGongHexFlip() {
     focusCameraOn(gong.r, gong.c);
     await sleep(160);
     await executeGongHexFlip(idx);
+    await sleep(180);
+  }
+}
+
+async function considerAiBloodHexFlip() {
+  const cmdId = getTeamCommander('enemy');
+  const cmdUnit = cmdId ? getTeamUnitByHero('enemy', cmdId) : null;
+  if (!cmdUnit || !canBloodHexFlip(cmdUnit)) return;
+  if (cmdUnit.hp < cmdUnit.maxHp * 0.45) return;
+  const allies = units.filter(u => u.team === 'enemy' && u.hp > 0 && !u.isTower);
+  const foes = units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower);
+  if (!allies.length || !foes.length) return;
+  const curId = getHex().id, targetId = cmdUnit.trigram;
+  const evalHex = (hid) => {
+    let sc = 0;
+    allies.forEach(a => { const t = getUnitHexTier(a, hid); if (t === 'pure') sc += 22; else if (t === 'counter') sc += 14; });
+    foes.forEach(f => { const t = getUnitHexTier(f, hid); if (t === 'pure') sc -= 16; else if (t === 'counter') sc -= 10; });
+    if (getTeamActiveFormations('enemy').some(f => f.id === hid)) sc += 28;
+    return sc;
+  };
+  if (evalHex(targetId) >= evalHex(curId) + 26) {
+    focusCameraOn(cmdUnit.r, cmdUnit.c);
+    await sleep(160);
+    await executeBloodHexFlip();
     await sleep(180);
   }
 }
@@ -2652,6 +2697,8 @@ async function runAiPvpSingleTurn() {
       await considerAiKongHexFlip();
       if (gameState === STATE.GAME_OVER) return;
       await considerAiGongHexFlip();
+      if (gameState === STATE.GAME_OVER) return;
+      await considerAiBloodHexFlip();
       if (gameState === STATE.GAME_OVER) return;
     }
 

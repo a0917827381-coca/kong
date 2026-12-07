@@ -1146,6 +1146,8 @@
   .cmd-btn.combo .cmd-btn-top { color: var(--gold-bright); }
   .cmd-btn.hexflip { border-color: #7e5a94; background: #221629; }
   .cmd-btn.hexflip .cmd-btn-top { color: #dfc7ed; }
+  .cmd-btn.bloodflip { border-color: #c83e37; background: linear-gradient(180deg, #3a1211, #210a09); }
+  .cmd-btn.bloodflip .cmd-btn-top { color: #ffb3ad; }
   .cmd-btn.wait {
     background: #141413; border-color: #453f36; color: #cfc7b8;
     text-align: center; align-items: center; font-size: 0.76rem; font-weight: 800; padding: 6px 8px;
