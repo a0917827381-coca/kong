@@ -358,7 +358,7 @@ const DATA_SKILLS = {
 
   // 3. 子路
   lu_basic:   { name: '長纓突刺', range: 2, rangeText: '突刺 2 格(貫穿)', qiCost: 0, type: 'pierce', mult: 1.30, desc: '射程 2 格長戟突刺（1.3×攻，戰意 +1 階；二階專武必暴），攻擊後若敵人背後為空地則直接貫穿位移 1 格。' },
-  lu_skill:   { name: '暴虎馮河', range: 4, rangeText: '衝鋒4格(2段/暈眩)', qiCost: 2, cd: 2, type: 'charge_stun', mult: 1.85, desc: '【戰意≥2｜CD 2】無視地形直線衝鋒 4 格發動 2 段連擊（總計 1.85×攻、穿防 30%）並暈眩 1 回合（不再自破防）。' },
+  lu_skill:   { name: '暴虎馮河', range: 4, rangeText: '衝鋒4格(2段/穿防破甲)', qiCost: 2, cd: 2, type: 'charge_stun', mult: 2.05, desc: '【戰意≥2｜CD 2】無視地形直線衝鋒 4 格發動 2 段連擊（總計 2.05×攻、穿防 45%）並附加 2 回合【破防】；若擊破目標立刻獲得打帶跑撤退。' },
   lu_ult:     { name: '結纓而死', range: 0, rangeText: '自身(不限血量)', qiCost: 4, cd: 3, qiDrop: 2, type: 'self_berserk', desc: '【戰意≥4｜CD 3｜落2階】2 回合內鎖血 1 點、攻擊 +60%、每次受擊必發動 140% 反擊（血量 <50% 時額外回血 30%）。' },
 
   // 4. 子貢
@@ -369,7 +369,7 @@ const DATA_SKILLS = {
   // 5. 閔子騫
   min_basic:  { name: '克己復禮', range: 1, rangeText: '近戰 1 格(防禦+降攻)', qiCost: 0, type: 'min_guard', mult: 1.15, desc: '持盾近戰打擊（1.15×攻，戰意 +1 階），命中附 1 回合【降攻 -20%】，並使自身進入防禦姿態（減傷 25%）。' },
   min_skill:  { name: '孝感動天', range: 2, rangeText: '友軍2格(孤軍自護)', qiCost: 2, cd: 2, type: 'link_guard', desc: '【戰意≥2｜CD 2】與一名友軍建立 2 回合【共患難】連結，替其承受 70% 傷害且每次代傷自身 +1 戰意（每回合限 1 次）。★【孤軍變體】無其他友軍時可對自身施放：立即獲 +75 盾、2 回合防禦姿態並回血 15%！' },
-  min_ult:    { name: '蘆衣順母', range: 3, rangeText: '3格凍結(孤軍極寒真傷)', qiCost: 4, cd: 3, qiDrop: 2, type: 'frost_domain', desc: '【戰意≥4｜CD 3｜落2階】凍結周圍 3 格內敵軍（移 0、攻 -30%，2回合）並予全隊 +40 盾。★【孤軍變體】僅剩自身時，自身護盾翻倍至 +80 盾，並對 3 格敵軍追加等同防禦力 130% 的極寒真傷！' },
+  min_ult:    { name: '蘆衣順母', range: 3, rangeText: '3格降攻釘足/全隊厚盾', qiCost: 4, cd: 3, qiDrop: 2, type: 'frost_domain', desc: '【戰意≥4｜CD 3｜落2階】令周圍 3 格敵軍 2 回合降攻 -20% 並釘足（移 -1），全隊獲 +55 護盾且自身啟用反傷盾。★【孤軍變體】僅剩自身時護盾翻倍至 +110 盾，並對 3 格敵軍追加防禦力 130% 極寒真傷！' },
 
   // 6. 冉伯牛
   boniu_basic:{ name: '診脈點穴', range: 1, rangeText: '近戰 1 格(內傷)', qiCost: 0, type: 'boniu_bleed', mult: 1.15, desc: '點穴攻擊（1.15×攻，戰意 +1 階），附加 3 回合【內傷】（每回合損失 5% 最大生命）。' },
@@ -426,7 +426,7 @@ const DATA_SKILLS = {
 const DATA_UNITS = {
   // ---- 孔門核心陣容 (11人) ----
   p_kong:      { id: 'p_kong',      char: '孔', name: '孔子',   role: '中軍統帥・主動變卦', team: 'player', color: '#2563eb', yinYang: '陽/陰', trigram: 'qian', maxHp: 145, baseAtk: 34, baseDef: 15, baseMove: 3, basicId: 'kong_basic',   skillId: 'kong_skill',   ultId: 'kong_ult',   spriteSheetKey: 'assets/sprites/kong.png' },
-  p_lu:        { id: 'p_lu',        char: '路', name: '子路',   role: '純陽先鋒・貫穿衝鋒', team: 'player', color: '#ea580c', yinYang: '陽',   trigram: 'li',   maxHp: 135, baseAtk: 42, baseDef: 12, baseMove: 4, basicId: 'lu_basic',     skillId: 'lu_skill',     ultId: 'lu_ult',     spriteSheetKey: 'assets/sprites/lu.png' },
+  p_lu:        { id: 'p_lu',        char: '路', name: '子路',   role: '驚雷先鋒・貫穿突襲', team: 'player', color: '#ea580c', yinYang: '陽',   trigram: 'zhen',   maxHp: 135, baseAtk: 42, baseDef: 12, baseMove: 4, basicId: 'lu_basic',     skillId: 'lu_skill',     ultId: 'lu_ult',     spriteSheetKey: 'assets/sprites/lu.png' },
   p_hui:       { id: 'p_hui',       char: '回', name: '顏回',   role: '最強續航・再動領域', team: 'player', color: '#16a34a', yinYang: '陰',   trigram: 'kan',  maxHp: 105, baseAtk: 28, baseDef: 10, baseMove: 3, basicId: 'hui_basic',    skillId: 'hui_skill',    ultId: 'hui_ult',    spriteSheetKey: 'assets/sprites/hui.png' },
   p_gong:      { id: 'p_gong',      char: '貢', name: '子貢',   role: '經濟控場・召喚倒戈', team: 'player', color: '#ca8a04', yinYang: '陰',   trigram: 'kun',  maxHp: 120, baseAtk: 30, baseDef: 14, baseMove: 3, basicId: 'gong_basic',   skillId: 'gong_skill',   ultId: 'gong_ult',   spriteSheetKey: 'assets/sprites/gong.png' },
   p_wo:        { id: 'p_wo',        char: '我', name: '宰我',   role: '嘴砲控場・睡眠內訌', team: 'player', color: '#0891b2', yinYang: '陽',   trigram: 'xun',  maxHp: 108, baseAtk: 31, baseDef: 10, baseMove: 3, basicId: 'wo_basic',     skillId: 'wo_skill',     ultId: 'wo_ult',     spriteSheetKey: 'assets/sprites/wo.png' },
@@ -439,7 +439,7 @@ const DATA_UNITS = {
 
   // ---- 歷史典故女性角色 (4人) ----
   p_nanzi:     { id: 'p_nanzi',     char: '南', name: '南子',     role: '政治控場・隱身魅惑', team: 'player', color: '#be185d', yinYang: '陰', trigram: 'dui',  maxHp: 112, baseAtk: 37, baseDef: 11, baseMove: 4, basicId: 'nanzi_basic',   skillId: 'nanzi_skill',   ultId: 'nanzi_ult',   spriteSheetKey: 'assets/sprites/nanzi.png' },
-  p_taishan:   { id: 'p_taishan',   char: '婦', name: '泰山婦人', role: '暗黑巫祝・苛政反傷', team: 'player', color: '#7e22ce', yinYang: '陰', trigram: 'kan',  maxHp: 118, baseAtk: 35, baseDef: 12, baseMove: 3, basicId: 'taishan_basic', skillId: 'taishan_skill', ultId: 'taishan_ult', spriteSheetKey: 'assets/sprites/taishan.png' },
+  p_taishan:   { id: 'p_taishan',   char: '婦', name: '泰山婦人', role: '烈火巫祝・苛政焚滅', team: 'player', color: '#7e22ce', yinYang: '陰', trigram: 'li',  maxHp: 118, baseAtk: 35, baseDef: 12, baseMove: 3, basicId: 'taishan_basic', skillId: 'taishan_skill', ultId: 'taishan_ult', spriteSheetKey: 'assets/sprites/taishan.png' },
   p_agu:       { id: 'p_agu',       char: '谷', name: '阿谷處女', role: '高閃武僧・機鋒反擊', team: 'player', color: '#0ea5e9', yinYang: '陽', trigram: 'xun',  maxHp: 115, baseAtk: 38, baseDef: 11, baseMove: 4, basicId: 'agu_basic',     skillId: 'agu_skill',     ultId: 'agu_ult',     spriteSheetKey: 'assets/sprites/agu.png' },
   p_yanzhengzai:{ id: 'p_yanzhengzai', char: '徵', name: '顏徵在', role: '英靈守護・復活淨化', team: 'player', color: '#d97706', yinYang: '陰', trigram: 'kun',  maxHp: 125, baseAtk: 31, baseDef: 16, baseMove: 3, basicId: 'yan_basic',     skillId: 'yan_skill',     ultId: 'yan_ult',     spriteSheetKey: 'assets/sprites/yanzhengzai.png' },
 
@@ -549,6 +549,55 @@ const TRIGRAM_NATAL_JADE_ID = {
   qian: 'jade_buqi', kun: 'jade_houde', kan: 'jade_shizhe', li: 'jade_shashen',
   zhen: 'jade_leili', xun: 'jade_minxing', gen: 'jade_budong', dui: 'jade_heer'
 };
+
+// v4.0 八大單卦主體卦陣（7×2 + 1 結構：乾 1 人即啟，其餘七卦同卦 2 人常駐啟動；天時同卦增幅 1.5×）
+const DATA_TRIGRAM_FORMATIONS = {
+  qian: { id: 'qian', req: 1, icon: '☀️', name: '乾陣・天行高爆', short: '全隊暴+15%/暴傷+25%/首暴穿防30%', color: '#ecd29b' },
+  li:   { id: 'li',   req: 2, icon: '🔥', name: '離陣・烈火燃燒', short: '離將攻必灼燒・每層灼燒增傷+8%',   color: '#f07167' },
+  zhen: { id: 'zhen', req: 2, icon: '⚡', name: '震陣・驚雷突襲', short: '震將移+1・每移1格+10%傷・殺/暴撤退', color: '#f59e0b' },
+  gen:  { id: 'gen',  req: 2, icon: '⛰️', name: '艮陣・鐵壁反傷', short: '艮將未移-25%傷・受擊/擋刀反彈40%防真傷', color: '#a8a29e' },
+  xun:  { id: 'xun',  req: 2, icon: '🌬️', name: '巽陣・高閃封招', short: '巽將閃+20%・閃避/封招額外挫銳-1',   color: '#7dd3fc' },
+  kan:  { id: 'kan',  req: 2, icon: '💧', name: '坎陣・玄水轉厄', short: '坎將受療+20%・首淨/轉厄反彈3格2層內傷', color: '#38bdf8' },
+  kun:  { id: 'kun',  req: 2, icon: '🌍', name: '坤陣・厚盾召喚', short: '坤將/召喚每回+35盾・有盾免暴・召傷+25%', color: '#d4af6a' },
+  dui:  { id: 'dui',  req: 2, icon: '🌊', name: '兌陣・魅惑太極', short: '太極+35%傷附易傷・兌將打負面+20%傷', color: '#6ea8a1' }
+};
+
+// v4.0 角色專屬【逆命易卦】被動（每場限觸發 1 次，強行將天時改為自身本命卦）
+const DATA_NATAL_HEX_SHIFTS = {
+  p_lu:        { tri: 'zhen', trigger: 'low_hp',   title: '驚雷破陣', desc: '首次殘血(<50%)或開【結纓而死】時，強行改天時為【震卦】！' },
+  p_taishan:   { tri: 'li',   trigger: 'full_qi',  title: '怒火焚天', desc: '戰意首次達 5 階時，強行改天時為【離卦】！' },
+  p_zhonggong: { tri: 'gen',  trigger: 'low_hp',   title: '泰山鎮嶽', desc: '首次殘血(<50%)時，強行改天時為【艮卦】並獲 +45 護盾！' },
+  p_agu:       { tri: 'xun',  trigger: 'full_qi',  title: '清風破局', desc: '戰意首次達 5 階時，強行改天時為【巽卦】！' },
+  p_boniu:     { tri: 'kan',  trigger: 'low_hp',   title: '天喪玄水', desc: '首次殘血(<50%)時，強行改天時為【坎卦】！' },
+  p_nanzi:     { tri: 'dui',  trigger: 'full_qi',  title: '魅影傾澤', desc: '戰意首次達 5 階時，強行改天時為【兌卦】！' }
+};
+
+function getTeamActiveFormations(team) {
+  if (!team || typeof units === 'undefined' || !isHumanControlledTeam(team)) return [];
+  const counts = {};
+  for (let i = 0; i < units.length; i++) {
+    const u = units[i];
+    if (u.team === team && u.hp > 0 && !u.isTower && !u.isSummon && !u.isNeutral && u.trigram) {
+      counts[u.trigram] = (counts[u.trigram] || 0) + 1;
+    }
+  }
+  const curHexId = (typeof getHex === 'function' && !awaitingOpeningDivination) ? getHex().id : '';
+  const active = [];
+  for (const k in DATA_TRIGRAM_FORMATIONS) {
+    const def = DATA_TRIGRAM_FORMATIONS[k];
+    if ((counts[k] || 0) >= def.req) {
+      active.push({ ...def, count: counts[k], boosted: curHexId === k });
+    }
+  }
+  return active;
+}
+
+function getFormationVal(team, triId, baseVal, skyVal) {
+  const list = getTeamActiveFormations(team);
+  const f = list.find(x => x.id === triId);
+  if (!f) return 0;
+  return f.boosted ? skyVal : baseVal;
+}
 const TALENTS_OUTER = [];
 const DATA_ENEMY_TRAITS = {
   cicada:         { id: 'cicada',         badge: '蟬', name: '金蟬護體', desc: '每回合免疫首次單體傷害（強制降至1點）' },
@@ -831,6 +880,12 @@ function gainMorale(u, amt = 1, label = '') {
       u.huiExShieldGranted = true;
       u.fatalShield = true;
       spawnFloatText(u.r, u.c, '簞瓢抵死盾！', 'heal');
+    }
+  }
+  if (u.qi >= MAX_MORALE && !u.natalHexShiftUsed && typeof triggerHeroNatalHexShift === 'function') {
+    const shiftDef = DATA_NATAL_HEX_SHIFTS[getHeroKey(u)];
+    if (shiftDef && shiftDef.trigger === 'full_qi') {
+      triggerHeroNatalHexShift(u, `戰意滿階・${shiftDef.title}`);
     }
   }
   return real;
@@ -1229,7 +1284,8 @@ function applyHealAmount(u, rawAmt, caster = null) {
   if (!u || u.hp <= 0 || rawAmt <= 0) return 0;
   const yanCmdM = (isPvpBattle() && getTeamCommander(u.team) === 'p_yanzhengzai') ? 1.20 : 1.0;
   const duiM = (getUnitHexKey(caster || u) === 'dui_dui' || getUnitHexKey(u) === 'dui_dui') ? 1.25 : 1.0;
-  const eff = Math.max(1, Math.round(rawAmt * yanCmdM * duiM * (u.grievousTurns > 0 ? 0.5 : 1.0)));
+  const kanHealB = (u.trigram === 'kan') ? getFormationVal(u.team, 'kan', 0.20, 0.30) : 0;
+  const eff = Math.max(1, Math.round(rawAmt * yanCmdM * duiM * (1 + kanHealB) * (u.grievousTurns > 0 ? 0.5 : 1.0)));
   const real = Math.min(u.maxHp - u.hp, eff);
   if (real > 0) u.hp += real;
   return real;

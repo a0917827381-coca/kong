@@ -1456,6 +1456,18 @@ function renderBattleTop() {
     }
   }
   const syn = getActiveSynergies(actT);
+  const fTag = document.getElementById('synFormationsTag');
+  if (fTag) {
+    const fList = getTeamActiveFormations(actT);
+    if (fList.length > 0) {
+      fTag.textContent = fList.map(f => `${f.icon}${f.name.slice(0,2)}${f.boosted ? '★' : ''}`).join('·');
+      fTag.className = 'syn-tag on';
+      fTag.title = fList.map(f => `${f.icon}${f.name}${f.boosted ? '(天時×1.5)' : ''}：${f.short}`).join(' / ');
+    } else {
+      fTag.textContent = '';
+      fTag.className = 'syn-tag';
+    }
+  }
   const swf = document.getElementById('synWaterFire');
   swf.textContent = '水火既濟'; swf.className = 'syn-tag' + (syn.waterFire ? ' on' : '');
   const ses = document.getElementById('synEarthSky');

@@ -21,19 +21,19 @@ const DATA_COMMANDER_AURAS = {
 };
 const DATA_HERO_PASSIVES = {
   p_kong:        '【韋編三絕】0 AP、戰意 ≥2 階（非主帥降 1 階，每場 2 次）任選八純卦＋全軍戰吼；天生陽/陰雙全。',
-  p_lu:          '【不屈反擊】HP < 50% 時反擊自帶穿防 30%；二階專武普攻必暴，大絕不限血量可開。',
+  p_lu:          '【逆命易卦・驚雷破陣】首次殘血(<50%)或開大絕時強行改天時為【震卦】！HP<50%反擊穿防 30%。',
   p_hui:         '【陋巷抵死】戰意達 2 階專武開鋒時獲 1 次抵死護盾；【一簞食】主目標再動且絕招 CD -1。',
   p_gong:        '【以財易卦】0 AP 耗 300 兩改寫天時（每場 1 次，無戰吼）；【重金買命】250 兩真傷斬殺（≤50%血×1.6）並挫銳 -1。',
   p_wo:          '【特權反擊・反唇相譏】受擊時可免費反擊 3 格內進攻者（CD 2），沉默 1 回合並挫銳 -1 階！',
   p_min:         '【常駐共患難＋援護盾擊】自動替周圍 2 格最低血友軍分攤 50% 傷害並每回合首傷 +1 戰意，隨即盾擊降攻 -20%！',
-  p_boniu:       '【斯疾我承】每大回合 1 次自動替 2 格內友軍吸收硬控並反賺 +1 戰意；絕招 0 負面亦保底回血 20%＋45 盾。',
-  p_zhonggong:   '【杏壇坐鎮＋涉水不滯】免疫坎卦積水；站中央杏壇防 +25% 且免擊退；開宗廟/反傷盾反擊近戰震退並附防禦 45% 真傷。',
+  p_boniu:       '【逆命易卦・天喪玄水】首次殘血(<50%)強行改天時為【坎卦】！每回合自動替 2 格友軍吸收硬控並 +1 戰意。',
+  p_zhonggong:   '【逆命易卦・泰山鎮嶽】首次殘血(<50%)強行改天時為【艮卦】＋45盾！免積水、站杏壇防+25%免擊退、擋刀震退。',
   p_ranyou:      '【工兵箭塔】普攻觸發打帶跑並獲 25 盾；所建箭塔繼承 70% 血 / 85% 攻、射程 4。',
   p_ziyou:       '【雅樂清控】普攻為目標 2 格內全體友軍補 12% 血；【武城弦歌】解除所有控場並賦予 1 回合減傷 20%。',
   p_zixia:       '【狙擊盲區】普攻、絕招與反擊皆有【1 格近身盲區】；二階專武未移動時額外 +1 射程（達 5 格）。',
-  p_nanzi:       '【帷幕暗刃】隱身無法被單體鎖定且出手傷 +35%；絕招奪取目標 1 階戰意並混亂（封絕招大絕、普攻 -35%）。',
-  p_taishan:     '【哀歌竊盾】普攻命中帶護盾敵軍竊取最多 25 盾；【苛政】3 格十字真傷挫銳，擊殺立刻刷新 CD！',
-  p_agu:         '【浣紗身法】二階專武常駐閃避 +20%；【贈佩試心】80% 閃避並發動 160% 機鋒反擊，挫銳 -1 且自身 +1 戰意。',
+  p_nanzi:       '【逆命易卦・魅影傾澤】戰意首次滿 5 階強行改天時為【兌卦】！隱身出手傷+35%，絕招奪意混亂。',
+  p_taishan:     '【逆命易卦・怒火焚天】戰意首次滿 5 階強行改天時為【離卦】！普攻竊盾 25，苛政十字真傷擊殺刷 CD。',
+  p_agu:         '【逆命易卦・清風破局】戰意首次滿 5 階強行改天時為【巽卦】！二階專武閃避+20%，贈佩試心 80% 閃反挫銳。',
   p_yanzhengzai: '【聖母群盾】普攻對戰意 ≥3 敵增傷 35% 並挫銳 -1；絕招十字群盾 +90 免控；大絕復活繼承 2 階戰意。'
 };
 let pvpModalContext = 'online'; // 'online' | 'tower15'
@@ -1805,6 +1805,12 @@ function launchPvpStage(stageObj, presetDiv = null) {
       awaitingOpeningDivination = false;
     }
     applyKunPureHexEntryShields();
+    units.forEach(u => {
+      if (u.hp > 0 && (u.trigram === 'kun' || u.isSummon)) {
+        const kSh = getFormationVal(u.team, 'kun', 35, 55);
+        if (kSh > 0) u.shield = (u.shield || 0) + kSh;
+      }
+    });
     pvpState.firstTeam = (divRes === 'yang') ? 'player' : 'enemy';
     pvpState.activeTeam = pvpState.firstTeam;
     addLog(`☯ 開局卜卦：卜得【${divRes === 'yang' ? '陽象' : '陰象'}】由【${getPvpTeamLabel(pvpState.firstTeam)}】先動第 1 隻，開局天時為【${getHex().name}】（${getHex().desc}）！`, 'hex');
@@ -2081,7 +2087,7 @@ async function endPvpBigRound() {
     u.moved = false; u.acted = false; u.hasActedThisTurn = false;
     u.postMoveOnly = false; u.moveDistThisTurn = 0; u.leiliDodgeBoost = false;
     u.unactedGuardUsed = false; u.extraActUsedThisRound = false; u.guardCountThisRound = 0; u.boniuAbsorbUsedThisRound = false;
-    u.minShareQiThisRound = false; u.kejiQiUsedThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; u.boniuCmdCleanseUsed = false; u.hexQianBonusUsed = false; u.hexXunDrainUsed = false; u.hexLiKanHitUsed = false; u.pureAspectQiUsedThisRound = false; u.dotBurstCountThisRound = 0;
+    u.minShareQiThisRound = false; u.kejiQiUsedThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; u.boniuCmdCleanseUsed = false; u.hexQianBonusUsed = false; u.hexXunDrainUsed = false; u.hexLiKanHitUsed = false; u.pureAspectQiUsedThisRound = false; u.dotBurstCountThisRound = 0; u.qianCritPenUsed = false; u.kanCleanseBurstUsed = false;
     if (u.skillCd > 0) u.skillCd--;
     if (u.ultCd > 0) u.ultCd--;
     if (u.retortCd > 0) u.retortCd--;
@@ -2108,6 +2114,13 @@ async function endPvpBigRound() {
     }
     if (!u.isTower && hasJade(u, 'jade_houde')) {
       u.shield = (u.shield || 0) + Math.round(u.maxHp * 0.15);
+    }
+    if (u.trigram === 'kun' || u.isSummon) {
+      const kunRSh = getFormationVal(u.team, 'kun', 35, 55);
+      if (kunRSh > 0) {
+        u.shield = (u.shield || 0) + kunRSh;
+        spawnFloatText(u.r, u.c, `🌍坤陣+${kunRSh}盾`, 'heal');
+      }
     }
     if (!u.isTower && hasJade(u, 'jade_shizhe')) {
       const hh = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * 0.08));
