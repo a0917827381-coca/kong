@@ -1365,8 +1365,17 @@ async function moveUnitSmooth(unit, path, isPlayer) {
   setState(STATE.ANIMATION_BUSY);
   showCmdPopover = false; pendingAction = null;
   if (isPlayer && !unit.postMoveOnly) pendingMove = { unitId: unit.id, origR: unit.r, origC: unit.c, origFacingLeft: unit.facingLeft, prevAp: unit.ap, path: path.map(p => ({ r: p.r, c: p.c })) };
-  unit.animState = 'walk'; unit.animFrame = 0; reachableTiles.clear(); targetableTiles.clear();
+  reachableTiles.clear(); targetableTiles.clear();
   renderGrid(); renderFloatingUi(); renderPreviewBanner();
+  if (path && path.length > 0) {
+    if (path[0].c < unit.c) unit.facingLeft = true; else if (path[0].c > unit.c) unit.facingLeft = false;
+    const arrowCol = isMyFriendlyUnit(unit) ? '#ecd29b' : '#ff6b6b';
+    VfxEngine.spawnMovePathArrow([{ r: unit.r, c: unit.c }, ...path], arrowCol, 0.85);
+    renderUnits();
+    focusCameraOn(unit.r, unit.c);
+    await sleep(800);
+  }
+  unit.animState = 'walk'; unit.animFrame = 0;
   let stepsWalked = 0;
   for (const step of path) {
     if (step.c < unit.c) unit.facingLeft = true; else if (step.c > unit.c) unit.facingLeft = false;
@@ -1375,7 +1384,7 @@ async function moveUnitSmooth(unit, path, isPlayer) {
     AudioManager.play('move');
     renderUnits();
     focusCameraOn(step.r, step.c);
-    await sleep(110);
+    await sleep(220);
 
     // v1.22 敵軍弓手【張弓警戒】攔截射擊
     if (isPlayer && !unit.isTower && unit.stealthTurns <= 0 && unit.hp > 0 && !hasJade(unit, 'jade_minxing')) {

@@ -350,7 +350,7 @@ function tickAnimations(ts) {
   if (!lastFrameTs) lastFrameTs = ts;
   const dt = Math.min(0.05, (ts - lastFrameTs) / 1000); lastFrameTs = ts;
   if (currentScene === 'battle') {
-    const moveLerp = 1 - Math.exp(-22 * dt);
+    const moveLerp = 1 - Math.exp(-11 * dt);
     const notFrozen = ts >= hitstopUntil;
     let idleTicked = false;
     if (notFrozen) {
@@ -745,6 +745,18 @@ const VfxEngine = {
     this.spawnRipple(r2, c2, color, 3, false);
   },
 
+  spawnMovePathArrow(points, color = '#ecd29b', dur = 0.85) {
+    if (!Array.isArray(points) || points.length < 2) return;
+    this.effects = this.effects.filter(e => e.type !== 'moveArrow');
+    this.effects.push({
+      type: 'moveArrow',
+      points: points.map(pt => ({ r: pt.r, c: pt.c })),
+      color,
+      t: 0,
+      dur
+    });
+  },
+
   updateAndRender(dt) {
     const cvs = document.getElementById('vfxCanvas');
     if (!cvs) return;
@@ -1093,6 +1105,52 @@ const VfxEngine = {
         ctx.globalCompositeOperation = 'lighter';
         ctx.fillStyle = '#fff5dc';
         ctx.fillRect(-4, -22, 8, 44);
+      } else if (e.type === 'moveArrow' && e.points && e.points.length >= 2) {
+        const pts = e.points.map(pt => this.tileCenter(pt.r, pt.c));
+        const fadeOut = prog > 0.86 ? (1 - (prog - 0.86) / 0.14) : 1;
+        const pulse = 0.86 + 0.14 * Math.sin(e.t * 14);
+        ctx.globalAlpha = Math.max(0, fadeOut * pulse);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const last = pts[pts.length - 1];
+        const prev = pts[pts.length - 2];
+        const ang = Math.atan2(last.y - prev.y, last.x - prev.x);
+        const shaftEndX = last.x - Math.cos(ang) * 26;
+        const shaftEndY = last.y - Math.sin(ang) * 26;
+        // 目標格光環
+        ctx.strokeStyle = '#090a0b'; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(last.x, last.y, 34, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = e.color; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(last.x, last.y, 34, 0, Math.PI * 2); ctx.stroke();
+        // 路徑外墨線
+        ctx.strokeStyle = '#090a0b'; ctx.lineWidth = 16;
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+        for (let k = 1; k < pts.length - 1; k++) ctx.lineTo(pts[k].x, pts[k].y);
+        ctx.lineTo(shaftEndX, shaftEndY);
+        ctx.stroke();
+        // 路徑內亮線
+        ctx.strokeStyle = e.color; ctx.lineWidth = 8;
+        ctx.setLineDash([18, 10]);
+        ctx.lineDashOffset = -e.t * 95;
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+        for (let k = 1; k < pts.length - 1; k++) ctx.lineTo(pts[k].x, pts[k].y);
+        ctx.lineTo(shaftEndX, shaftEndY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // 轉折點圓點
+        for (let k = 1; k < pts.length - 1; k++) {
+          ctx.fillStyle = '#090a0b'; ctx.beginPath(); ctx.arc(pts[k].x, pts[k].y, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(pts[k].x, pts[k].y, 5, 0, Math.PI * 2); ctx.fill();
+        }
+        // 箭頭尖端
+        ctx.translate(last.x, last.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#090a0b';
+        ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-34, -23); ctx.lineTo(-24, 0); ctx.lineTo(-34, 23); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = e.color;
+        ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(-28, -17); ctx.lineTo(-20, 0); ctx.lineTo(-28, 17); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fffaf0';
+        ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(-20, -8); ctx.lineTo(-15, 0); ctx.lineTo(-20, 8); ctx.closePath(); ctx.fill();
       }
       ctx.restore();
 
@@ -1374,18 +1432,21 @@ function renderBattleTop() {
   if (vp) vp.setAttribute('data-hex', awaitingOpeningDivination ? 'qian' : hex.id);
 
   if (awaitingOpeningDivination) {
-    document.getElementById('hexTitle').textContent = '【待卜天時・剩2回合】';
+    document.getElementById('hexTitle').textContent = '待卜天時';
     document.getElementById('hexDesc').textContent = '請擲卦決定先手與開局八純卦…';
   } else {
-    document.getElementById('hexTitle').textContent = `【天時・${hex.name}・${hexLockedByStage ? '鎖卦' : `剩${hexCountdown}回合`}】`;
+    document.getElementById('hexTitle').textContent = `${hex.name}・${hexLockedByStage ? '鎖' : `剩${hexCountdown}`}`;
     document.getElementById('hexDesc').textContent = hex.desc;
   }
   const maxT = (activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit') ? getEffectiveTurnLimit() : (activeStage.victoryType === 'survive' ? activeStage.surviveTurns : null);
   document.getElementById('turnBadge').textContent = maxT ? `T${turnNumber}/${maxT}` : `T${turnNumber}`;
+  const stBadge = document.getElementById('stateBadge');
+  if (stBadge) stBadge.style.display = isPvpBattle() ? 'none' : '';
   const gStrip = document.getElementById('battleGoalStrip');
   if (gStrip) {
     const wasShown = gStrip.classList.contains('show');
     const pEl = document.getElementById('goalPillPrimary');
+    const scEl = document.getElementById('goalScorePill');
     const sEl = document.getElementById('goalPillSecondary');
     const bStage = document.querySelector('.board-stage');
     if (isPvpBattle()) {
@@ -1406,25 +1467,29 @@ function renderBattleTop() {
       if (pEl) {
         pEl.className = 'goal-pill';
         pEl.textContent = mine
-          ? `⚔ 輪到你！(剩${myReadyCnt}員)｜分 我${mySc}:敵${foeSc}`
-          : (isAiPvpBattle() ? `🤖 ${activeStage?.isPracticeAi ? '電腦思考中' : '心魔行動中'}…｜分 我${mySc}:敵${foeSc}` : `⏳ 對手行動中…｜分 我${mySc}:敵${foeSc}`);
+          ? `⚔ 我方回合・剩${myReadyCnt}員`
+          : (isAiPvpBattle() ? `🤖 ${activeStage?.isPracticeAi ? '電腦行動中' : '心魔行動中'}` : '⏳ 對手行動中');
+      }
+      if (scEl) {
+        scEl.style.display = 'inline-flex';
+        scEl.innerHTML = `<span class="sc-me">我 ${mySc}</span><span class="sc-sep">:</span><span class="sc-foe">${foeSc} 敵</span>`;
       }
       if (sEl) {
-        const altarTxt = (turnNumber === 1) ? '🏛T1佈陣(T2計分)' : `壇${myA}:${foeA}`;
-        if (isAiPvpBattle()) {
-          sEl.className = 'goal-pill secondary';
-          const modeLbl = activeStage.isPracticeAi ? `🤖${activeStage.aiModeName || '電腦演武'}` : (activeStage.isCampaignDojo ? `⚔${activeStage.cityLabel}` : '🗼15F鏡像');
-          sEl.textContent = `${modeLbl}｜${altarTxt}`;
-        } else {
+        const altarTxt = (turnNumber === 1) ? '🏛 T1佈陣' : `🏛 壇 ${myA}:${foeA}`;
+        if (isOnlinePvp()) {
           sEl.className = 'goal-pill secondary' + (!onlinePvp.opponentOnline ? ' warn' : '');
           sEl.textContent = onlinePvp.opponentOnline
-            ? `🟢房${onlinePvp.roomCode || '----'}｜${altarTxt}`
-            : `🟡對手暫離｜房${onlinePvp.roomCode || '----'}`;
+            ? `🟢房${onlinePvp.roomCode || '----'}・${altarTxt}`
+            : `🟡暫離・房${onlinePvp.roomCode || '----'}`;
+        } else {
+          sEl.className = 'goal-pill secondary';
+          sEl.textContent = altarTxt;
         }
       }
     } else {
       gStrip.classList.remove('pvp-my-turn', 'pvp-foe-turn');
       if (bStage) bStage.classList.remove('pvp-turn-mine', 'pvp-turn-foe');
+      if (scEl) scEl.style.display = 'none';
       const gView = getPrimaryGoalStatusView();
       if (gView) {
         gStrip.classList.add('show');

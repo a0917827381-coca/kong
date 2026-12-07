@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4.0.1">
+<link rel="stylesheet" href="style.css?v=4.0.2">
 </head>
 <body>
 
@@ -311,34 +311,35 @@
   <!-- ==================== 場景 3：手機戰棋戰鬥 (v0.4 三層全屏沉浸版) ==================== -->
   <div class="scene" id="sceneBattle">
     <div class="battle-wrap">
-      <!-- 1. 頂部極簡天時條 (~10%) -->
+      <!-- 1. 頂部極簡天時條 (v4.0.2 清爽雙行分層，絕不互撞) -->
       <div class="battle-top-bar">
-        <div class="hex-left-group">
-          <div class="hex-badge-row">
-            <button class="hex-badge-btn" id="hexTitle" onclick="toggleHexDescToast()">【乾卦・剩2回合】</button>
-            <div class="syn-strip">
-              <button class="syn-tag" id="synCommanderBtn" onclick="showBattleGoalDialog()" style="cursor:pointer;">👑主帥</button>
-              <span class="syn-tag" id="synFormationsTag"></span>
-              <span class="syn-tag" id="synWaterFire">水火既濟</span>
-              <span class="syn-tag" id="synEarthSky">地天泰</span>
-              <span class="syn-tag" id="synXinzhai">心齋</span>
-              <span class="syn-tag" id="comboHintTag">太極就緒</span>
-              <button class="syn-tag tower-btn" id="synTowerAffix" onclick="showTowerAffixDialog()">🗼天命</button>
-            </div>
+        <div class="battle-top-row1">
+          <div class="hex-main-inline">
+            <button class="hex-badge-btn" id="hexTitle" onclick="toggleHexDescToast()">乾卦・剩2</button>
+            <div class="hex-desc-mini" id="hexDesc">天行健：攻擊+25%、暴擊+30%</div>
           </div>
-          <div class="hex-desc-mini" id="hexDesc">天行健：攻擊+25%、暴擊+30%</div>
+          <div class="battle-top-right">
+            <span class="pill" id="turnBadge">T1</span>
+            <span class="pill player" id="stateBadge">我方</span>
+            <button class="zoom-toggle-btn" id="btnZoomToggle" onclick="toggleCameraZoom()">🔍全盤</button>
+            <button class="icon-btn" onclick="openBattleToolsModal()" title="日誌 / 特效 / 兵法 / 撤退">☰</button>
+          </div>
         </div>
-        <div class="battle-top-right">
-          <span class="pill" id="turnBadge">T1</span>
-          <span class="pill player" id="stateBadge">我方</span>
-          <button class="zoom-toggle-btn" id="btnZoomToggle" onclick="toggleCameraZoom()">🔍全盤</button>
-          <button class="icon-btn" onclick="openBattleToolsModal()" title="日誌 / 特效 / 兵法 / 撤退">☰</button>
+        <div class="syn-strip">
+          <button class="syn-tag" id="synCommanderBtn" onclick="showBattleGoalDialog()" style="cursor:pointer;">👑主帥</button>
+          <span class="syn-tag" id="synFormationsTag"></span>
+          <span class="syn-tag" id="synWaterFire">水火既濟</span>
+          <span class="syn-tag" id="synEarthSky">地天泰</span>
+          <span class="syn-tag" id="synXinzhai">心齋</span>
+          <span class="syn-tag" id="comboHintTag">太極就緒</span>
+          <button class="syn-tag tower-btn" id="synTowerAffix" onclick="showTowerAffixDialog()">🗼天命</button>
         </div>
       </div>
 
-      <!-- 1.5 雙重強制勝利條件進度條 (v1.16) -->
+      <!-- 1.5 演武記分板 / 勝利條件條 -->
       <div class="battle-goal-strip" id="battleGoalStrip" onclick="showBattleGoalDialog()">
         <span class="goal-pill" id="goalPillPrimary">① 條件載入中</span>
+        <span class="goal-score-pill" id="goalScorePill" style="display:none;">我 0 : 0 敵</span>
         <span class="goal-pill secondary" id="goalPillSecondary">② 敵軍全滅</span>
       </div>
 
@@ -675,12 +676,12 @@
   </div>
 </div>
 
-<script src="data.js?v=4.0.1"></script>
-<script src="story.js?v=4.0.1"></script>
-<script src="ui.js?v=4.0.1"></script>
-<script src="battle_core.js?v=4.0.1"></script>
-<script src="battle_pvp.js?v=4.0.1"></script>
-<script src="battle_render.js?v=4.0.1"></script>
+<script src="data.js?v=4.0.2"></script>
+<script src="story.js?v=4.0.2"></script>
+<script src="ui.js?v=4.0.2"></script>
+<script src="battle_core.js?v=4.0.2"></script>
+<script src="battle_pvp.js?v=4.0.2"></script>
+<script src="battle_render.js?v=4.0.2"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>
