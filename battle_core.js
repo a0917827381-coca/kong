@@ -1369,8 +1369,7 @@ async function moveUnitSmooth(unit, path, isPlayer) {
   renderGrid(); renderFloatingUi(); renderPreviewBanner();
   if (path && path.length > 0) {
     if (path[0].c < unit.c) unit.facingLeft = true; else if (path[0].c > unit.c) unit.facingLeft = false;
-    const arrowCol = isMyFriendlyUnit(unit) ? '#ecd29b' : '#ff6b6b';
-    VfxEngine.spawnMovePathArrow([{ r: unit.r, c: unit.c }, ...path], arrowCol, 0.85);
+    VfxEngine.spawnMovePathPreview(unit, path, isMyFriendlyUnit(unit), 0.80, 0.22);
     renderUnits();
     focusCameraOn(unit.r, unit.c);
     await sleep(800);
@@ -1413,6 +1412,7 @@ async function moveUnitSmooth(unit, path, isPlayer) {
         await sleep(120);
       }
       if (unit.hp <= 0) {
+        VfxEngine.clearMovePathPreview();
         if (!checkVictoryOrDefeat()) {
           selectedUnitId = null;
           setState(STATE.PLAYER_TURN);
@@ -1422,6 +1422,7 @@ async function moveUnitSmooth(unit, path, isPlayer) {
       }
     }
   }
+  VfxEngine.clearMovePathPreview();
   unit.animState = 'idle'; unit.animFrame = 0; updateUnitVisualFrame(unit);
   if (stepsWalked > 0 && unit.hp > 0) {
     if (tryPickupHexSealAt(unit, unit.r, unit.c, isPlayer && !unit.postMoveOnly)) {

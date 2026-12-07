@@ -745,15 +745,30 @@ const VfxEngine = {
     this.spawnRipple(r2, c2, color, 3, false);
   },
 
-  spawnMovePathArrow(points, color = '#ecd29b', dur = 0.85) {
-    if (!Array.isArray(points) || points.length < 2) return;
-    this.effects = this.effects.filter(e => e.type !== 'moveArrow');
+  clearMovePathPreview() {
+    this.effects = this.effects.filter(e => e.type !== 'movePreview');
+  },
+
+  spawnMovePathPreview(unit, path, isFriendly = true, holdDur = 0.80, stepDur = 0.22) {
+    if (!unit || !Array.isArray(path) || path.length === 0) return;
+    this.clearMovePathPreview();
+    let finalFacingLeft = Boolean(unit.facingLeft);
+    let prevC = unit.c;
+    for (let i = 0; i < path.length; i++) {
+      if (path[i].c < prevC) finalFacingLeft = true;
+      else if (path[i].c > prevC) finalFacingLeft = false;
+      prevC = path[i].c;
+    }
     this.effects.push({
-      type: 'moveArrow',
-      points: points.map(pt => ({ r: pt.r, c: pt.c })),
-      color,
+      type: 'movePreview',
+      unit,
+      path: path.map(pt => ({ r: pt.r, c: pt.c })),
+      isFriendly,
+      finalFacingLeft,
+      holdDur,
+      stepDur,
       t: 0,
-      dur
+      dur: holdDur + path.length * stepDur + 0.16
     });
   },
 
@@ -1105,52 +1120,127 @@ const VfxEngine = {
         ctx.globalCompositeOperation = 'lighter';
         ctx.fillStyle = '#fff5dc';
         ctx.fillRect(-4, -22, 8, 44);
-      } else if (e.type === 'moveArrow' && e.points && e.points.length >= 2) {
-        const pts = e.points.map(pt => this.tileCenter(pt.r, pt.c));
-        const fadeOut = prog > 0.86 ? (1 - (prog - 0.86) / 0.14) : 1;
-        const pulse = 0.86 + 0.14 * Math.sin(e.t * 14);
-        ctx.globalAlpha = Math.max(0, fadeOut * pulse);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        const last = pts[pts.length - 1];
-        const prev = pts[pts.length - 2];
-        const ang = Math.atan2(last.y - prev.y, last.x - prev.x);
-        const shaftEndX = last.x - Math.cos(ang) * 26;
-        const shaftEndY = last.y - Math.sin(ang) * 26;
-        // 目標格光環
-        ctx.strokeStyle = '#090a0b'; ctx.lineWidth = 10;
-        ctx.beginPath(); ctx.arc(last.x, last.y, 34, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = e.color; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(last.x, last.y, 34, 0, Math.PI * 2); ctx.stroke();
-        // 路徑外墨線
-        ctx.strokeStyle = '#090a0b'; ctx.lineWidth = 16;
-        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-        for (let k = 1; k < pts.length - 1; k++) ctx.lineTo(pts[k].x, pts[k].y);
-        ctx.lineTo(shaftEndX, shaftEndY);
-        ctx.stroke();
-        // 路徑內亮線
-        ctx.strokeStyle = e.color; ctx.lineWidth = 8;
-        ctx.setLineDash([18, 10]);
-        ctx.lineDashOffset = -e.t * 95;
-        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-        for (let k = 1; k < pts.length - 1; k++) ctx.lineTo(pts[k].x, pts[k].y);
-        ctx.lineTo(shaftEndX, shaftEndY);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        // 轉折點圓點
-        for (let k = 1; k < pts.length - 1; k++) {
-          ctx.fillStyle = '#090a0b'; ctx.beginPath(); ctx.arc(pts[k].x, pts[k].y, 9, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(pts[k].x, pts[k].y, 5, 0, Math.PI * 2); ctx.fill();
+      } else if (e.type === 'movePreview' && e.path && e.path.length > 0) {
+        const n = e.path.length;
+        const stagger = Math.min(0.085, 0.34 / Math.max(1, n));
+        const borderCol = e.isFriendly ? '#ecd29b' : '#f09c97';
+        const innerRgba = e.isFriendly ? 'rgba(110, 168, 161, 0.24)' : 'rgba(200, 62, 55, 0.24)';
+        const destGlowRgba = e.isFriendly ? 'rgba(212, 175, 106, 0.26)' : 'rgba(232, 90, 84, 0.28)';
+        const breath = 0.88 + 0.12 * Math.sin(e.t * 6.5);
+
+        // 1. 踏步光磚骨牌（依序亮起，走過後淡出）
+        for (let k = 0; k < n; k++) {
+          const isDest = (k === n - 1);
+          const tIn = e.t - k * stagger;
+          if (tIn <= 0) continue;
+          const easeIn = 1 - Math.pow(1 - Math.min(1, tIn / 0.16), 3);
+          const stepLeaveT = e.holdDur + k * e.stepDur;
+          const fadeOut = e.t > stepLeaveT ? Math.max(0, 1 - (e.t - stepLeaveT) / 0.20) : 1;
+          const tileAlpha = easeIn * fadeOut * breath;
+          if (tileAlpha <= 0.01) continue;
+
+          const p = this.tileCenter(e.path[k].r, e.path[k].c);
+          const half = (TILE_PX / 2 - 8) * (0.92 + 0.08 * easeIn);
+          const arm = isDest ? 18 : 13;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.globalAlpha = tileAlpha;
+
+          // 柔和漸層光磚底色
+          const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, half * 1.2);
+          grad.addColorStop(0, isDest ? destGlowRgba : innerRgba);
+          grad.addColorStop(1, 'rgba(12, 13, 14, 0.02)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(-half, -half, half * 2, half * 2);
+
+          // 終點格細金內框
+          if (isDest) {
+            ctx.strokeStyle = borderCol;
+            ctx.globalAlpha = tileAlpha * 0.42;
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(-half + 4, -half + 4, (half - 4) * 2, (half - 4) * 2);
+            ctx.globalAlpha = tileAlpha;
+          }
+
+          // 古風四角極細 L 型邊框
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = isDest ? 2.6 : 2.0;
+          ctx.lineCap = 'square';
+          ctx.beginPath();
+          // 左上
+          ctx.moveTo(-half, -half + arm); ctx.lineTo(-half, -half); ctx.lineTo(-half + arm, -half);
+          // 右上
+          ctx.moveTo(half - arm, -half); ctx.lineTo(half, -half); ctx.lineTo(half, -half + arm);
+          // 右下
+          ctx.moveTo(half, half - arm); ctx.lineTo(half, half); ctx.lineTo(half - arm, half);
+          // 左下
+          ctx.moveTo(-half + arm, half); ctx.lineTo(-half, half); ctx.lineTo(-half, half - arm);
+          ctx.stroke();
+
+          // 中途踏步格：極簡小菱形步點
+          if (!isDest) {
+            ctx.fillStyle = borderCol;
+            ctx.globalAlpha = tileAlpha * 0.62;
+            ctx.beginPath();
+            ctx.moveTo(0, -5); ctx.lineTo(5, 0); ctx.lineTo(0, 5); ctx.lineTo(-5, 0);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
         }
-        // 箭頭尖端
-        ctx.translate(last.x, last.y);
-        ctx.rotate(ang);
-        ctx.fillStyle = '#090a0b';
-        ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-34, -23); ctx.lineTo(-24, 0); ctx.lineTo(-34, 23); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = e.color;
-        ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(-28, -17); ctx.lineTo(-20, 0); ctx.lineTo(-28, 17); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#fffaf0';
-        ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(-20, -8); ctx.lineTo(-15, 0); ctx.lineTo(-20, 8); ctx.closePath(); ctx.fill();
+
+        // 2. 終點半透明武將殘影（隨最後一格亮起浮現，本尊抵達時淡出）
+        const destStart = (n - 1) * stagger;
+        const destIn = e.t - destStart;
+        const destArriveT = e.holdDur + Math.max(0, n - 1) * e.stepDur;
+        const destFadeOut = e.t > destArriveT ? Math.max(0, 1 - (e.t - destArriveT) / 0.20) : 1;
+        if (destIn > 0 && destFadeOut > 0.01 && e.unit) {
+          const dEase = 1 - Math.pow(1 - Math.min(1, destIn / 0.20), 3);
+          const ghostAlpha = dEase * destFadeOut * (0.46 + 0.08 * Math.sin(e.t * 5.5));
+          const dp = this.tileCenter(e.path[n - 1].r, e.path[n - 1].c);
+          const hoverY = Math.sin(e.t * 5.2) * 2.5;
+          const u = e.unit;
+          const sheet = customSprites[u.tplKey] || customSprites[u.id] || autoLoadedSprites[u.tplKey] || autoLoadedSprites[u.id];
+          const visFaceLeft = isBoardFlipped() ? !e.finalFacingLeft : e.finalFacingLeft;
+
+          ctx.save();
+          // 殘影腳底微光定點橢圓
+          ctx.globalAlpha = ghostAlpha * 0.85;
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.ellipse(dp.x, dp.y + 34, 34 * (0.94 + 0.06 * dEase), 13 * (0.94 + 0.06 * dEase), 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (sheet) {
+            ctx.imageSmoothingEnabled = false;
+            ctx.translate(dp.x, dp.y - 10 + hoverY);
+            if (visFaceLeft) ctx.scale(-1, 1);
+            ctx.globalAlpha = ghostAlpha;
+            ctx.drawImage(sheet, 0, 0, 128, 128, -64, -64, 128, 128);
+            // 輕微靈光輪廓提亮，一眼區分本尊與殘影
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = ghostAlpha * 0.24;
+            ctx.drawImage(sheet, 0, 0, 128, 128, -64, -64, 128, 128);
+          } else {
+            ctx.translate(dp.x, dp.y - 4 + hoverY);
+            ctx.globalAlpha = ghostAlpha;
+            ctx.fillStyle = u.color || '#2e2a24';
+            ctx.strokeStyle = borderCol;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, 36, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fff8ea';
+            ctx.font = '900 36px "Noto Serif TC", "KaiTi", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(u.char || '將', 0, 2);
+          }
+          ctx.restore();
+        }
       }
       ctx.restore();
 
