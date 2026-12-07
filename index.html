@@ -3,25 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋》v3.0 — 浩然戰意・孤軍翻盤・專武二階開鋒重構版</title>
+<title>《論語戰棋・墨韻》v4.1 — 雙塔演武・八大卦陣競技版</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4.0.3">
+<link rel="stylesheet" href="style.css?v=4.1.0">
 </head>
 <body>
 
-<!-- v1.11 嚴禁社群內建瀏覽器（LINE / Facebook / Instagram / Threads）阻擋層 -->
+<!-- 嚴禁社群內建瀏覽器（LINE / Facebook / Instagram / Threads）阻擋層 -->
 <div class="iab-blocker" id="iabBlocker" role="dialog" aria-modal="true">
   <div class="iab-card">
     <div class="iab-seal">禁</div>
     <h2 class="iab-title">請使用系統瀏覽器開啟</h2>
     <div class="iab-app-badge" id="iabAppBadge">偵測到：社群內建瀏覽器</div>
     <p class="iab-desc">
-      《論語戰棋・墨韻》為全螢幕戰棋並採用本地存檔。<br>
-      為避免<strong>進度存檔遺失</strong>與<strong>觸控排版異常</strong>，本遊戲嚴禁於 LINE、Facebook、Instagram、Threads（脆）內建瀏覽器直接遊玩。
+      《論語戰棋・墨韻》為全螢幕對戰戰棋。<br>
+      為避免<strong>連線中斷</strong>與<strong>觸控排版異常</strong>，本遊戲嚴禁於 LINE、Facebook、Instagram、Threads（脆）內建瀏覽器直接遊玩。
     </p>
     <div class="iab-guide-box" id="iabGuideBox"></div>
     <div class="iab-actions">
@@ -33,285 +33,224 @@
   </div>
 </div>
 
-
 <div class="mobile-shell">
-  <!-- 頂部共用狀態列 -->
+  <!-- 頂部極簡狀態列 -->
   <div class="top-header">
-    <div class="brand-title">論語戰棋・墨韻<span class="title-seal-badge" id="grandTitleSeal">萬世師表</span></div>
+    <div class="brand-title">論語戰棋・墨韻</div>
     <div class="res-pills">
-      <span class="pill gold" id="navGold">收徒:3/15</span>
-      <span class="pill" id="navSuxiu">通關:0/15</span>
-      <button class="icon-btn" id="btnSound" onclick="toggleSound()">🔊</button>
-      <button class="icon-btn" onclick="openSaveModal()" title="存檔/讀檔碼">💾</button>
+      <span class="pill gold" id="navTowerProg">試煉: 0/10</span>
+      <button class="icon-btn" id="btnSound" onclick="toggleSound()" title="開關音效">🔊</button>
     </div>
   </div>
 
-  <!-- ==================== 場景 1：春秋中國輿圖 (v1.17 全屏真實中國版圖) ==================== -->
+  <!-- ==================== 場景 1：春秋雙塔輿圖（一屏全景・上天道塔／下演武塔） ==================== -->
   <div class="scene active" id="sceneMap">
     <div class="map-scene-wrap">
-      <div class="map-frame">
-        <div class="map-top-overlay">
-          <div class="map-watermark">春秋列國輿圖</div>
-          <div class="map-float-tools">
-            <button class="btn sm primary" id="btnOpenPvp" onclick="openPvpSetupModal()">⚔ 演武</button>
-            <button class="btn sm" id="btnOpenTower" onclick="openTowerEntry()">🗼 天道之塔</button>
-            <button class="btn sm gold" onclick="openGuideModal()">📖 兵法</button>
-          </div>
+      <div class="map-frame twin-tower-frame">
+        <div class="twin-map-header">
+          <div class="map-watermark">春秋雙塔輿圖</div>
+          <span class="twin-map-sub">點擊高塔直接開戰</span>
         </div>
 
-        <div class="map-viewport" id="mapViewport">
-          <div class="map-camera-layer" id="mapCameraLayer">
-            <svg class="china-svg" id="chinaMapSvg" width="1000" height="1480" viewBox="0 0 1000 1480" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <radialGradient id="parchmentBg" cx="46%" cy="50%" r="62%">
-                  <stop offset="0%" stop-color="#2c2821"/>
-                  <stop offset="56%" stop-color="#1c1915"/>
-                  <stop offset="100%" stop-color="#101112"/>
-                </radialGradient>
-                <linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#0f181c"/>
-                  <stop offset="100%" stop-color="#06090b"/>
-                </linearGradient>
-                <radialGradient id="inkMist" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#474033" stop-opacity="0.24"/>
-                  <stop offset="100%" stop-color="#0c0d0e" stop-opacity="0"/>
-                </radialGradient>
-                <linearGradient id="edgeFadeTop" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#080a0c" stop-opacity="0.72"/>
-                  <stop offset="100%" stop-color="#080a0c" stop-opacity="0"/>
-                </linearGradient>
-                <linearGradient id="edgeFadeBottom" x1="0" y1="1" x2="0" y2="0">
-                  <stop offset="0%" stop-color="#080a0c" stop-opacity="0.72"/>
-                  <stop offset="100%" stop-color="#080a0c" stop-opacity="0"/>
-                </linearGradient>
-              </defs>
-              <!-- 全幅海域背景 -->
-              <rect x="0" y="0" width="1000" height="1480" fill="url(#seaGrad)"/>
-              <!-- 水墨海波紋（遼東灣・黃海・東海・南海） -->
-              <g stroke="#1b2d33" stroke-width="1.5" fill="none" opacity="0.55">
-                <path d="M 820,240 Q 845,232 870,240 T 920,240"/>
-                <path d="M 835,460 Q 860,452 885,460 T 935,460"/>
-                <path d="M 880,650 Q 905,642 930,650 T 980,650"/>
-                <path d="M 865,825 Q 890,817 915,825 T 965,825"/>
-                <path d="M 790,985 Q 815,977 840,985 T 890,985"/>
-                <path d="M 745,1165 Q 770,1157 795,1165 T 845,1165"/>
-                <path d="M 650,1345 Q 675,1337 700,1345 T 750,1345"/>
-              </g>
-              <!-- 真實比例春秋華夏大陸填色（北至燕山塞北、南至百越嶺南，無上下切邊硬線） -->
-              <path d="M -20,-20 L 895,-20 L 868,78 L 836,158 L 802,248 L 765,340 L 748,366 L 728,395 L 705,414 L 662,402 L 625,418 L 608,452 L 638,488 L 692,502 L 745,508 L 818,502 L 882,514 L 912,538 L 892,572 L 848,588 L 812,605 L 788,638 L 795,682 L 822,728 L 856,782 L 882,832 L 892,868 L 862,894 L 832,912 L 852,946 L 828,995 L 785,1045 L 732,1080 L 688,1148 L 642,1212 L 585,1278 L 512,1345 L 435,1415 L 368,1500 L -20,1500 Z"
-                    fill="url(#parchmentBg)"/>
-              <!-- 僅繪製真實海岸線邊界（絕不在上下左切出硬線） -->
-              <path d="M 895,-20 L 868,78 L 836,158 L 802,248 L 765,340 L 748,366 L 728,395 L 705,414 L 662,402 L 625,418 L 608,452 L 638,488 L 692,502 L 745,508 L 818,502 L 882,514 L 912,538 L 892,572 L 848,588 L 812,605 L 788,638 L 795,682 L 822,728 L 856,782 L 882,832 L 892,868 L 862,894 L 832,912 L 852,946 L 828,995 L 785,1045 L 732,1080 L 688,1148 L 642,1212 L 585,1278 L 512,1345 L 435,1415 L 368,1500"
-                    fill="none" stroke="#756142" stroke-width="3" stroke-linejoin="round"/>
-              <!-- 內陸水墨暈染 -->
-              <ellipse cx="470" cy="705" rx="340" ry="300" fill="url(#inkMist)"/>
-              <!-- 歷史疆域淡墨印記（北燕・中原列國・南越） -->
-              <g fill="#594e3b" font-family="Noto Serif TC, KaiTi, serif" font-size="34" font-weight="900" opacity="0.24" letter-spacing="6">
-                <text x="540" y="255">燕</text>
-                <text x="210" y="205" font-size="28">塞北</text>
-                <text x="155" y="550">晉</text>
-                <text x="775" y="545">齊</text>
-                <text x="640" y="705">魯</text>
-                <text x="415" y="650">衛</text>
-                <text x="545" y="765">宋</text>
-                <text x="235" y="955">楚</text>
-                <text x="775" y="935">吳</text>
-                <text x="660" y="1095">越</text>
-                <text x="315" y="1265" font-size="30">百越</text>
-              </g>
-              <!-- 水墨山脈：陰山・燕山・太行山・泰山・嵩山・大別山・武夷山・五嶺 -->
-              <g stroke="#5e5443" stroke-width="2" fill="rgba(20,18,15,0.5)" opacity="0.86">
-                <!-- 陰山 / 塞北遠山 -->
-                <path d="M 165,155 L 205,108 L 245,155 M 212,158 L 248,118 L 284,158"/>
-                <!-- 燕山 -->
-                <path d="M 495,188 L 532,140 L 568,188 M 542,190 L 575,148 L 608,190"/>
-                <!-- 太行山脈 -->
-                <path d="M 285,455 L 315,412 L 345,455 M 318,458 L 348,420 L 378,458"/>
-                <path d="M 245,535 L 278,490 L 310,535 M 280,540 L 308,502 L 336,540"/>
-                <path d="M 195,635 L 228,592 L 260,635"/>
-                <!-- 泰山 -->
-                <path d="M 652,575 L 688,526 L 724,575 M 694,578 L 724,538 L 754,578"/>
-                <!-- 嵩山 / 伏牛山 -->
-                <path d="M 310,765 L 344,722 L 378,765 M 350,768 L 378,732 L 406,768"/>
-                <!-- 大別山 -->
-                <path d="M 488,915 L 520,876 L 552,915 M 526,918 L 556,884 L 586,918"/>
-                <!-- 武夷山 -->
-                <path d="M 545,1135 L 578,1090 L 612,1135 M 586,1138 L 615,1098 L 645,1138"/>
-                <!-- 五嶺 / 南嶺 -->
-                <path d="M 235,1235 L 272,1190 L 310,1235 M 280,1238 L 315,1196 L 350,1238"/>
-              </g>
-              <!-- 山海標註 -->
-              <text x="652" y="446" fill="#4f7075" font-family="Noto Serif TC, KaiTi, serif" font-size="18" font-weight="900" letter-spacing="4">渤海</text>
-              <text x="872" y="695" fill="#4f7075" font-family="Noto Serif TC, KaiTi, serif" font-size="18" font-weight="900" letter-spacing="4">黃海</text>
-              <text x="895" y="868" fill="#4f7075" font-family="Noto Serif TC, KaiTi, serif" font-size="18" font-weight="900" letter-spacing="4">東海</text>
-              <text x="685" y="1310" fill="#4f7075" font-family="Noto Serif TC, KaiTi, serif" font-size="18" font-weight="900" letter-spacing="4">南海</text>
-              <text x="515" y="210" fill="#8f8168" font-family="Noto Serif TC, KaiTi, serif" font-size="14" font-weight="800" opacity="0.82">燕山</text>
-              <text x="275" y="480" fill="#8f8168" font-family="Noto Serif TC, KaiTi, serif" font-size="14" font-weight="800" opacity="0.9">太行山</text>
-              <text x="728" y="558" fill="#8f8168" font-family="Noto Serif TC, KaiTi, serif" font-size="14" font-weight="800" opacity="0.9">泰山</text>
-              <text x="328" y="786" fill="#8f8168" font-family="Noto Serif TC, KaiTi, serif" font-size="13" font-weight="800" opacity="0.82">嵩山</text>
-              <text x="515" y="936" fill="#8f8168" font-family="Noto Serif TC, KaiTi, serif" font-size="13" font-weight="800" opacity="0.82">大別山</text>
-              <text x="562" y="1158" fill="#8f8168" font-family="Noto Serif TC, KaiTi, serif" font-size="13" font-weight="800" opacity="0.8">武夷山</text>
-              <text x="262" y="1258" fill="#8f8168" font-family="Noto Serif TC, KaiTi, serif" font-size="13" font-weight="800" opacity="0.8">五嶺</text>
-              <!-- 桑乾河 / 遼西水系 -->
-              <path d="M 380,260 Q 480,275 565,305 T 675,382" fill="none" stroke="#4c7a82" stroke-width="3.2" opacity="0.45" stroke-linecap="round"/>
-              <!-- 石青墨色黃河（春秋故道：經衛國北入渤海） -->
-              <path d="M 0,682 Q 120,675 235,682 T 405,655 Q 485,628 530,562 T 618,465" fill="none" stroke="#578a8f" stroke-width="6" opacity="0.68" stroke-linecap="round"/>
-              <text x="352" y="675" fill="#89bcc2" font-family="Noto Serif TC, KaiTi, serif" font-size="15" font-weight="900" opacity="0.92">黃河</text>
-              <!-- 淮河 -->
-              <path d="M 385,852 Q 510,842 630,828 T 812,795" fill="none" stroke="#4c7a82" stroke-width="3.6" opacity="0.52" stroke-linecap="round"/>
-              <text x="572" y="824" fill="#7aaab2" font-family="Noto Serif TC, KaiTi, serif" font-size="12" font-weight="800" opacity="0.82">淮水</text>
-              <!-- 長江 -->
-              <path d="M 0,958 Q 145,990 295,982 T 565,952 Q 720,928 865,876" fill="none" stroke="#477a82" stroke-width="7.5" opacity="0.68" stroke-linecap="round"/>
-              <text x="488" y="978" fill="#7cb2ba" font-family="Noto Serif TC, KaiTi, serif" font-size="15" font-weight="900" opacity="0.92">長江</text>
-              <!-- 湘水與珠江水系 -->
-              <path d="M 290,992 Q 285,1080 265,1165" fill="none" stroke="#4c7a82" stroke-width="3.4" opacity="0.46" stroke-linecap="round"/>
-              <path d="M 80,1325 Q 230,1315 365,1320 T 532,1318" fill="none" stroke="#477a82" stroke-width="4.5" opacity="0.5" stroke-linecap="round"/>
-              <text x="355" y="1310" fill="#7aaab2" font-family="Noto Serif TC, KaiTi, serif" font-size="13" font-weight="800" opacity="0.78">珠江</text>
-              <!-- 上下水墨自然漸層羽化（完全消除切邊感） -->
-              <rect x="0" y="0" width="1000" height="170" fill="url(#edgeFadeTop)" pointer-events="none"/>
-              <rect x="0" y="1310" width="1000" height="170" fill="url(#edgeFadeBottom)" pointer-events="none"/>
-              <g id="mapRoutesLayer"></g>
-              <g id="mapCitiesLayer"></g>
-            </svg>
-          </div>
-        </div>
+        <svg class="twin-china-svg" viewBox="0 0 460 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="parchmentBg" cx="46%" cy="50%" r="68%">
+              <stop offset="0%" stop-color="#2c2720"/>
+              <stop offset="58%" stop-color="#1b1814"/>
+              <stop offset="100%" stop-color="#0d0e10"/>
+            </radialGradient>
+            <linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0d171b"/>
+              <stop offset="100%" stop-color="#05080a"/>
+            </linearGradient>
+            <radialGradient id="tiandaoAura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#6ea8a1" stop-opacity="0.34"/>
+              <stop offset="60%" stop-color="#3b6e6c" stop-opacity="0.10"/>
+              <stop offset="100%" stop-color="#0c0d0e" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="yanwuAura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#d4af6a" stop-opacity="0.32"/>
+              <stop offset="55%" stop-color="#a8322c" stop-opacity="0.12"/>
+              <stop offset="100%" stop-color="#0c0d0e" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="edgeFadeTop" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#07080a" stop-opacity="0.78"/>
+              <stop offset="100%" stop-color="#07080a" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="edgeFadeBot" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="#07080a" stop-opacity="0.82"/>
+              <stop offset="100%" stop-color="#07080a" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
 
-        <div class="map-bottom-overlay">
-          <div class="map-hint-pill">單指拖曳巡視・點城池看軍情</div>
-          <div class="map-zoom-controls">
-            <button class="map-ctrl-btn" onclick="centerMapOnSelected(false)" title="定位到目前城池">📍 歸位</button>
-            <button class="map-ctrl-btn" id="btnMapZoomToggle" onclick="toggleMapZoom()">🔍 全覽</button>
-          </div>
-        </div>
+          <!-- 海域底色與海波 -->
+          <rect x="0" y="0" width="460" height="720" fill="url(#seaGrad)"/>
+          <g stroke="#1b2d34" stroke-width="1.4" fill="none" opacity="0.55">
+            <path d="M 365,120 Q 390,113 415,120 T 455,120"/>
+            <path d="M 380,275 Q 405,268 430,275 T 460,275"/>
+            <path d="M 372,440 Q 397,433 422,440 T 458,440"/>
+            <path d="M 325,585 Q 350,578 375,585 T 425,585"/>
+          </g>
+
+          <!-- 華夏版圖輪廓 -->
+          <path d="M -10,-10 L 420,-10 L 395,88 L 368,142 L 332,162 L 310,185 L 348,215 L 408,220 L 430,248 L 398,282 L 368,312 L 385,368 L 415,432 L 382,476 L 352,542 L 298,618 L 222,688 L 168,735 L -10,735 Z"
+                fill="url(#parchmentBg)"/>
+          <path d="M 420,-10 L 395,88 L 368,142 L 332,162 L 310,185 L 348,215 L 408,220 L 430,248 L 398,282 L 368,312 L 385,368 L 415,432 L 382,476 L 352,542 L 298,618 L 222,688 L 168,735"
+                fill="none" stroke="#756142" stroke-width="2.4" stroke-linejoin="round"/>
+
+          <!-- 水墨山脈（太行・泰山・嵩山・五嶺） -->
+          <g stroke="#5e5443" stroke-width="1.7" fill="rgba(18,16,13,0.52)" opacity="0.82">
+            <path d="M 78,198 L 106,158 L 134,198 M 110,202 L 136,166 L 162,202"/>
+            <path d="M 248,248 L 284,202 L 320,248 M 292,250 L 322,212 L 352,250"/>
+            <path d="M 88,435 L 118,396 L 148,435 M 122,438 L 150,404 L 178,438"/>
+            <path d="M 105,605 L 138,564 L 172,605 M 146,608 L 176,572 L 206,608"/>
+          </g>
+
+          <!-- 黃河與長江水系 -->
+          <path d="M -5,338 Q 85,332 162,320 T 275,260 Q 304,230 324,192" fill="none" stroke="#53858a" stroke-width="4.5" opacity="0.62" stroke-linecap="round"/>
+          <path d="M -5,512 Q 112,530 226,514 T 396,456" fill="none" stroke="#45777f" stroke-width="5.5" opacity="0.62" stroke-linecap="round"/>
+
+          <!-- 淡墨疆域字印 -->
+          <g fill="#594e3b" font-family="Noto Serif TC, KaiTi, serif" font-size="22" font-weight="900" opacity="0.22" letter-spacing="4">
+            <text x="64" y="268">晉</text>
+            <text x="342" y="258">齊</text>
+            <text x="62" y="555">楚</text>
+            <text x="344" y="492">吳</text>
+          </g>
+          <text x="292" y="270" fill="#8f8168" font-family="Noto Serif TC, KaiTi, serif" font-size="11.5" font-weight="800" opacity="0.82">東嶽泰山</text>
+          <text x="115" y="346" fill="#7cb0b8" font-family="Noto Serif TC, KaiTi, serif" font-size="11.5" font-weight="800" opacity="0.82">黃河</text>
+          <text x="242" y="534" fill="#7cb0b8" font-family="Noto Serif TC, KaiTi, serif" font-size="11.5" font-weight="800" opacity="0.82">長江</text>
+          <text x="392" y="352" fill="#476a70" font-family="Noto Serif TC, KaiTi, serif" font-size="13" font-weight="900" letter-spacing="3">東海</text>
+
+          <!-- 雙塔雲氣連脈 -->
+          <path d="M 272,228 Q 238,332 204,442" fill="none" stroke="#d4af6a" stroke-width="1.8" stroke-dasharray="6,6" opacity="0.45"/>
+
+          <!-- 上下水墨羽化 -->
+          <rect x="0" y="0" width="460" height="84" fill="url(#edgeFadeTop)" pointer-events="none"/>
+          <rect x="0" y="636" width="460" height="84" fill="url(#edgeFadeBot)" pointer-events="none"/>
+
+          <!-- ==================== 上方（泰山）：天道之塔（十重卦陣試煉） ==================== -->
+          <g class="tower-hotspot tiandao" id="hotspotTiandao" transform="translate(272, 206)" onclick="openTowerEntry()">
+            <circle cx="0" cy="-6" r="88" fill="url(#tiandaoAura)"/>
+            <circle cx="0" cy="-12" r="56" fill="none" stroke="#6ea8a1" stroke-width="1.2" stroke-dasharray="6,5" opacity="0.58" class="tower-ring-spin"/>
+            <ellipse cx="0" cy="40" rx="52" ry="13" fill="rgba(7,12,14,0.78)" stroke="#5b968f" stroke-width="1.2"/>
+            <!-- 五層飛簷寶塔剪影（石青玄墨） -->
+            <g>
+              <!-- 塔基石壇 -->
+              <path d="M -38,38 L -32,26 L 32,26 L 38,38 Z" fill="#18272a" stroke="#7ab8b0" stroke-width="1.6"/>
+              <!-- 一層 -->
+              <rect x="-25" y="10" width="50" height="16" fill="#132226" stroke="#6ea8a1" stroke-width="1.4"/>
+              <path d="M -38,12 Q -24,6 -20,4 L 20,4 Q 24,6 38,12 L 28,13 L -28,13 Z" fill="#21464a" stroke="#9ad8d1" stroke-width="1.4"/>
+              <!-- 二層 -->
+              <rect x="-20" y="-8" width="40" height="13" fill="#132226" stroke="#6ea8a1" stroke-width="1.4"/>
+              <path d="M -32,-6 Q -18,-12 -15,-14 L 15,-14 Q 18,-12 32,-6 L 23,-5 L -23,-5 Z" fill="#21464a" stroke="#9ad8d1" stroke-width="1.4"/>
+              <!-- 三層 -->
+              <rect x="-15" y="-25" width="30" height="12" fill="#132226" stroke="#6ea8a1" stroke-width="1.4"/>
+              <path d="M -26,-23 Q -13,-29 -10,-31 L 10,-31 Q 13,-29 26,-23 L 18,-22 L -18,-22 Z" fill="#21464a" stroke="#9ad8d1" stroke-width="1.4"/>
+              <!-- 四層 -->
+              <rect x="-10" y="-40" width="20" height="10" fill="#132226" stroke="#6ea8a1" stroke-width="1.3"/>
+              <path d="M -19,-38 Q -8,-44 -6,-46 L 6,-46 Q 8,-44 19,-38 L 13,-37 L -13,-37 Z" fill="#21464a" stroke="#9ad8d1" stroke-width="1.3"/>
+              <!-- 塔剎寶頂 -->
+              <path d="M -9,-46 L 0,-60 L 9,-46 Z" fill="#2b5a5e" stroke="#ecd29b" stroke-width="1.4"/>
+              <line x1="0" y1="-60" x2="0" y2="-70" stroke="#ecd29b" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="0" cy="-71" r="3.4" fill="#ffe7b3"/>
+              <!-- 門窗微光 -->
+              <rect x="-5" y="15" width="10" height="11" rx="4" fill="#ecd29b" opacity="0.88"/>
+              <rect x="-3" y="-4" width="6" height="7" rx="2" fill="#9ad8d1" opacity="0.75"/>
+              <rect x="-2.5" y="-21" width="5" height="6" rx="2" fill="#9ad8d1" opacity="0.75"/>
+            </g>
+            <!-- 題牌 -->
+            <g transform="translate(0, 56)">
+              <rect x="-74" y="-14" width="148" height="44" rx="7" fill="rgba(12, 22, 24, 0.94)" stroke="#6ea8a1" stroke-width="1.6"/>
+              <text x="0" y="3" text-anchor="middle" fill="#b7f2eb" font-family="Noto Serif TC, serif" font-size="14.5" font-weight="900" letter-spacing="2">🗼 天道之塔</text>
+              <text x="0" y="21" text-anchor="middle" fill="#ecd29b" font-family="Noto Sans TC, sans-serif" font-size="10.2" font-weight="800" id="mapTowerBadge">十重卦陣練手・0/10 已破</text>
+            </g>
+          </g>
+
+          <!-- ==================== 下方（中原）：演武之塔（5v5 跨機連線） ==================== -->
+          <g class="tower-hotspot yanwu" id="hotspotYanwu" transform="translate(192, 466)" onclick="openPvpSetupModal('online')">
+            <circle cx="0" cy="-4" r="92" fill="url(#yanwuAura)"/>
+            <circle cx="0" cy="-10" r="58" fill="none" stroke="#d4af6a" stroke-width="1.3" stroke-dasharray="8,5" opacity="0.62" class="tower-ring-spin reverse"/>
+            <ellipse cx="0" cy="40" rx="58" ry="14" fill="rgba(16,8,8,0.8)" stroke="#c59a4b" stroke-width="1.3"/>
+            <!-- 雙層重簷武閣高塔（硃砂泥金） -->
+            <g>
+              <!-- 杏壇高臺 -->
+              <path d="M -44,38 L -36,24 L 36,24 L 44,38 Z" fill="#291714" stroke="#d4af6a" stroke-width="1.6"/>
+              <!-- 下層主殿 -->
+              <rect x="-30" y="4" width="60" height="20" fill="#2e1413" stroke="#d4af6a" stroke-width="1.5"/>
+              <line x1="-18" y1="4" x2="-18" y2="24" stroke="#c84b44" stroke-width="2.2"/>
+              <line x1="18" y1="4" x2="18" y2="24" stroke="#c84b44" stroke-width="2.2"/>
+              <path d="M -46,6 Q -28,-2 -24,-6 L 24,-6 Q 28,-2 46,6 L 34,8 L -34,8 Z" fill="#6e1b17" stroke="#ecd29b" stroke-width="1.5"/>
+              <!-- 上層演武樓 -->
+              <rect x="-21" y="-22" width="42" height="16" fill="#2e1413" stroke="#d4af6a" stroke-width="1.5"/>
+              <path d="M -36,-20 Q -20,-28 -16,-32 L 16,-32 Q 20,-28 36,-20 L 25,-18 L -25,-18 Z" fill="#7d1f1a" stroke="#ecd29b" stroke-width="1.5"/>
+              <!-- 閣頂金脊與戰旗 -->
+              <path d="M -16,-32 L 0,-48 L 16,-32 Z" fill="#4f1411" stroke="#ecd29b" stroke-width="1.5"/>
+              <line x1="0" y1="-48" x2="0" y2="-66" stroke="#ecd29b" stroke-width="2.2"/>
+              <polygon points="0,-65 20,-59 0,-52" fill="#c83e37" stroke="#ecd29b" stroke-width="1.1"/>
+              <!-- 正門金光與「武」字牌匾 -->
+              <rect x="-8" y="10" width="16" height="14" rx="4" fill="#ffe7b3" opacity="0.92"/>
+              <rect x="-11" y="-17" width="22" height="11" rx="2" fill="#18120a" stroke="#ecd29b" stroke-width="1"/>
+              <text x="0" y="-8.5" text-anchor="middle" fill="#ffe7b3" font-family="Noto Serif TC, serif" font-size="8.5" font-weight="900">演武</text>
+            </g>
+            <!-- 題牌 -->
+            <g transform="translate(0, 56)">
+              <rect x="-76" y="-14" width="152" height="44" rx="7" fill="rgba(30, 14, 13, 0.95)" stroke="#ecd29b" stroke-width="1.7"/>
+              <text x="0" y="3" text-anchor="middle" fill="#fff3d6" font-family="Noto Serif TC, serif" font-size="14.5" font-weight="900" letter-spacing="2">⚔️ 演武之塔</text>
+              <text x="0" y="21" text-anchor="middle" fill="#ffb8b3" font-family="Noto Sans TC, sans-serif" font-size="10.2" font-weight="800">5v5 公平對決・4碼連線</text>
+            </g>
+          </g>
+        </svg>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 場景 2：孔門營地 (Master-Detail 聚焦重構) ==================== -->
+  <!-- ==================== 場景 2：孔門名將圖鑑（全 15 名將無鎖・一屏三層神龕） ==================== -->
   <div class="scene" id="sceneCamp">
     <div class="camp-wrap">
-      <div class="camp-mode-bar" style="display:none;">
-        <button class="btn sm active" id="campModeBtn_char" onclick="switchCampMode('char')">👥 名將圖鑑</button>
-        <button class="btn sm" id="campModeBtn_forge" onclick="switchCampMode('forge')">🔨 器作鍛造</button>
-        <button class="btn sm" id="campModeBtn_bond" onclick="switchCampMode('bond')">🤝 束脩羈絆</button>
-      </div>
-
-      <!-- 模式 A：弟子養成（橫向頭像列 + 單一弟子聚焦儀表板） -->
       <div class="camp-pane active" id="campMode_char">
         <div class="roster-strip-head">
-          <span id="campDeploySummary">出戰編制：5 / 6 人</span>
+          <span id="campDeploySummary">孔門十五名將</span>
           <div class="filter-pills">
-            <button class="filter-pill active" id="filterBtn_all" onclick="setCampRosterFilter('all')">全部弟子</button>
-            <button class="filter-pill" id="filterBtn_deployed" onclick="setCampRosterFilter('deployed')">只看出戰</button>
+            <button class="filter-pill active" id="filterBtn_all" onclick="setCampRosterFilter('all')">全15</button>
+            <button class="filter-pill" id="filterBtn_yang" onclick="setCampRosterFilter('yang')">陽</button>
+            <button class="filter-pill" id="filterBtn_yin" onclick="setCampRosterFilter('yin')">陰</button>
             <button class="filter-pill combo-btn" onclick="openAllCombosDialog()">☯ 合體錄</button>
           </div>
         </div>
 
-        <!-- 橫向滑動弟子頭像列（附 3 顆裝備狀態點） -->
         <div class="roster-carousel" id="campRosterCarousel"></div>
 
-        <!-- 單一弟子整合聚焦儀表板 -->
         <div class="focus-char-card" id="focusCharCard">
           <div id="focusCharHeader"></div>
-
-          <div class="focus-subtab-bar" style="display:none;">
-            <button class="focus-subtab-btn active" id="focusTab_profile" onclick="switchFocusSubTab('profile')">📜 履歷招式</button>
-            <button class="focus-subtab-btn" id="focusTab_equip" onclick="switchFocusSubTab('equip')">⚔️ 裝備配戴</button>
-            <button class="focus-subtab-btn" id="focusTab_talent" onclick="switchFocusSubTab('talent')">✨ 天賦盤</button>
-          </div>
-
-          <!-- 子頁 1：底部單排技能玉符列（六維已整合進中央主舞台第三層） -->
           <div class="focus-subpane active" id="focusPane_profile">
-            <div class="stat-ribbon" id="focusStatsGrid" style="display:none;"></div>
             <div class="skill-orb-bar" id="focusSkillsList"></div>
           </div>
-
-          <!-- 子頁 2：裝備配戴（三格並排神兵圖示框） -->
-          <div class="focus-subpane" id="focusPane_equip">
-            <div style="font-size:0.72rem; color:#9a9284;">點擊神兵圖示開啟寶庫（支援一鍵轉移穿戴或直接購買）。</div>
-            <div class="ink-icon-grid" id="focusEquipSlots"></div>
-          </div>
-
-          <!-- 子頁 3：天賦盤 -->
-          <div class="focus-subpane" id="focusPane_talent">
-            <div class="row-between">
-              <span class="pill player" id="talentLiuyiPts">六藝點：0</span>
-              <span class="pill gold" id="talentWudaoPts">悟道點：0</span>
-            </div>
-            <div style="font-weight:800; color:#6ea8a1; font-size:0.78rem;">內圈・六藝盤（基礎屬性）</div>
-            <div id="innerTalentGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:6px;"></div>
-            <div class="row-between" style="margin-top:4px;">
-              <div style="font-weight:800; color:#d4af6a; font-size:0.78rem;">外圈・八卦玉簡星盤（三才卦槽）</div>
-              <span style="font-size:0.66rem; color:#8ec9c2;" id="jadeResonanceHint">天人合一・六十四重卦</span>
-            </div>
-            <div style="font-size:0.68rem; color:#9a9284; line-height:1.35;">點卦槽鑲嵌／更換【論語玉簡】；場上天時（上卦）與武將本命（下卦）相合或對沖時，觸發專屬六十四卦奇變！</div>
-            <div id="outerTalentGrid" class="jade-slot-grid"></div>
-          </div>
         </div>
-      </div>
-
-
-      <!-- 模式 F：器作鍛造（15把武將專屬兵器） -->
-      <div class="camp-pane" id="campMode_forge">
-        <div style="font-size:0.73rem; color:#bdb5a6; line-height:1.45;">
-          收集各城池關卡掉落的<strong>專屬鍛造素材</strong>，搭配【基礎兵器胚體】＋ 300 兩即可鍛造改寫技能機制的<strong>專屬兵器</strong>。<br>
-          <span style="color:#ecd29b;">★ 支援「一鍵連買帶鍛」：若尚未買胚體，點按鈕將自動以 180 兩購入胚體並直接鍛造！</span>
-        </div>
-        <div class="ink-icon-grid" id="campForgeList"></div>
-      </div>
-
-      <!-- 模式 B：束脩羈絆 -->
-      <div class="camp-pane" id="campMode_bond">
-        <div style="font-size:0.74rem; color:#9a9284;">贈送束脩達 Lv.2 即正式解鎖戰鬥中的《論語》合體奧義；束脩可於【列國市集】購買。</div>
-        <div id="campBondList" style="display:flex; flex-direction:column; gap:7px;"></div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 場景 2.5：列國市集（獨立分頁） ==================== -->
-  <div class="scene" id="sceneShop">
-    <div class="shop-wrap">
-      <div class="section-divider">神兵禮器（點擊圖示檢視詳情與購買）</div>
-      <div class="ink-icon-grid" id="shopEquipList"></div>
-      <div class="section-divider">戰場補給與束脩（點擊圖示購買）</div>
-      <div class="ink-icon-grid cols-4" id="shopItemList"></div>
-    </div>
-  </div>
-
-
-  <!-- ==================== 場景 2.8：天道之塔（20 層終局爬塔） ==================== -->
+  <!-- ==================== 場景 3：天道之塔（10 層全開放・8卦陣＋純陰＋純陽練手） ==================== -->
   <div class="scene" id="sceneTower">
     <div class="tower-wrap">
       <div class="tower-banner">
         <div class="row-between">
           <div>
-            <div style="font-family:var(--font-serif); font-size:1.05rem; font-weight:900; color:var(--gold-bright); letter-spacing:2px;">🗼 天道之塔・二十重試煉</div>
-            <div style="font-size:0.72rem; color:#bdb5a6;" id="towerProgressText">目前進度：0 / 20 層</div>
+            <div style="font-family:var(--font-serif); font-size:1.05rem; font-weight:900; color:var(--gold-bright); letter-spacing:2px;">🗼 天道之塔・十重卦陣試煉</div>
+            <div style="font-size:0.72rem; color:#bdb5a6;" id="towerProgressText">10 層全開放自由練手｜已破 0 / 10 層</div>
           </div>
-          <div style="display:flex; gap:5px;">
-            <button class="btn sm gold" onclick="switchScene('camp')">🏕 營地換將</button>
-            <button class="btn sm" onclick="switchScene('map')">↩ 輿圖</button>
-          </div>
+          <button class="btn sm" onclick="switchScene('map')">↩ 雙塔</button>
         </div>
-        <div class="tower-milestone-row" id="towerMilestoneRow"></div>
       </div>
-
-      <div class="tower-realm-tabs">
-        <button class="tower-realm-btn active" id="towerRealm_0" onclick="switchTowerRealm(0)">而立 1-5</button>
-        <button class="tower-realm-btn" id="towerRealm_1" onclick="switchTowerRealm(1)">不惑 6-10</button>
-        <button class="tower-realm-btn" id="towerRealm_2" onclick="switchTowerRealm(2)">知命 11-15</button>
-        <button class="tower-realm-btn" id="towerRealm_3" onclick="switchTowerRealm(3)">從心 16-20</button>
-        <button class="tower-realm-btn endless" id="towerRealm_4" onclick="switchTowerRealm(4)">無盡 21+</button>
-      </div>
-
       <div id="towerFloorList" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
   </div>
 
-  <!-- ==================== 場景 3：手機戰棋戰鬥 (v0.4 三層全屏沉浸版) ==================== -->
+  <!-- ==================== 場景 4：手機戰棋戰鬥 ==================== -->
   <div class="scene" id="sceneBattle">
     <div class="battle-wrap">
-      <!-- 1. 頂部極簡天時條 (v4.0.2 清爽雙行分層，絕不互撞) -->
+      <!-- 1. 頂部極簡天時條 -->
       <div class="battle-top-bar">
         <div class="battle-top-row1">
           <div class="hex-main-inline">
@@ -332,18 +271,17 @@
           <span class="syn-tag" id="synEarthSky">地天泰</span>
           <span class="syn-tag" id="synXinzhai">心齋</span>
           <span class="syn-tag" id="comboHintTag">太極就緒</span>
-          <button class="syn-tag tower-btn" id="synTowerAffix" onclick="showTowerAffixDialog()">🗼天命</button>
         </div>
       </div>
 
-      <!-- 1.5 演武記分板 / 勝利條件條 -->
+      <!-- 1.5 演武記分板 -->
       <div class="battle-goal-strip" id="battleGoalStrip" onclick="showBattleGoalDialog()">
-        <span class="goal-pill" id="goalPillPrimary">① 條件載入中</span>
+        <span class="goal-pill" id="goalPillPrimary">⚔ 準備中</span>
         <span class="goal-score-pill" id="goalScorePill" style="display:none;">我 0 : 0 敵</span>
-        <span class="goal-pill secondary" id="goalPillSecondary">② 敵軍全滅</span>
+        <span class="goal-pill secondary" id="goalPillSecondary">🏛 T1佈陣</span>
       </div>
 
-      <!-- 2. 中央主戰場 (~78%，長螢幕 4×5~5.5 格，128×128 1:1 呈現) -->
+      <!-- 2. 中央主戰場 -->
       <div class="board-stage">
         <div class="board-viewport" id="boardViewport" data-hex="qian" oncontextmenu="onBoardRightClick(event)">
           <div class="camera-layer" id="cameraLayer">
@@ -360,16 +298,9 @@
             </div>
           </div>
 
-          <!-- 視野外敵軍預警層 -->
           <div class="threat-layer" id="threatLayer"></div>
-
-          <!-- 戰前傷害預覽確認條 -->
           <div class="preview-banner" id="previewBanner"></div>
-
-          <!-- 動態浮動指令層（原地出招浮標 / 古風指令浮窗） -->
           <div class="float-ui-layer" id="floatUiLayer"></div>
-
-          <!-- 全屏置中印章特效層 -->
           <div class="screen-vfx-layer" id="screenVfxLayer"></div>
           <button class="online-away-end-btn" id="onlineAwayEndBtn" onclick="confirmEndOfflineMatch()">🟡 對手已離線・結束對局</button>
 
@@ -377,63 +308,41 @@
             <h2 id="endTitle">大獲全勝！</h2>
             <p id="endSubtitle"></p>
             <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;" id="endOverlayActions">
-              <button class="btn primary" id="btnEndReturn" onclick="finishBattleAndReturn()">返回春秋輿圖</button>
+              <button class="btn primary" id="btnEndReturn" onclick="finishBattleAndReturn()">返回雙塔輿圖</button>
               <button class="btn gold" id="btnEndNextTower" style="display:none;" onclick="startNextTowerFloor()">⚔ 挑戰下一層</button>
-              <button class="btn" id="btnEndRetry" onclick="retryActiveBattle()">重打本關</button>
+              <button class="btn" id="btnEndRetry" onclick="retryActiveBattle()">再戰一場</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 3. 底部懸浮單行狀態膠囊 (~12%) -->
+      <!-- 3. 底部懸浮單行狀態膠囊 -->
       <div class="battle-bottom-capsule" id="battleBottomCapsule">
         <div class="capsule-unit-info" id="capsuleUnitInfo">
           <span style="font-size:0.75rem; color:#9a9284;">點選我方武將行動｜單指拖曳巡視戰場</span>
         </div>
         <div class="capsule-actions">
           <button class="btn-capsule-undo" id="btnCapsuleUndo" onclick="stepBackBattleUi()" style="display:none;">↩ 上一步</button>
-          <button class="btn-end-turn" id="btnEndTurn" onclick="endPlayerTurn()">結束回合</button>
+          <button class="btn-end-turn" id="btnEndTurn" onclick="endPlayerTurn()">調息換手</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 底部 App 導覽列 (v2.0 精簡純戰棋 3 頁) -->
+  <!-- 底部 App 導覽列（3 頁極簡版） -->
   <div class="bottom-nav" id="bottomNav">
-    <button class="nav-tab active" id="navMap" onclick="switchScene('map')"><span>🗺️</span><span>春秋輿圖</span></button>
+    <button class="nav-tab active" id="navMap" onclick="switchScene('map')"><span>🗺️</span><span>雙塔輿圖</span></button>
     <button class="nav-tab" id="navCamp" onclick="switchScene('camp')"><span>📜</span><span>名將圖鑑</span></button>
-    <button class="nav-tab" id="navShop" onclick="openPvpSetupModal('online')"><span>⚔️</span><span>跨機演武</span></button>
+    <button class="nav-tab" id="navGuide" onclick="openGuideModal()"><span>📖</span><span>兵法手冊</span></button>
   </div>
 </div>
 
-<!-- 彈窗 0：城池軍情與出征簡報（畫面正中央彈出） -->
-<div class="modal-backdrop center" id="stageBriefingModal" onclick="if(event.target===this) closeModal('stageBriefingModal')">
-  <div class="modal-sheet briefing-modal-sheet">
-    <div class="briefing-head">
-      <div style="min-width:0;">
-        <div style="font-size:0.74rem; color:#8ec9c2; font-weight:800;" id="briefRegion">第一站・魯衛之交</div>
-        <div class="briefing-title" id="briefName">匡地突圍</div>
-      </div>
-      <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-        <span class="pill" id="briefStatus">尚未通關</span>
-        <button class="icon-btn" style="min-height:28px; padding:2px 8px;" onclick="closeModal('stageBriefingModal')" title="關閉">✕</button>
-      </div>
-    </div>
-    <div class="briefing-meta" id="briefMeta"></div>
-    <div class="briefing-actions-v15" style="margin-top:4px;">
-      <button class="btn" id="btnReplayStory" onclick="closeModal('stageBriefingModal'); replaySelectedStageStory()" title="重溫本關劇情">📜 劇情</button>
-      <button class="btn gold" onclick="closeModal('stageBriefingModal'); switchScene('camp')">📜 名將圖鑑</button>
-      <button class="btn primary" id="btnEnterBattle" onclick="closeModal('stageBriefingModal'); startSelectedStage()">⚔ 直接開戰</button>
-    </div>
-  </div>
-</div>
-
-<!-- 彈窗 0.5：杏壇演武・水墨點將台（含本機 3 組精選隊伍儲存） -->
+<!-- 共用點將台（演武之塔：純粹4碼跨機連線 / 天道之塔：10層練手點將） -->
 <div class="modal-backdrop center" id="pvpSetupModal" onclick="if(event.target===this) closePvpSetupModal()">
   <div class="modal-sheet briefing-modal-sheet pvp-stage-modal">
     <div class="pvp-stage-head">
       <div class="pvp-stage-title-wrap">
-        <h3 id="pvpModalTitle">⚔ 杏壇演武・點將台</h3>
+        <h3 id="pvpModalTitle">⚔️ 演武之塔・點將台</h3>
         <span class="pvp-stage-pill" id="pvpOnlinePickCount">5/5</span>
       </div>
       <div class="pvp-stage-head-btns">
@@ -457,40 +366,26 @@
       </div>
     </div>
 
-    <!-- 5 席位橫排出戰陣容（中軍置中・點/拖換位・獨立設帥星標） -->
+    <!-- 5 席位橫排出戰陣容 -->
     <div class="pvp-formation-wrap">
       <div class="pvp-formation-hint" id="pvpFormationHint">⚔ 陣前站位（與棋盤左右一致）｜點兩將換位・點 ☆ 獨立設帥</div>
       <div class="pvp-formation-bar" id="pvpFormationSlots"></div>
     </div>
 
-    <!-- 動態主帥光環 ＋ 本陣合體奧義條 -->
+    <!-- 動態主帥光環 ＋ v4.0 常駐卦陣亮燈 ＋ 陰陽與合體奧義條 -->
     <div class="pvp-synergy-bar" id="pvpCommanderPreview"></div>
 
-    <!-- 15 名將 5×3 一屏無捲軸點將盤 -->
+    <!-- 15 名將 5×3 點將盤 -->
     <div class="pvp-pick-grid" id="pvpPickGrid"></div>
 
-    <!-- 天道15F / 關卡道館 / 跨機連線 操作區 -->
-    <div id="pvpTower15Panel" class="pvp-action-footer" style="display:none;">
-      <button class="btn primary" id="btnStartTower15Mirror" style="width:100%;" onclick="startTower15MirrorMatch()">⚔ 迎戰心魔鏡像（滿配 5v5）</button>
+    <!-- 天道之塔 10 層開戰按鈕 -->
+    <div id="pvpTower10Panel" class="pvp-action-footer" style="display:none;">
+      <button class="btn primary" id="btnStartTower10" style="width:100%;" onclick="startTower10Challenge()">⚔ 開始試煉（5v5 滿配對決）</button>
     </div>
-    <div id="pvpCampaignPanel" class="pvp-action-footer" style="display:none;">
-      <button class="btn primary" id="btnStartCampaignDojo" style="width:100%;" onclick="confirmStartCampaignDojo()">⚔ 開戰！攻克城池</button>
-    </div>
+
+    <!-- 演武之塔：純粹 4 碼跨機連線 -->
     <div id="pvpOnlinePanel" class="pvp-action-footer">
       <div id="pvpOnlineIdleView" style="display:flex; flex-direction:column; gap:6px;">
-        <div class="pvp-ai-row">
-          <select class="pvp-ai-select" id="pvpAiPresetSelect" aria-label="選擇電腦對手陣容">
-            <option value="smart_rand">🤖 電腦：隨機強陣（陰陽互補）</option>
-            <option value="mirror">🪞 電腦：鏡像同陣（同你5人）</option>
-            <option value="preset_0">📋 電腦：對打【陣一】</option>
-            <option value="preset_1">📋 電腦：對打【陣二】</option>
-            <option value="preset_2">📋 電腦：對打【陣三】</option>
-            <option value="meta_control">⚡ 電腦：強控爆發陣</option>
-            <option value="meta_tank">🛡 電腦：鐵壁反打陣</option>
-            <option value="meta_dodge">🌊 電腦：清流閃反陣</option>
-          </select>
-          <button class="btn pvp-ai-btn" id="btnStartAiPvp" onclick="startAiPvpPracticeMatch()">🤖 電腦對戰</button>
-        </div>
         <button class="btn primary pvp-create-btn" id="btnCreateOnlineRoom" onclick="createOnlinePvpRoom()">🏠 建立 4 碼房間（當房主）</button>
         <div class="pvp-join-row">
           <input class="pvp-room-input" id="pvpJoinCodeInput" type="tel" maxlength="4" placeholder="輸入 4 碼房號" inputmode="numeric">
@@ -511,55 +406,6 @@
   </div>
 </div>
 
-<!-- 彈窗 1：武將詳細履歷抽屜 -->
-<div class="modal-backdrop" id="charDetailModal" onclick="if(event.target===this) closeModal('charDetailModal')">
-  <div class="modal-sheet">
-    <div class="row-between">
-      <div style="display:flex; align-items:center; gap:9px;">
-        <span id="cdAvatarWrap"><span class="char-chip" id="cdChip">孔</span></span>
-        <div>
-          <h3 id="cdName" style="margin:0;">孔子 Lv.1</h3>
-          <div style="font-size:0.74rem; color:#8ec9c2;" id="cdTags">陽/陰雙全｜本命卦：乾卦</div>
-        </div>
-      </div>
-      <button class="btn sm" onclick="closeModal('charDetailModal')">關閉</button>
-    </div>
-    <div class="stat-ribbon" id="cdStatsGrid"></div>
-    <div class="section-divider">配戴神兵（點擊檢視詞條）</div>
-    <div class="ink-icon-grid" id="cdEquipSummary"></div>
-    <div class="section-divider">八卦玉簡星盤（點擊檢視詞條）</div>
-    <div class="jade-slot-grid" id="cdJadeSummary"></div>
-    <div class="section-divider">《論語》招式（點擊圖示檢視詳解）</div>
-    <div class="skill-orb-bar" id="cdSkillsList"></div>
-  </div>
-</div>
-
-<!-- 彈窗 2：裝備庫抽屜 -->
-<div class="modal-backdrop" id="equipDrawerModal" onclick="if(event.target===this) closeModal('equipDrawerModal')">
-  <div class="modal-sheet">
-    <div class="row-between">
-      <h3 id="eqDrawerTitle">選擇兵器</h3>
-      <button class="btn sm" onclick="closeModal('equipDrawerModal')">關閉</button>
-    </div>
-    <div style="font-size:0.74rem; color:#9a9284;" id="eqDrawerSub">點擊圖示檢視完整詞條、穿戴、轉移或購買。</div>
-    <div id="eqDrawerUnequipWrap"></div>
-    <div class="ink-icon-grid" id="eqDrawerList"></div>
-  </div>
-</div>
-
-<!-- 彈窗：戰鬥道具欄 (v1.18 水墨圖示格) -->
-<div class="modal-backdrop center" id="itemModal" onclick="if(event.target===this) closeModal('itemModal')">
-  <div class="modal-sheet">
-    <div class="row-between">
-      <h3>🎒 戰場補給行囊</h3>
-      <button class="btn sm" onclick="closeModal('itemModal')">關閉</button>
-    </div>
-    <div style="font-size:0.73rem; color:#9a9284;">點擊道具圖示檢視說明並確認使用；回復類需先點選棋盤我方武將。</div>
-    <div class="ink-icon-grid" id="battleItemGrid"></div>
-    <div id="forecastBar" style="font-size:0.76rem; color:#cdeae6; background:#15302e; border:1px solid #3f756e; padding:6px 8px; border-radius:6px; display:none;"></div>
-  </div>
-</div>
-
 <!-- 彈窗：軍情與戰場指令 -->
 <div class="modal-backdrop" id="battleToolsModal" onclick="if(event.target===this) closeModal('battleToolsModal')">
   <div class="modal-sheet">
@@ -567,7 +413,7 @@
     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px;">
       <button class="btn sm" id="btnVfxQuality" onclick="toggleVfxQuality()">⚡ 特效：標準</button>
       <button class="btn sm" onclick="closeModal('battleToolsModal'); openGuideModal()">📖 兵法手冊</button>
-      <button class="btn sm danger" onclick="closeModal('battleToolsModal'); retreatToMap()">🏳 撤退回輿圖</button>
+      <button class="btn sm danger" onclick="closeModal('battleToolsModal'); retreatToMap()">🏳 撤退離場</button>
     </div>
     <div style="font-size:0.78rem; font-weight:800; color:var(--accent); margin-top:4px;">即時戰鬥日誌</div>
     <div class="log-box" id="logBox"></div>
@@ -575,31 +421,17 @@
   </div>
 </div>
 
-<!-- 彈窗：韋編三絕（方案 B：八純卦任選＋全軍戰吼） -->
+<!-- 彈窗：韋編三絕 / 以財易卦 -->
 <div class="modal-backdrop center" id="hexModal">
   <div class="modal-sheet">
-    <h3>☯ 【韋編三絕】竹簡三斷・任選八純卦</h3>
-    <div style="font-size:0.75rem; color:#cfc7b8; line-height:1.45;">不耗行動點（每回合限 1 次、每場限 2 次）：可從八純卦中<strong>任選其一</strong>（強行改寫關卡鎖卦並重置倒數為 2 回合），同時觸發對應<strong>全軍即時戰吼</strong>！</div>
+    <h3>☯ 改寫天時・任選八純卦</h3>
+    <div style="font-size:0.75rem; color:#cfc7b8; line-height:1.45;">不耗行動點（每回合限 1 次）：從八純卦中任選其一改寫天時並重置倒數為 2 回合！</div>
     <div class="hex-choice-grid" id="hexChoiceGrid"></div>
     <button class="btn" onclick="closeModal('hexModal')">取消</button>
   </div>
 </div>
 
-<!-- 彈窗：存檔與 JSON 存檔碼 -->
-<div class="modal-backdrop center" id="saveModal">
-  <div class="modal-sheet">
-    <h3>💾 本地存檔與 JSON 存檔碼</h3>
-    <textarea class="save-area" id="saveCodeArea"></textarea>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-      <button class="btn primary" onclick="copySaveCode()">複製存檔碼</button>
-      <button class="btn gold" onclick="importSaveCode()">匯入還原</button>
-      <button class="btn danger" onclick="resetSaveData()">重置新遊戲</button>
-      <button class="btn" onclick="closeModal('saveModal')">關閉</button>
-    </div>
-  </div>
-</div>
-
-<!-- 彈窗：孔門兵法手冊（置中彈窗・分類卡片＋彈出詳解） -->
+<!-- 彈窗：孔門兵法手冊 -->
 <div class="modal-backdrop center" id="guideModal" onclick="if(event.target===this) closeModal('guideModal')">
   <div class="modal-sheet briefing-modal-sheet guide-modal-sheet">
     <div class="guide-modal-head">
@@ -632,7 +464,7 @@
   </div>
 </div>
 
-<!-- 彈窗：精美暗黑水墨通用提示／確認／換將視窗 -->
+<!-- 彈窗：暗黑水墨通用提示／詳解視窗 -->
 <div class="ink-dialog-backdrop" id="inkDialogModal" onclick="if(event.target===this) closeInkDialog()">
   <div class="ink-dialog-card">
     <div class="ink-dialog-head">
@@ -644,44 +476,11 @@
   </div>
 </div>
 
-
-
-
-
-<!-- v1.5 暗黑水墨劇情對話層 -->
-<div class="story-overlay" id="storyOverlay" onclick="StoryEngine.onTap()">
-  <div class="story-stage">
-    <div class="story-portraits">
-      <div class="story-actor left" id="storyActorLeft">
-        <div class="story-portrait-frame" id="storyFrameLeft"></div>
-      </div>
-      <div class="story-actor right" id="storyActorRight">
-        <div class="story-portrait-frame" id="storyFrameRight"></div>
-      </div>
-    </div>
-    <div class="story-box">
-      <div class="story-head">
-        <div class="story-speaker-wrap">
-          <span class="story-seal" id="storySeal">孔</span>
-          <span class="story-name" id="storyName">孔子</span>
-        </div>
-        <button class="story-skip-btn" onclick="event.stopPropagation(); StoryEngine.skip()">⏭ 略過</button>
-      </div>
-      <div class="story-text" id="storyText"></div>
-      <div class="story-foot">
-        <span id="storyProgress">1 / 3</span>
-        <span class="story-next-hint" id="storyNextHint">點擊繼續 ▾</span>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script src="data.js?v=4.0.3"></script>
-<script src="story.js?v=4.0.3"></script>
-<script src="ui.js?v=4.0.3"></script>
-<script src="battle_core.js?v=4.0.3"></script>
-<script src="battle_pvp.js?v=4.0.3"></script>
-<script src="battle_render.js?v=4.0.3"></script>
+<script src="data.js?v=4.1.0"></script>
+<script src="ui.js?v=4.1.0"></script>
+<script src="battle_core.js?v=4.1.0"></script>
+<script src="battle_pvp.js?v=4.1.0"></script>
+<script src="battle_render.js?v=4.1.0"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>

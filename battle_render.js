@@ -1439,7 +1439,6 @@ function showTurnBanner(side, turn) {
 
 function toggleArtGuides() { showGuides = !showGuides; const vp = document.getElementById('boardViewport'); if (vp) vp.classList.toggle('show-guides', showGuides); const bg = document.getElementById('btnToggleGuides'); if (bg) bg.textContent = `格子基準框：${showGuides ? '開' : '關'}`; }
 function openBattleToolsModal() { syncVfxQualityBtn(); document.getElementById('battleToolsModal').classList.add('show'); }
-function openItemModal() { renderItemModal(); document.getElementById('itemModal').classList.add('show'); }
 
 
 async function playLunge(attacker, tr, tc) {
@@ -1462,45 +1461,6 @@ async function playLunge(attacker, tr, tc) {
   unitCanvasDirty = true;
   if (box && box.style.display !== 'none') box.style.transform = '';
 }
-
-
-function renderItemModal() {
-  const gridEl = document.getElementById('battleItemGrid');
-  if (gridEl) {
-    gridEl.innerHTML = '';
-    const banAllHeal = hasActiveAffix('no_full_belly');
-    ['yarrow', 'potion', 'bento'].forEach(key => {
-      const it = DATA_SHOP_ITEMS[key];
-      const cnt = saveData.items[key] || 0;
-      const banNormal = (key === 'potion' && activeStage && activeStage.modifiers && activeStage.modifiers.banNormalHeal);
-      const isDisabled = (cnt <= 0 || ((key === 'potion' || key === 'bento') && banAllHeal) || banNormal);
-      const btn = document.createElement('button');
-      btn.className = `ink-tile ${key === 'bento' ? 'tier-exclusive' : 'tier-base'}${isDisabled ? ' tile-locked' : ''}`;
-      btn.onclick = () => showBattleItemDetailDialog(key);
-      btn.innerHTML = `
-        <span class="tile-badge-tr ${cnt > 0 ? 'green' : 'red'}">×${cnt}</span>
-        <div class="ink-tile-svg">${getInkSvgIcon('item_' + key, '#ecd29b')}</div>
-        <div class="ink-tile-name">${it.name}</div>
-        <div class="ink-tile-sub">${(banNormal || (banAllHeal && key !== 'yarrow')) ? '本關禁用' : it.short}</div>`;
-      gridEl.appendChild(btn);
-    });
-  }
-  const bar = document.getElementById('forecastBar');
-  if (bar) {
-    if (forecastVisible) {
-      if (hexLockedByStage) bar.textContent = `蓍草預告：本關鎖定【${getHex().name}】`;
-      else {
-        const seq = []; let idx = hexIndex, cd = hexCountdown;
-        for (let t = 1; t <= 4; t++) { cd--; if (cd <= 0) { idx = (idx + 1) % DATA_HEXAGRAMS.length; cd = 2; } seq.push(`T+${t}:${DATA_HEXAGRAMS[idx].name}`); }
-        bar.textContent = `未來4回合預告：${seq.join(' → ')}`;
-      }
-      bar.style.display = 'block';
-    } else {
-      bar.style.display = 'none';
-    }
-  }
-}
-
 
 
 // 戰鬥畫面渲染 (v0.4 現代古風介面引擎)
@@ -1558,7 +1518,7 @@ function renderBattleTop() {
         pEl.className = 'goal-pill';
         pEl.textContent = mine
           ? `⚔ 我方回合・剩${myReadyCnt}員`
-          : (isAiPvpBattle() ? `🤖 ${activeStage?.isPracticeAi ? '電腦行動中' : '心魔行動中'}` : '⏳ 對手行動中');
+          : (isAiPvpBattle() ? `🗼 第${activeStage?.floor || 1}重敵陣行動中` : '⏳ 對手行動中');
       }
       if (scEl) {
         scEl.style.display = 'inline-flex';
@@ -1648,12 +1608,7 @@ function renderBattleTop() {
     cTag.textContent = taijiReady ? `太極就緒(${lastAct.name}·${yyTag})` : '';
     cTag.className = 'syn-tag' + (taijiReady ? ' taiji-ready' : '');
   }
-  const twTag = document.getElementById('synTowerAffix');
-  if (twTag) {
-    const isTw = Boolean(activeStage && activeStage.isTowerFloor);
-    twTag.className = 'syn-tag tower-btn' + (isTw ? ' on' : '');
-    if (isTw) twTag.textContent = `🗼${activeStage.floor}F天命`;
-  }
+
 }
 
 let tileDomPool = null;
@@ -2035,15 +1990,9 @@ function renderBottomCapsule() {
   const isCmdUnit = isPvpBattle() && !u.isNeutral && !u.isTower && !u.isSummon && getTeamCommander(u.team) === getHeroKey(u);
   const detailBtn = u.isNeutral
     ? `<button class="btn sm gold" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openNeutralBeastDetail('${u.id}')">靈獸情報</button>`
-    : (isPvpBattle()
-      ? (DATA_UNITS[getHeroKey(u)] && !u.isTower && !u.isSummon
-          ? `<button class="btn sm ${u.team === 'enemy' ? 'danger' : ''}" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openPvpUnitDetail('${u.id}')">狀態詳情</button>`
-          : '')
-      : (saveData.roster[u.id]
-          ? `<button class="btn sm" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openCharDetail('${u.id}')">詳情</button>`
-          : (u.team === 'enemy'
-              ? `<button class="btn sm danger" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openEnemyDetail('${u.id}')">敵情</button>`
-              : '')));
+    : (DATA_UNITS[getHeroKey(u)] && !u.isTower && !u.isSummon
+        ? `<button class="btn sm ${u.team === 'enemy' ? 'danger' : ''}" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openPvpUnitDetail('${u.id}')">狀態詳情</button>`
+        : '');
   const beastIcons = `${u.hasTurtleShell ? '🐢' : ''}${u.hasTigerPen ? '🐯' : ''}`;
   const traitTagHtml = (u.team === 'enemy' && Array.isArray(u.enemyTraits) && u.enemyTraits.length)
     ? `<span style="font-size:0.65rem; color:#f0a45d; font-weight:800;">${u.enemyTraits.map(tid => `【${DATA_ENEMY_TRAITS[tid]?.name || tid}】`).join('')}</span>`

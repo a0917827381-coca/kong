@@ -4739,3 +4739,77 @@ html, body {
     color: rgba(212, 204, 188, 0.56);
     font-size: 22px;
   }
+
+  /* ==================== v4.1 春秋雙塔輿圖（上：天道之塔／下：演武之塔） ==================== */
+  .twin-tower-frame {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1.5px solid #594a32;
+    background: #060a0c;
+    box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.85), 0 8px 22px rgba(0, 0, 0, 0.65);
+  }
+  .twin-map-header {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .twin-map-sub {
+    background: rgba(14, 15, 16, 0.84);
+    border: 1px solid rgba(110, 92, 62, 0.65);
+    color: #cfc7b8;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+  }
+  .twin-china-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .tower-hotspot {
+    cursor: pointer;
+    transition: filter 0.16s ease;
+  }
+  .tower-hotspot:hover {
+    filter: brightness(1.14) drop-shadow(0 0 10px rgba(236, 210, 155, 0.35));
+  }
+  .tower-hotspot:active {
+    filter: brightness(1.26);
+  }
+  .tower-ring-spin {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: towerRingSpin 26s linear infinite;
+  }
+  .tower-ring-spin.reverse {
+    animation-direction: reverse;
+    animation-duration: 30s;
+  }
+  @keyframes towerRingSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .pvp-form-pill {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.61rem;
+    font-weight: 900;
+    background: linear-gradient(180deg, #3b2a12, #211608);
+    border: 1px solid #d4af6a;
+    color: #ffe7b3;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }

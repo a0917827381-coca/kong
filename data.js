@@ -18,24 +18,6 @@ const ANIM_DEFS = {
 };
 
 const SLOT_LABELS = { weapon: '兵器', ritual: '禮器', book: '典籍' };
-const DATA_MATERIALS = {
-  mat_kuang:    { id: 'mat_kuang',    name: '匡城金契',   stageId: 'lu_kuang',      stageName: '魯・匡城' },
-  mat_wei:      { id: 'mat_wei',      name: '晝寢沉香木', stageId: 'wei_nanzi',     stageName: '衛・帝丘' },
-  mat_song:     { id: 'mat_song',     name: '伐樹玄鐵',   stageId: 'song_huan',     stageName: '宋・商丘' },
-  mat_wucheng:  { id: 'mat_wucheng',  name: '武城焦尾弦', stageId: 'lu_wucheng',    stageName: '魯・武城' },
-  mat_xihe:     { id: 'mat_xihe',     name: '西河竹箋',   stageId: 'wei_xihe',      stageName: '衛西・西河' },
-  mat_chencai:  { id: 'mat_chencai',  name: '陳蔡焦木簞', stageId: 'chencai',       stageName: '陳蔡荒野' },
-  mat_chu:      { id: 'mat_chu',      name: '南牖寒玉',   stageId: 'chu_boss',      stageName: '楚・葉邑' },
-  mat_jiagu:    { id: 'mat_jiagu',    name: '萊夷玄銅',   stageId: 'qi_jiagu',      stageName: '齊魯・夾谷' },
-  mat_sandu:    { id: 'mat_sandu',    name: '三都古玉',   stageId: 'lu_sandu',      stageName: '魯・墮三都' },
-  mat_huolin:   { id: 'mat_huolin',   name: '西狩麟角',   stageId: 'taishan_huolin',stageName: '泰山・獲麟' },
-  mat_xingtan:  { id: 'mat_xingtan',  name: '蘆花寒絮',   stageId: 'ex_xingtan',    stageName: '曲阜・杏壇' },
-  mat_weimu:    { id: 'mat_weimu',    name: '衛宮明珠',   stageId: 'ex_weimu',      stageName: '衛宮・帷幕' },
-  mat_taishan:  { id: 'mat_taishan',  name: '白額虎骨',   stageId: 'ex_taishan',    stageName: '泰山之側' },
-  mat_feiyi:    { id: 'mat_feiyi',    name: '顓臾攻城木', stageId: 'ex_feiyi',      stageName: '魯・費邑' },
-  mat_agu:      { id: 'mat_agu',      name: '清流玉佩',   stageId: 'ex_agu',        stageName: '魯南・阿谷' }
-};
-
 const DATA_EQUIPS = {
   // ---- 一階・基礎兵器胚體 (4件，市集 180 兩無限購，鍛造專武用) ----
   base_sword: {
@@ -464,25 +446,39 @@ const ALL_PLAYER_IDS = [
   'p_ranyou','p_ziyou','p_zixia','p_nanzi','p_taishan','p_agu','p_yanzhengzai'
 ];
 
-// v2.1 春秋 15 關固定劇本殘局（我方固定系列組合 vs 敵方軟克制陣容・全 15 角輪流當主帥）
-const DATA_DOJO_CONFIG = {
-  lu_kuang:       { size: 3, aiTier: 'novice', startHex: 'qian', playerStyle: '匡城突圍', playerPicks: ['p_lu', 'p_kong', 'p_hui'], style: '化氣鐵桶', enemyPicks: ['p_wo', 'p_zhonggong', 'p_gong'], tip: '子路當主帥近戰穿防 15% 開路！宰我會抽孔子氣卡切卦，搶東翼泰山白虎破仲弓！' },
-  wei_nanzi:      { size: 4, aiTier: 'novice', startHex: 'kun',  playerStyle: '政事財經', playerPicks: ['p_gong', 'p_ranyou', 'p_wo', 'p_zhonggong'], style: '突進破盾', enemyPicks: ['p_lu', 'p_agu', 'p_taishan', 'p_nanzi'], tip: '泰山婦人剋護盾、阿谷閃反；善用子貢【以財易卦】切坤／艮卦穩住反打！' },
-  song_huan:      { size: 5, aiTier: 'adept',  startHex: 'gen',  playerStyle: '泰山鐵桶', playerPicks: ['p_zhonggong', 'p_min', 'p_yanzhengzai', 'p_hui', 'p_ziyou'], style: '破盾穿甲', enemyPicks: ['p_taishan', 'p_zixia', 'p_wo', 'p_nanzi', 'p_boniu'], tip: '對面專拆護盾＋沉默斷擋刀；用子游清控加速，搶西翼靈龜硬站杏壇 3 分！' },
-  lu_wucheng:     { size: 5, aiTier: 'adept',  startHex: 'xun',  playerStyle: '禮樂文士', playerPicks: ['p_ziyou', 'p_zixia', 'p_hui', 'p_kong', 'p_gong'], style: '高速切後', enemyPicks: ['p_agu', 'p_lu', 'p_ranyou', 'p_nanzi', 'p_taishan'], tip: '敵方近戰直衝子夏 1 格盲區；靠子游加速拉扯＋孔子切坎卦延凍斷衝鋒！' },
-  wei_xihe:       { size: 5, aiTier: 'adept',  startHex: 'li',   playerStyle: '遠程狙擊', playerPicks: ['p_zixia', 'p_ziyou', 'p_ranyou', 'p_gong', 'p_nanzi'], style: '雙坦反打', enemyPicks: ['p_min', 'p_zhonggong', 'p_yanzhengzai', 'p_boniu', 'p_hui'], tip: '雙坦擋刀＋殘血反盾；靠子夏易傷破甲＋冉有箭塔壓血，搶東翼白虎集火！' },
-  chencai:        { size: 5, aiTier: 'master', startHex: 'kan',  playerStyle: '德行續航', playerPicks: ['p_hui', 'p_min', 'p_boniu', 'p_yanzhengzai', 'p_zhonggong'], style: '化氣爆發', enemyPicks: ['p_nanzi', 'p_wo', 'p_taishan', 'p_lu', 'p_zixia'], tip: '對面狂化氣＋竊盾阻止開領域；靠冉伯牛【斯疾我承】吸控反賺 35 氣翻盤！' },
-  chu_boss:       { size: 5, aiTier: 'master', startHex: 'kan',  playerStyle: '厄運巫祝', playerPicks: ['p_boniu', 'p_taishan', 'p_wo', 'p_nanzi', 'p_gong'], style: '清控聖光', enemyPicks: ['p_yanzhengzai', 'p_hui', 'p_ziyou', 'p_kong', 'p_min'], tip: '對面全員淨化＋護盾免控；善用子貢×宰我合體奧義【端木賜問】清氣禁技直接廢掉顏徵在，並搶東翼白虎破陣！' },
-  qi_jiagu:       { size: 5, aiTier: 'master', startHex: 'zhen', playerStyle: '舌戰會盟', playerPicks: ['p_wo', 'p_lu', 'p_ranyou', 'p_agu', 'p_zhonggong'], style: '控場防反', enemyPicks: ['p_kong', 'p_zhonggong', 'p_min', 'p_wo', 'p_yanzhengzai'], tip: '宰我主帥全隊普攻化氣 8 點壓制孔子切卦！避開仲弓 1 格擋刀，分兵搶中立靈獸！' },
-  lu_sandu:       { size: 5, aiTier: 'master', startHex: 'dui',  playerStyle: '工兵巧計', playerPicks: ['p_ranyou', 'p_gong', 'p_wo', 'p_taishan', 'p_agu'], style: '宗師全能', enemyPicks: ['p_kong', 'p_hui', 'p_lu', 'p_zixia', 'p_zhonggong'], tip: '用冉有高屬性箭塔＋子貢戰車封鎖中路，配合子貢×宰我【端木賜問】廢掉孔子或顏回！' },
-  taishan_huolin: { size: 5, aiTier: 'master', startHex: 'qian', playerStyle: '孔門五聖', playerPicks: ['p_kong', 'p_hui', 'p_lu', 'p_gong', 'p_zixia'], style: '無聖鐵壁', enemyPicks: ['p_zhonggong', 'p_min', 'p_boniu', 'p_taishan', 'p_yanzhengzai'], tip: '敵方全坦輔鐵桶防反陣；終極考驗走位、合體奧義與第 4 回合搶西狩麒麟！' },
-  ex_xingtan:     { size: 5, aiTier: 'adept',  startHex: 'gen',  playerStyle: '孝悌守護', playerPicks: ['p_min', 'p_zhonggong', 'p_lu', 'p_hui', 'p_ziyou'], style: '穿甲咒殺', enemyPicks: ['p_zixia', 'p_taishan', 'p_nanzi', 'p_wo', 'p_ranyou'], tip: '敵方專破高防；善用閔子騫援護盾擊降攻 20%，壓制子夏與泰山婦人！' },
-  ex_weimu:       { size: 5, aiTier: 'adept',  startHex: 'dui',  playerStyle: '春秋女傑', playerPicks: ['p_nanzi', 'p_agu', 'p_taishan', 'p_yanzhengzai', 'p_ziyou'], style: '必中轟炸', enemyPicks: ['p_zixia', 'p_ranyou', 'p_kong', 'p_zhonggong', 'p_boniu'], tip: '對面 AOE 與易傷無視閃避；靠顏徵在群盾免暴＋南子隱身切子夏盲區！' },
-  ex_taishan:     { size: 5, aiTier: 'master', startHex: 'li',   playerStyle: '苛政反擊', playerPicks: ['p_taishan', 'p_agu', 'p_lu', 'p_boniu', 'p_wo'], style: '純盾復活', enemyPicks: ['p_yanzhengzai', 'p_zhonggong', 'p_min', 'p_gong', 'p_hui'], tip: '我方高攻低防；靠泰山婦人竊盾＋阿谷閃反拉扯，切勿硬吃仲弓震退反傷！' },
-  ex_feiyi:       { size: 5, aiTier: 'master', startHex: 'zhen', playerStyle: '靈巧游擊', playerPicks: ['p_agu', 'p_ranyou', 'p_nanzi', 'p_zixia', 'p_gong'], style: '鐵壁強控', enemyPicks: ['p_zhonggong', 'p_kong', 'p_wo', 'p_min', 'p_lu'], tip: '敵方重控＋擋刀；利用打帶跑風箏仲弓，先控東翼白虎再回頭圍剿！' },
-  ex_agu:         { size: 5, aiTier: 'master', startHex: 'xun',  playerStyle: '母儀天下', playerPicks: ['p_yanzhengzai', 'p_kong', 'p_hui', 'p_ziyou', 'p_min'], style: '極速斬首', enemyPicks: ['p_lu', 'p_nanzi', 'p_taishan', 'p_zixia', 'p_ranyou'], tip: '敵方火力極猛專殺後排；靠顏徵在群盾免暴＋復活減傷 50% 拖進殘局反勝！' }
-};
-const AI_TIER_LABELS = { novice: '門徒級 AI', adept: '大夫級 AI', master: '宗師級 AI' };
+// v4.1 天道之塔・十重卦陣練手試煉（10 層全開放：8 卦陣 ＋ 純陰 ＋ 純陽）
+const DATA_TOWER_10 = [
+  { floor: 1,  tri: 'qian', icon: '☀️', color: '#ecd29b', title: '一重・乾陣天行', sub: '高爆穿防・主動切卦', startHex: 'qian',
+    enemyCommander: 'p_kong', enemyPicks: ['p_kong', 'p_zixia', 'p_lu', 'p_ziyou', 'p_zhonggong'],
+    tip: '孔子主帥全隊暴擊回血且切卦不降戰意，善用挫銳或控場壓制乾陣高爆！' },
+  { floor: 2,  tri: 'li',   icon: '🔥', color: '#f07167', title: '二重・離陣焚城', sub: '灼燒疊層・滿層爆燃', startHex: 'li',
+    enemyCommander: 'p_taishan', enemyPicks: ['p_taishan', 'p_zixia', 'p_zhonggong', 'p_hui', 'p_nanzi'],
+    tip: '離陣攻擊必疊灼燒且泰山主帥增幅爆燃；別讓關鍵角色疊到 5 層溢出！' },
+  { floor: 3,  tri: 'zhen', icon: '⚡', color: '#f59e0b', title: '三重・震陣驚雷', sub: '高移突襲・殺暴撤退', startHex: 'zhen',
+    enemyCommander: 'p_lu', enemyPicks: ['p_lu', 'p_ranyou', 'p_kong', 'p_ziyou', 'p_min'],
+    tip: '子路與冉有在震陣下移速極快且首回合穿防，善用艮陣擋刀或坎卦積水限速！' },
+  { floor: 4,  tri: 'gen',  icon: '⛰️', color: '#a8a29e', title: '四重・艮陣鐵壁', sub: '未移減傷・防禦反傷', startHex: 'gen',
+    enemyCommander: 'p_zhonggong', enemyPicks: ['p_zhonggong', 'p_min', 'p_yanzhengzai', 'p_hui', 'p_zixia'],
+    tip: '仲弓與閔子騫擋刀加反傷極硬；用真實傷害、灼燒內傷或易傷集火破陣！' },
+  { floor: 5,  tri: 'xun',  icon: '🌬️', color: '#7dd3fc', title: '五重・巽陣清風', sub: '高閃反擊・戰意封鎖', startHex: 'xun',
+    enemyCommander: 'p_agu', enemyPicks: ['p_agu', 'p_wo', 'p_nanzi', 'p_lu', 'p_hui'],
+    tip: '巽陣與阿谷主帥閃避極高且閃避會挫銳；善用 AOE、真傷或易傷（必中）反制！' },
+  { floor: 6,  tri: 'kan',  icon: '💧', color: '#38bdf8', title: '六重・坎陣玄水', sub: '永動減CD・轉厄內傷', startHex: 'kan',
+    enemyCommander: 'p_hui', enemyPicks: ['p_hui', 'p_boniu', 'p_min', 'p_gong', 'p_ziyou'],
+    tip: '顏回主帥受治療／淨化減 CD、伯牛吸控反彈內傷；優先集火顏回斷掉續航！' },
+  { floor: 7,  tri: 'kun',  icon: '🌍', color: '#d4af6a', title: '七重・坤陣厚土', sub: '每回厚盾・召喚軍陣', startHex: 'kun',
+    enemyCommander: 'p_gong', enemyPicks: ['p_gong', 'p_yanzhengzai', 'p_ranyou', 'p_zhonggong', 'p_taishan'],
+    tip: '坤將與召喚物每回合自帶厚盾且有盾免暴；泰山婦人竊盾與穿盾真傷是最佳解！' },
+  { floor: 8,  tri: 'dui',  icon: '🌊', color: '#6ea8a1', title: '八重・兌陣麗澤', sub: '太極連環・易傷控場', startHex: 'dui',
+    enemyCommander: 'p_ziyou', enemyPicks: ['p_ziyou', 'p_nanzi', 'p_kong', 'p_lu', 'p_agu'],
+    tip: '兌陣太極合擊傷害極高還附易傷，拆散對手陰陽相鄰站位即可大幅降溫！' },
+  { floor: 9,  tri: 'yin',  icon: '🌊', color: '#5bc0f8', title: '九重・純陰歸元', sub: '坎坤雙陣・全陰永動', startHex: 'kan',
+    enemyCommander: 'p_hui', enemyPicks: ['p_hui', 'p_boniu', 'p_gong', 'p_yanzhengzai', 'p_min'],
+    tip: '全陰隊輔控即可額外 +1 戰意且坦度極高；把握杏壇搶分節奏與中立白虎破甲！' },
+  { floor: 10, tri: 'yang', icon: '🔥', color: '#f59e0b', title: '十重・純陽無極', sub: '震巽雙陣・斬將回春', startHex: 'zhen',
+    enemyCommander: 'p_lu', enemyPicks: ['p_lu', 'p_ranyou', 'p_agu', 'p_wo', 'p_zhonggong'],
+    tip: '全陽隊暴擊重創漲意、擊殺全隊回血，節奏極快；善用克己防禦穩住首波爆發！' }
+];
 
 const TALENTS_INNER = [
   { id: 'li',  name: '禮・護體', maxLv: 3, desc: '最大HP +18/級' },
@@ -597,6 +593,21 @@ function getFormationVal(team, triId, baseVal, skyVal) {
   const f = list.find(x => x.id === triId);
   if (!f) return 0;
   return f.boosted ? skyVal : baseVal;
+}
+
+function getActiveFormationsForPicks(picks) {
+  if (!Array.isArray(picks) || !picks.length) return [];
+  const counts = {};
+  picks.forEach(hid => {
+    const tri = DATA_UNITS[hid]?.trigram;
+    if (tri) counts[tri] = (counts[tri] || 0) + 1;
+  });
+  const active = [];
+  for (const k in DATA_TRIGRAM_FORMATIONS) {
+    const def = DATA_TRIGRAM_FORMATIONS[k];
+    if ((counts[k] || 0) >= def.req) active.push({ ...def, count: counts[k] });
+  }
+  return active;
 }
 const TALENTS_OUTER = [];
 const DATA_ENEMY_TRAITS = {
@@ -817,45 +828,6 @@ function openHexSealDetail(seal) {
   });
 }
 
-const DATA_ENEMY_SKILLS = {
-  soldier: {
-    passive: '【ZOC 阻滯】周圍 1 格阻擋我軍穿行；【鐵壁援護】自動替相鄰友軍分攤 35% 傷害。',
-    basic: { name: '重盾撞擊', qiGain: 12, desc: '近戰 1 格（1.0×攻，+12 煞氣）。' },
-    skill: { name: '盾牆震退', qiCost: 50, desc: '消耗 50 煞氣：近戰 1.15×攻並擊退目標 1 格，自身獲得 25% 最大生命護盾。' },
-    ult:   { name: '不動鐵壁陣', qiCost: 100, desc: '消耗 100 煞氣：周圍 2 格敵軍獲 30% 護盾與防禦姿態 1 回合，自身獲 1 回合 30% 反傷。' }
-  },
-  archer: {
-    passive: '【張弓警戒】回合未攻擊時進入警戒（戒），攔截射程內移動的我軍並破防。',
-    basic: { name: '毒矢射擊', qiGain: 12, desc: '遠程 3 格（1.0×攻，+12 煞氣），附 2 回合【重傷】（受治療 -50%）。' },
-    skill: { name: '穿雲釘足箭', qiCost: 50, desc: '消耗 50 煞氣：遠程 1.25×攻、穿防 30%，附 2 回合【釘足】（移動 -1）與重傷。' },
-    ult:   { name: '百步封鎖雨', qiCost: 100, desc: '消耗 100 煞氣：對目標及周圍 1 格十字造成 1.35×攻箭雨，附 2 回合重傷與破防。' }
-  },
-  strategist: {
-    passive: '【軍師策應】優先治癒殘血友軍或針對我方高氣／厚盾單位施法。',
-    basic: { name: '詭辯咒言', qiGain: 12, desc: '遠程 3 格（0.95×攻，+12 煞氣），50% 機率附加 1 回合破防。' },
-    skill: { name: '回春／奪意', qiCost: 45, desc: '消耗 45 煞氣：有友軍 <65% 血時回 35% 血並淨化；否則鎖定高戰意/厚盾我軍挫銳 -1 階並驅散增益。' },
-    ult:   { name: '禮崩樂壞咒', qiCost: 100, desc: '消耗 100 煞氣：3 格內敵軍回血 20% 並 +12 煞氣；3 格內我軍沉默 1 回合並挫銳 -1 階。' }
-  },
-  cavalry: {
-    passive: '【破盾突襲】移動 ≥3 格攻擊時傷害 +30%，且對護盾造成 2 倍破盾傷。',
-    basic: { name: '馬刀斜斬', qiGain: 12, desc: '近戰 1 格（1.0×攻，+12 煞氣），搭配高速突襲專切後排。' },
-    skill: { name: '鑿穿奔襲', qiCost: 50, desc: '消耗 50 煞氣：近戰 1.30×攻並附 2 回合【內傷】，敵後為空時直接貫穿位移 1 格。' },
-    ult:   { name: '鐵騎踏陣', qiCost: 100, desc: '消耗 100 煞氣：無視 ZOC 直線 4 格衝鋒貫穿路徑全體（1.45×攻），碎盾並暈眩主目標 1 回合。' }
-  },
-  elite: {
-    passive: '【敵將特質】具備 1～2 項進階反制特質（金蟬護體／以逸待勞／同仇敵愾）。',
-    basic: { name: '校尉重斬', qiGain: 12, desc: '近戰 1 格（1.05×攻，+12 煞氣）。' },
-    skill: { name: '裂甲重擊／三軍號令', qiCost: 50, desc: '消耗 50 煞氣：猛將型【裂甲重擊】1.45×攻穿防35%+破防；督戰型【三軍號令】3格友軍攻防+20%、20%盾與+10煞氣。' },
-    ult:   { name: '破陣無雙斬', qiCost: 100, desc: '消耗 100 煞氣：橫掃周圍 1 格全體我軍（1.6×攻＋擊退）；若僅命中 1 人傷害再 ×1.25 並暈眩 1 回合。' }
-  },
-  boss: {
-    passive: '【半血震懾】首次跌至 50% 血鎖血震退並 +25 煞氣；天道塔 15F+ 二階段每回合雙動。',
-    basic: { name: '噬魂爪擊', qiGain: 12, desc: '中程 2 格（1.10×攻，+12 煞氣），附帶 20% 傷害吸血。' },
-    skill: { name: '逆天改命', qiCost: 50, desc: '消耗 50 煞氣：強行搶卦改寫天時，並對 2 格內我軍造成 1.15×攻傷害並挫銳 -1 階。' },
-    ult:   { name: '赤紅死域・天崩', qiCost: 100, desc: '消耗 100 煞氣：自獲 30% 護盾並標記 3×3 死域蓄力，下回合引爆 1.85×攻＋暈眩＋摧毀建築（控場可打斷並反噬破防）。' }
-  }
-};
-
 function gainEnemyShaQi(u, amt) {
   if (!u || u.team !== 'enemy' || u.hp <= 0 || amt <= 0) return 0;
   const before = u.qi || 0;
@@ -938,57 +910,6 @@ function getYanPurifyMult(target) {
   if (!isYanPurifyBoost(target)) return 1.0;
   return isPvpBattle() ? 1.35 : 2.0;
 }
-function openEnemyDetail(unitId) {
-  const u = getUnitById(unitId);
-  if (!u || u.team !== 'enemy') return;
-  const s = getEffectiveStats(u);
-  const spec = DATA_ENEMY_SKILLS[u.enemyType] || DATA_ENEMY_SKILLS.soldier;
-  const traitsHtml = (Array.isArray(u.enemyTraits) && u.enemyTraits.length)
-    ? u.enemyTraits.map(tid => {
-        const t = DATA_ENEMY_TRAITS[tid];
-        return t ? `<div style="background:#261412; border:1px solid #8f352e; border-radius:5px; padding:5px 8px; font-size:0.73rem; margin-bottom:4px;"><strong style="color:#f0a45d;">【${t.badge}・${t.name}】</strong>${t.desc}</div>` : '';
-      }).join('')
-    : '<div style="font-size:0.72rem; color:#9a9284;">無特殊敵將特質</div>';
-  let skillName = spec.skill.name, skillDesc = spec.skill.desc;
-  if (u.enemyType === 'elite') {
-    if (u.eliteSkill === 'rally') {
-      skillName = '三軍號令';
-      skillDesc = '消耗 50 煞氣：周圍 3 格敵軍攻防 +20%（2回合）、獲 20% 護盾並 +10 煞氣。';
-    } else {
-      skillName = '裂甲重擊';
-      skillDesc = '消耗 50 煞氣：近戰 1.45×攻、穿防 35% 並附加 2 回合破防。';
-    }
-  }
-  showInkDialog({
-    seal: '敵',
-    sealTone: 'warn',
-    title: `${u.name}（煞氣 ${u.qi}/100）`,
-    bodyHtml: `
-      <div class="detail-hero-row">
-        ${buildAvatarHtml(u.tplKey || u.id, 'md', false)}
-        <div style="flex:1; min-width:0;">
-          <div style="font-weight:900; color:#ffb3c4;">HP ${u.hp}/${u.maxHp}${u.shield > 0 ? ` ＋ 盾${u.shield}` : ''}</div>
-          <div style="font-size:0.73rem; color:#cfc7b8; margin-top:2px;">攻 ${s.atk}｜防 ${s.def}｜移 ${s.move}｜射程 ${s.range}</div>
-          <div style="font-size:0.72rem; color:#f0a45d; margin-top:2px;">${u.qi >= 100 ? '⚠ 煞氣已滿！下回合將施放大絕（沉默/暈眩可封鎖）' : `煞氣累積中：${u.qi} / 100`}</div>
-        </div>
-      </div>
-      <div style="font-size:0.74rem; color:#d6cebf; margin-bottom:6px;"><strong>兵種常駐：</strong>${spec.passive}</div>
-      ${traitsHtml}
-      <div style="display:flex; flex-direction:column; gap:5px; margin-top:6px; font-size:0.74rem;">
-        <div style="background:#141517; border:1px solid #3f3a31; border-radius:5px; padding:6px 8px;">
-          <strong style="color:#8ec9c2;">【普攻】${spec.basic.name}（+${spec.basic.qiGain}煞氣）</strong><br>${spec.basic.desc}
-        </div>
-        <div style="background:#1c1711; border:1px solid #8c6d3b; border-radius:5px; padding:6px 8px;">
-          <strong style="color:#ecd29b;">【招式】${skillName}（${spec.skill.qiCost}煞氣）</strong><br>${skillDesc}
-        </div>
-        <div style="background:#261015; border:1px solid #c83e5b; border-radius:5px; padding:6px 8px;">
-          <strong style="color:#ff9bb3;">【大絕】${spec.ult.name}（100煞氣）</strong><br>${spec.ult.desc}
-        </div>
-      </div>`,
-    actions: [{ label: '明白了', cls: 'primary' }]
-  });
-}
-
 function getJadePvpCopy(j) {
   if (!j) return { baseDesc: '', awakenDesc: '' };
   return { baseDesc: j.baseDesc, awakenDesc: j.awakenDesc };
@@ -1033,7 +954,7 @@ function openPvpHeroPreview(heroId) {
   const skillsHtml = buildSkillIconGridHtml(heroId);
   const skillCnt = (skillsHtml.match(/skill-orb-node/g) || []).length;
   const actions = [{ label: '關閉', cls: '' }];
-  if (!isCmd && (pvpModalContext !== 'campaign' || saveData.roster[heroId])) {
+  if (!isCmd) {
     actions.push({ label: '👑 設為主帥', cls: 'gold', onClick: () => setPvpCommanderById(heroId) });
   }
   actions.push({ label: isPicked ? '移出出戰名單' : '加入出戰名單', cls: isPicked ? 'danger' : 'primary', onClick: () => togglePvpHeroPick(heroId) });
@@ -1312,351 +1233,4 @@ const BOND_PAIRS = [
   { id: 'agu_yanzhengzai',  name: '阿谷處女 × 顏徵在',    comboName: '清流聖庇', unlockLv: 2, desc: '距離≤2戰意≥4：全軍大幅回血淨化，並賦予全隊1回合80%高閃避反擊與反傷護盾' }
 ];
 
-// 12 關春秋列國輿圖（7 主線 + 5 隱藏支線，完整覆蓋 12 位新武將首通收徒）
-const DATA_STAGES = [
-  // ---- 主線 7 站 (9×9 硬核戰棋：階級縮放 + 多樣開局卦 + 菁英將領 + 功能兵種) ----
-  {
-    id: 'lu_kuang', dropMaterial: 'mat_kuang', cityLabel: '魯・匡城', x: 515, y: 705, req: null,
-    region: '主線第1站・魯衛之交', name: '匡地突圍',
-    enemyScale: 1.0, startHex: 'qian',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'reach_tile', r: 0, c: 4, tileName: '北城門', title: '登堂入室', desc: '我方任一武將抵達北城門 (0,4)' }, rewardGold: 450, rewardExp: 120, firstClearEquip: null, firstClearRecruit: 'p_gong',
-    obstacles: [[2,2],[2,6],[6,2],[6,6]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[4,4],[4,3],[4,5],[3,4],[5,4],[3,3]],
-    enemySpawns: [
-      { tpl: 'elite',   name: '匡地校尉',   r: 1, c: 4, eliteSkill: 'crush' },
-      { tpl: 'soldier', name: '匡地盾兵甲', r: 1, c: 2 },
-      { tpl: 'soldier', name: '匡地盾兵乙', r: 1, c: 6 },
-      { tpl: 'archer',  name: '匡地弓手甲', r: 0, c: 3 },
-      { tpl: 'soldier', name: '匡地盾兵丙', r: 7, c: 3 },
-      { tpl: 'archer',  name: '匡地弓手乙', r: 8, c: 5 }
-    ]
-  },
-  {
-    id: 'wei_nanzi', dropMaterial: 'mat_wei', cityLabel: '衛・帝丘', x: 455, y: 600, req: 'lu_kuang',
-    region: '主線第2站・衛國', name: '子見南子・宮門截擊',
-    enemyScale: 1.22, startHex: 'kun',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'no_death', title: '全師而返', desc: '己方無人陣亡（不含召喚物）' }, rewardGold: 550, rewardExp: 140, firstClearEquip: 'qian_zaodu', firstClearRecruit: 'p_wo',
-    obstacles: [[2,2],[2,6],[4,3],[4,5]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[6,4],[6,3],[6,5],[7,4],[7,3],[7,5]],
-    enemySpawns: [
-      { tpl: 'elite',      name: '衛宮侍衛長', r: 2, c: 4, eliteSkill: 'rally' },
-      { tpl: 'soldier',    name: '衛國禁軍甲', r: 2, c: 3 },
-      { tpl: 'soldier',    name: '衛國禁軍乙', r: 2, c: 5 },
-      { tpl: 'strategist', name: '衛宮祝史',   r: 1, c: 4 },
-      { tpl: 'archer',     name: '衛國箭手甲', r: 0, c: 2 },
-      { tpl: 'archer',     name: '衛國箭手乙', r: 0, c: 6 }
-    ]
-  },
-  {
-    id: 'song_huan', dropMaterial: 'mat_song', cityLabel: '宋・商丘', x: 545, y: 800, req: 'wei_nanzi',
-    region: '主線第3站・宋國', name: '桓魋伐樹・微服突襲',
-    enemyScale: 1.42, startHex: 'li',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'turn_limit', maxTurns: 6, title: '兵貴神速', desc: '6 回合內全滅敵軍' }, rewardGold: 650, rewardExp: 160, firstClearEquip: 'lianshan', firstClearRecruit: 'p_zhonggong',
-    obstacles: [[2,1],[2,7],[4,2],[4,6],[6,1],[6,7]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[4,4],[4,3],[4,5],[3,4],[5,4],[3,5]],
-    enemySpawns: [
-      { tpl: 'elite',      name: '宋司馬・桓魋', r: 1, c: 4, eliteSkill: 'crush' },
-      { tpl: 'cavalry',    name: '桓魋輕騎甲',   r: 0, c: 1 },
-      { tpl: 'cavalry',    name: '桓魋輕騎乙',   r: 0, c: 7 },
-      { tpl: 'soldier',    name: '桓魋私兵甲',   r: 8, c: 2 },
-      { tpl: 'soldier',    name: '桓魋私兵乙',   r: 8, c: 6 },
-      { tpl: 'strategist', name: '宋軍巫祝',     r: 0, c: 4 },
-      { tpl: 'archer',     name: '伏林弓手',     r: 8, c: 4 }
-    ],
-    reinforcements: [
-      { tpl: 'cavalry',    name: '桓魋伏騎', r: 4, c: 0 },
-      { tpl: 'strategist', name: '宋軍秘祝', r: 4, c: 8 }
-    ]
-  },
-  {
-    id: 'lu_wucheng', dropMaterial: 'mat_wucheng', cityLabel: '魯・武城', x: 720, y: 750, req: 'song_huan',
-    region: '主線第4站・武城', name: '武城弦歌・禮樂教化',
-    enemyScale: 1.60, startHex: 'xun',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'taiji_count', targetCount: 2, title: '陰陽相濟', desc: '單場觸發 ≥ 2 次【太極合擊】' }, rewardGold: 700, rewardExp: 175, firstClearEquip: null, firstClearRecruit: 'p_ziyou',
-    obstacles: [[2,4],[3,4],[5,4],[6,4]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[4,1],[4,2],[3,1],[3,2],[5,1],[5,2]],
-    enemySpawns: [
-      { tpl: 'elite',      name: '齊軍都尉',   r: 4, c: 6, eliteSkill: 'rally' },
-      { tpl: 'soldier',    name: '齊國重甲甲', r: 2, c: 6 },
-      { tpl: 'soldier',    name: '齊國重甲乙', r: 6, c: 6 },
-      { tpl: 'cavalry',    name: '齊軍游騎',   r: 1, c: 7 },
-      { tpl: 'strategist', name: '齊軍隨軍策士', r: 4, c: 8 },
-      { tpl: 'archer',     name: '齊國弩手甲', r: 2, c: 8 },
-      { tpl: 'archer',     name: '齊國弩手乙', r: 7, c: 8 }
-    ],
-    reinforcements: [
-      { tpl: 'cavalry',    name: '齊軍援騎', r: 0, c: 7 },
-      { tpl: 'strategist', name: '齊軍秘策', r: 8, c: 7 }
-    ]
-  },
-  {
-    id: 'wei_xihe', dropMaterial: 'mat_xihe', cityLabel: '衛西・西河', x: 275, y: 620, req: 'lu_wucheng',
-    region: '主線第5站・西河', name: '設教西河・考據破甲',
-    enemyScale: 1.78, startHex: 'gen',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'first_kill', targetName: '西河統領', title: '擒賊擒王', desc: '首殺目標必須為【西河統領】' }, rewardGold: 750, rewardExp: 190, firstClearEquip: null, firstClearRecruit: 'p_zixia',
-    obstacles: [[2,3],[3,5],[4,4],[5,3],[6,5]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[6,6],[6,7],[7,6],[7,7],[5,7],[7,8]],
-    enemySpawns: [
-      { tpl: 'elite',      name: '西河統領',   r: 2, c: 2, eliteSkill: 'crush' },
-      { tpl: 'soldier',    name: '晉軍鐵衛甲', r: 3, c: 4 },
-      { tpl: 'cavalry',    name: '晉軍突騎',   r: 4, c: 1 },
-      { tpl: 'strategist', name: '晉軍軍師',   r: 1, c: 3 },
-      { tpl: 'archer',     name: '西河神射甲', r: 0, c: 2 },
-      { tpl: 'archer',     name: '西河神射乙', r: 0, c: 5 },
-      { tpl: 'archer',     name: '西河神射丙', r: 1, c: 7 }
-    ],
-    reinforcements: [
-      { tpl: 'cavalry',    name: '西河伏騎', r: 0, c: 0 },
-      { tpl: 'archer',     name: '西河伏弩', r: 4, c: 0 }
-    ]
-  },
-  {
-    id: 'chencai', dropMaterial: 'mat_chencai', cityLabel: '陳蔡荒野', x: 430, y: 865, req: 'wei_xihe',
-    region: '主線第6站・陳蔡之間', name: '陳蔡絕糧・破圍而出',
-    enemyScale: 1.95, startHex: 'kan',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'kong_hp_min', minPct: 50, title: '護師周全', desc: '孔子全程血量維持 ≥ 50%' }, rewardGold: 850, rewardExp: 210, firstClearEquip: null, firstClearRecruit: 'p_yanzhengzai',
-    obstacles: [[2,2],[2,6],[6,2],[6,6]],
-    modifiers: { lockHexagram: 'kan', starvationPct: 0.15, banNormalHeal: true },
-    playerSlots: [[4,4],[4,3],[4,5],[3,4],[5,4],[5,3]],
-    enemySpawns: [
-      { tpl: 'elite',      name: '陳蔡督軍',   r: 0, c: 4, eliteSkill: 'rally' },
-      { tpl: 'soldier',    name: '陳蔡圍兵甲', r: 0, c: 2 },
-      { tpl: 'soldier',    name: '陳蔡圍兵乙', r: 0, c: 6 },
-      { tpl: 'cavalry',    name: '陳蔡游騎甲', r: 4, c: 0 },
-      { tpl: 'cavalry',    name: '陳蔡游騎乙', r: 4, c: 8 },
-      { tpl: 'strategist', name: '陳蔡巫祝',   r: 8, c: 3 },
-      { tpl: 'archer',     name: '陳蔡弓手',   r: 8, c: 5 }
-    ],
-    reinforcements: [
-      { tpl: 'cavalry',    name: '陳蔡斷糧騎', r: 1, c: 0 },
-      { tpl: 'strategist', name: '陳蔡妖祝',   r: 1, c: 8 }
-    ]
-  },
-  {
-    id: 'chu_boss', dropMaterial: 'mat_chu', cityLabel: '楚・葉邑', x: 330, y: 965, req: 'chencai',
-    region: '主線第7站・楚國', name: '問津心魔（首領戰）',
-    enemyScale: 2.15, startHex: 'li',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'finish_hex', hexIds: ['li', 'qian'], hexNames: '離卦／乾卦', title: '順天應人', desc: '於【離卦】或【乾卦】生效時擊破最後一敵' }, rewardGold: 1200, rewardExp: 280, firstClearEquip: null, firstClearRecruit: 'p_boniu',
-    obstacles: [[2,2],[2,6],[5,2],[5,6]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[6,4],[6,3],[6,5],[7,4],[7,3],[7,5]],
-    enemySpawns: [
-      { tpl: 'boss',       name: '首領·心魔', r: 0, c: 4 },
-      { tpl: 'soldier',    name: '心魔護衛甲', r: 1, c: 3 },
-      { tpl: 'soldier',    name: '心魔護衛乙', r: 1, c: 5 },
-      { tpl: 'cavalry',    name: '妄念魔騎',   r: 2, c: 4 },
-      { tpl: 'strategist', name: '心魔蠱師',   r: 0, c: 2 },
-      { tpl: 'archer',     name: '妄念弓手甲', r: 1, c: 1 },
-      { tpl: 'archer',     name: '妄念弓手乙', r: 1, c: 7 }
-    ],
-    reinforcements: [
-      { tpl: 'cavalry',    name: '妄念伏騎甲', r: 3, c: 0 },
-      { tpl: 'cavalry',    name: '妄念伏騎乙', r: 3, c: 8 },
-      { tpl: 'strategist', name: '楚地心蠱師', r: 0, c: 4 }
-    ]
-  },
-  {
-    id: 'qi_jiagu', dropMaterial: 'mat_jiagu', cityLabel: '齊魯・夾谷', x: 820, y: 580, req: 'chu_boss',
-    region: '主線第8站・歸魯終章', name: '夾谷會盟・萊夷伏兵',
-    enemyScale: 2.35, startHex: 'zhen',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'turn_limit', maxTurns: 6, title: '兵貴神速', desc: '6 回合內全滅敵軍' }, rewardGold: 1300, rewardExp: 310, firstClearEquip: null, firstClearRecruit: null,
-    firstClearBonusItems: { suxiu: 2 },
-    obstacles: [[2,3],[2,5],[5,2],[5,6],[6,4]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[4,4],[4,3],[4,5],[3,4],[5,4],[5,3]],
-    enemySpawns: [
-      { tpl: 'elite',      name: '齊國司馬・犁彌', r: 0, c: 4, eliteSkill: 'rally' },
-      { tpl: 'cavalry',    name: '萊夷伏騎甲',     r: 2, c: 0 },
-      { tpl: 'cavalry',    name: '萊夷伏騎乙',     r: 2, c: 8 },
-      { tpl: 'cavalry',    name: '萊夷伏騎丙',     r: 7, c: 1 },
-      { tpl: 'soldier',    name: '齊國重甲甲',     r: 1, c: 3 },
-      { tpl: 'soldier',    name: '齊國重甲乙',     r: 1, c: 5 },
-      { tpl: 'strategist', name: '齊宮優施',       r: 0, c: 2 },
-      { tpl: 'archer',     name: '齊國伏弩甲',     r: 8, c: 4 },
-      { tpl: 'archer',     name: '齊國伏弩乙',     r: 7, c: 7 }
-    ],
-    reinforcements: [
-      { tpl: 'cavalry',    name: '萊夷奇兵甲', r: 0, c: 0 },
-      { tpl: 'cavalry',    name: '萊夷奇兵乙', r: 0, c: 8 },
-      { tpl: 'strategist', name: '齊軍暗策',   r: 8, c: 8 }
-    ]
-  },
-  {
-    id: 'lu_sandu', dropMaterial: 'mat_sandu', cityLabel: '魯・墮三都', x: 600, y: 635, req: 'qi_jiagu',
-    region: '主線第9站・歸魯終章', name: '墮三都・三桓圍城',
-    enemyScale: 2.55, startHex: 'gen',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'no_death', title: '全師而返', desc: '己方無人陣亡（不含召喚物）' }, rewardGold: 1500, rewardExp: 350, firstClearEquip: null, firstClearRecruit: null,
-    firstClearBonusItems: { suxiu: 2, bento: 2 },
-    obstacles: [[2,2],[2,6],[4,1],[4,7],[6,2],[6,6]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[7,4],[7,3],[7,5],[8,4],[8,3],[8,5]],
-    enemySpawns: [
-      { tpl: 'elite',      name: '季孫家宰・公山', r: 1, c: 4, eliteSkill: 'rally' },
-      { tpl: 'elite',      name: '孟孫家將・公斂', r: 2, c: 1, eliteSkill: 'crush' },
-      { tpl: 'elite',      name: '叔孫家臣・侯犯', r: 2, c: 7, eliteSkill: 'crush' },
-      { tpl: 'soldier',    name: '三桓鐵衛甲',     r: 3, c: 3 },
-      { tpl: 'soldier',    name: '三桓鐵衛乙',     r: 3, c: 5 },
-      { tpl: 'strategist', name: '季氏謀士甲',     r: 0, c: 3 },
-      { tpl: 'strategist', name: '孟氏謀士乙',     r: 0, c: 5 },
-      { tpl: 'archer',     name: '郈邑長弓甲',     r: 1, c: 0 },
-      { tpl: 'archer',     name: '費邑長弓乙',     r: 1, c: 8 }
-    ],
-    reinforcements: [
-      { tpl: 'elite',      name: '三桓援將', r: 0, c: 4, eliteSkill: 'crush' },
-      { tpl: 'cavalry',    name: '三桓突騎', r: 4, c: 0 },
-      { tpl: 'strategist', name: '季氏暗謀', r: 4, c: 8 }
-    ]
-  },
-  {
-    id: 'taishan_huolin', dropMaterial: 'mat_huolin', cityLabel: '泰山・獲麟', x: 695, y: 535, req: 'lu_sandu',
-    region: '最終章・泰山之巔', name: '獲麟絕筆（真正最終戰）',
-    enemyScale: 2.80, startHex: 'li',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'max_combo', maxUses: 2, title: '克己復禮', desc: '合體奧義使用次數 ≤ 2 次' }, rewardGold: 2200, rewardExp: 450, firstClearEquip: null, firstClearRecruit: null,
-    firstClearBonusItems: { suxiu: 3, bento: 3 },
-    obstacles: [[2,2],[2,6],[5,2],[5,6]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[7,4],[7,3],[7,5],[8,4],[8,3],[8,5]],
-    enemySpawns: [
-      { tpl: 'boss',       name: '首領·亂世心魔', r: 0, c: 3 },
-      { tpl: 'boss',       name: '首領·時代巨輪', r: 0, c: 5 },
-      { tpl: 'elite',      name: '禮崩樂壞之影',   r: 2, c: 4, eliteSkill: 'rally' },
-      { tpl: 'cavalry',    name: '霸道玄騎甲',     r: 1, c: 1 },
-      { tpl: 'cavalry',    name: '霸道玄騎乙',     r: 1, c: 7 },
-      { tpl: 'strategist', name: '縱橫詭辯師',     r: 1, c: 4 },
-      { tpl: 'archer',     name: '亂世流矢甲',     r: 3, c: 0 },
-      { tpl: 'archer',     name: '亂世流矢乙',     r: 3, c: 8 }
-    ],
-    reinforcements: [
-      { tpl: 'elite',      name: '亂世伏將', r: 0, c: 4, eliteSkill: 'rally' },
-      { tpl: 'cavalry',    name: '霸道伏騎', r: 4, c: 0 },
-      { tpl: 'strategist', name: '縱橫暗策', r: 4, c: 8 }
-    ]
-  },
-
-  // ---- 隱藏外傳 / 歷史支線 5 站 (9×9 硬核特化試煉) ----
-  {
-    id: 'ex_xingtan', dropMaterial: 'mat_xingtan', cityLabel: '曲阜・杏壇', x: 695, y: 655, req: 'lu_kuang', isSecret: true,
-    region: '隱藏外傳・杏壇', name: '杏壇論道（無雙試煉）',
-    enemyScale: 1.50, startHex: 'zhen',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'max_combo', maxUses: 2, title: '克己復禮', desc: '合體奧義使用次數 ≤ 2 次' }, rewardGold: 900, rewardExp: 220, firstClearEquip: null, firstClearRecruit: 'p_min',
-    obstacles: [[3,2],[3,6],[5,2],[5,6]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[7,4],[7,3],[7,5],[8,4],[8,3],[8,5]],
-    enemySpawns: [
-      { tpl: 'boss',       name: '幻影·心魔', r: 1, c: 4 },
-      { tpl: 'soldier',    name: '幻影盾衛甲', r: 2, c: 3 },
-      { tpl: 'soldier',    name: '幻影盾衛乙', r: 2, c: 5 },
-      { tpl: 'strategist', name: '幻影儒師',   r: 0, c: 4 },
-      { tpl: 'archer',     name: '幻影弓手甲', r: 0, c: 1 },
-      { tpl: 'archer',     name: '幻影弓手乙', r: 0, c: 7 }
-    ],
-    reinforcements: [
-      { tpl: 'cavalry',    name: '幻影伏騎', r: 4, c: 0 },
-      { tpl: 'strategist', name: '幻影秘師', r: 4, c: 8 }
-    ]
-  },
-  {
-    id: 'ex_weimu', dropMaterial: 'mat_weimu', cityLabel: '衛宮・帷幕', x: 370, y: 515, req: 'wei_nanzi', isSecret: true,
-    region: '隱藏支線・衛宮', name: '垂簾試探・環佩迷局',
-    enemyScale: 1.48, startHex: 'dui',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'first_kill', targetName: '帷幕統領', title: '擒賊擒王', desc: '首殺目標必須為【帷幕統領】' }, rewardGold: 750, rewardExp: 180, firstClearEquip: null, firstClearRecruit: 'p_nanzi',
-    obstacles: [[2,2],[2,6],[4,3],[4,5],[6,4]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[7,3],[7,4],[7,5],[8,2],[8,4],[8,6]],
-    enemySpawns: [
-      { tpl: 'elite',      name: '帷幕統領',   r: 2, c: 4, eliteSkill: 'crush' },
-      { tpl: 'cavalry',    name: '衛宮影衛甲', r: 1, c: 2 },
-      { tpl: 'cavalry',    name: '衛宮影衛乙', r: 1, c: 6 },
-      { tpl: 'strategist', name: '宮廷樂師甲', r: 0, c: 3 },
-      { tpl: 'archer',     name: '宮廷弩手乙', r: 0, c: 5 }
-    ],
-    reinforcements: [
-      { tpl: 'cavalry',    name: '帷幕暗衛', r: 3, c: 0 },
-      { tpl: 'strategist', name: '衛宮密祝', r: 3, c: 8 }
-    ]
-  },
-  {
-    id: 'ex_taishan', dropMaterial: 'mat_taishan', cityLabel: '泰山之側', x: 805, y: 675, req: 'song_huan', isSecret: true,
-    region: '隱藏支線・泰山', name: '苛政猛於虎',
-    enemyScale: 1.65, startHex: 'zhen',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'finish_hex', hexIds: ['zhen'], hexNames: '震卦', title: '順天應人', desc: '於【震卦】生效時擊破最後一敵' }, rewardGold: 800, rewardExp: 195, firstClearEquip: null, firstClearRecruit: 'p_taishan',
-    obstacles: [[1,3],[3,2],[4,4],[5,6],[7,5]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[6,1],[6,2],[7,1],[7,2],[6,3],[7,3]],
-    enemySpawns: [
-      { tpl: 'elite',      name: '苛政稅官長', r: 1, c: 6, eliteSkill: 'rally' },
-      { tpl: 'soldier',    name: '苛稅官兵甲', r: 1, c: 5 },
-      { tpl: 'cavalry',    name: '猛虎精銳甲', r: 2, c: 6 },
-      { tpl: 'cavalry',    name: '猛虎精銳乙', r: 3, c: 7 },
-      { tpl: 'strategist', name: '山林巫醫',   r: 0, c: 7 },
-      { tpl: 'archer',     name: '山林獵手',   r: 4, c: 8 }
-    ],
-    reinforcements: [
-      { tpl: 'cavalry',    name: '猛虎伏騎', r: 0, c: 4 },
-      { tpl: 'strategist', name: '苛政術官', r: 6, c: 8 }
-    ]
-  },
-  {
-    id: 'ex_feiyi', dropMaterial: 'mat_feiyi', cityLabel: '魯・費邑', x: 785, y: 835, req: 'lu_wucheng', isSecret: true,
-    region: '隱藏支線・費邑', name: '季氏伐顓臾',
-    enemyScale: 1.85, startHex: 'gen',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'reach_tile', r: 2, c: 4, tileName: '費邑城心', title: '登堂入室', desc: '我方任一武將抵達費邑城心 (2,4)' }, rewardGold: 850, rewardExp: 205, firstClearEquip: null, firstClearRecruit: 'p_ranyou',
-    obstacles: [[3,1],[3,2],[3,4],[3,6],[3,7],[6,3],[6,5]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[7,3],[7,4],[7,5],[8,2],[8,4],[8,6]],
-    enemySpawns: [
-      { tpl: 'elite',      name: '季氏大總管', r: 2, c: 4, eliteSkill: 'rally' },
-      { tpl: 'soldier',    name: '攻城重盾甲', r: 4, c: 3 },
-      { tpl: 'soldier',    name: '攻城重盾乙', r: 4, c: 5 },
-      { tpl: 'strategist', name: '季氏謀士',   r: 1, c: 4 },
-      { tpl: 'archer',     name: '費邑弩兵甲', r: 0, c: 2 },
-      { tpl: 'archer',     name: '費邑弩兵乙', r: 0, c: 6 }
-    ],
-    reinforcements: [
-      { tpl: 'cavalry',    name: '費邑援騎', r: 4, c: 0 },
-      { tpl: 'strategist', name: '季氏暗策', r: 4, c: 8 }
-    ]
-  },
-  {
-    id: 'ex_agu', dropMaterial: 'mat_agu', cityLabel: '魯南・阿谷', x: 605, y: 900, req: 'lu_wucheng', isSecret: true,
-    region: '隱藏支線・阿谷', name: '贈佩試心・清流問道',
-    enemyScale: 1.90, startHex: 'kan',
-    victoryType: 'annihilate',
-    primaryGoal: { type: 'taiji_count', targetCount: 3, title: '陰陽相濟', desc: '單場觸發 ≥ 3 次【太極合擊】' }, rewardGold: 850, rewardExp: 210, firstClearEquip: null, firstClearRecruit: 'p_agu',
-    obstacles: [[1,4],[4,1],[4,7],[7,4]],
-    modifiers: { lockHexagram: 'kan', starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[7,2],[7,3],[7,5],[7,6],[8,3],[8,5]],
-    enemySpawns: [
-      { tpl: 'elite',      name: '阿谷水師將', r: 2, c: 4, eliteSkill: 'crush' },
-      { tpl: 'cavalry',    name: '水澤武者甲', r: 1, c: 2 },
-      { tpl: 'cavalry',    name: '水澤武者乙', r: 1, c: 6 },
-      { tpl: 'strategist', name: '清流術士',   r: 0, c: 4 },
-      { tpl: 'archer',     name: '清流弓手甲', r: 0, c: 2 },
-      { tpl: 'archer',     name: '清流弓手乙', r: 0, c: 6 }
-    ],
-    reinforcements: [
-      { tpl: 'cavalry',    name: '阿谷伏騎', r: 3, c: 0 },
-      { tpl: 'strategist', name: '清流秘巫', r: 3, c: 8 }
-    ]
-  }
-];
-
+const DATA_STAGES = [];

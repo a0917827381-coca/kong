@@ -533,149 +533,11 @@ function undoPendingMove() {
 }
 
 
-function hasActiveAffix(affixId) {
-  return Boolean(activeStage && activeStage.affixes && activeStage.affixes.includes(affixId));
-}
-
-let activeCampaignDojoId = 'lu_kuang';
-async function startSelectedStage() {
-  const st = DATA_STAGES.find(s => s.id === saveData.selectedStageId) || DATA_STAGES[0];
-  activeCampaignDojoId = st.id;
-  await launchFixedCampaignDojo(st.id);
-}
-async function launchFixedCampaignDojo(stageId) {
-  const baseSt = DATA_STAGES.find(s => s.id === stageId) || DATA_STAGES[0];
-  const dojo = DATA_DOJO_CONFIG[baseSt.id] || {
-    size: 5, aiTier: 'master', startHex: 'qian',
-    playerStyle: '孔門精銳', playerPicks: ['p_kong','p_lu','p_hui','p_zixia','p_zhonggong'],
-    style: '名將對決', enemyPicks: ['p_zhonggong','p_min','p_boniu','p_taishan','p_yanzhengzai']
-  };
-  cleanupOnlinePvpListeners(false);
-  const stStory = typeof DATA_STORIES !== 'undefined' && DATA_STORIES[baseSt.id]?.preBattle;
-  if (stStory && !(saveData.seenStories || []).includes(baseSt.id + '_pre')) {
-    await StoryEngine.play(stStory, baseSt.id + '_pre', true);
-  }
-  pvpState.p1Picks = [...dojo.playerPicks];
-  pvpState.p1Commander = pvpState.p1Picks[0] || 'p_kong';
-  pvpState.p2Picks = [...dojo.enemyPicks];
-  pvpState.p2Commander = pvpState.p2Picks[0] || 'p_kong';
-  const dojoStage = Object.assign({}, baseSt, {
-    isPvp: true,
-    isAiPvp: true,
-    isCampaignDojo: true,
-    aiTier: dojo.aiTier,
-    teamSize: dojo.size,
-    startHex: dojo.startHex || 'qian',
-    victoryType: 'pvp',
-    obstacles: [[2, 2], [2, 6], [6, 2], [6, 6]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false }
-  });
-  launchPvpStage(dojoStage);
-}
+function hasActiveAffix() { return false; }
 
 function retryActiveBattle() {
-  if (isPvpBattle()) launchPvpStage(activeStage);
-  else if (activeStage) launchStage(activeStage);
-  else startSelectedStage();
-}
-
-function launchStage(stageObj) {
-  if (stageObj && stageObj.primaryGoal && stageObj.primaryGoal.type === 'kong_hp_min' && !saveData.deployedIds.includes('p_kong')) {
-    showInkDialog({
-      seal: '師',
-      sealTone: 'warn',
-      title: '需編入【孔子】出戰',
-      bodyHtml: `本關強制勝利條件為<strong>【${stageObj.primaryGoal.title}】</strong>（${stageObj.primaryGoal.desc}），請先至孔門營地將<strong>孔子</strong>編入出戰陣容！`,
-      actions: [
-        { label: '前往孔門營地', cls: 'primary', onClick: () => switchScene('camp') },
-        { label: '稍後再說', cls: '' }
-      ]
-    });
-    return;
-  }
-  activeStage = stageObj;
-  resetBattleGoalState();
-  document.getElementById('endOverlay').classList.remove('show');
-  switchScene('battle');
-  turnNumber = 1; hexFlipRemaining = (saveData.roster.p_kong?.equip?.weapon === 'ex_kong') ? 3 : 2; hexFlipUsedThisTurn = false; forecastVisible = false; xinzhaiDomainTurns = 0;
-  selectedUnitId = null; actionMode = 'move'; activeComboDef = null; pendingMove = null; activeSkillPen40 = false; activeUltOrCombo = false; ultAlertPendingIds.clear(); reinforcementWaveIdx = 0; bossTelegraphs = [];
-  reachableTiles.clear(); targetableTiles.clear(); lastPlayerAction = null;
-
-  if (activeStage.modifiers && activeStage.modifiers.lockHexagram) {
-    hexIndex = DATA_HEXAGRAMS.findIndex(h => h.id === activeStage.modifiers.lockHexagram);
-    hexLockedByStage = true; hexCountdown = 99;
-  } else {
-    const startIdx = activeStage.startHex ? DATA_HEXAGRAMS.findIndex(h => h.id === activeStage.startHex) : 0;
-    hexIndex = startIdx >= 0 ? startIdx : 0;
-    hexLockedByStage = false;
-    hexCountdown = hasActiveAffix('time_flows') ? 1 : 2;
-  }
-
-  grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
-  (activeStage.obstacles || []).forEach(([r, c]) => { grid[r][c] = 1; });
-  applyHexagramTerrain();
-
-  units = []; fallenAllies = [];
-  saveData.deployedIds.forEach((id, idx) => {
-    const slot = activeStage.playerSlots[idx] || [4, 4];
-    const pu = instantiateUnit(DATA_UNITS[id], slot[0], slot[1], id, saveData.roster[id]);
-    if (hasJade(pu, 'jade_houde')) pu.shield = (pu.shield || 0) + Math.round(pu.maxHp * 0.15);
-    units.push(pu);
-  });
-  const stageScale = activeStage.enemyScale || 1.0;
-  activeStage.enemySpawns.forEach((sp, idx) => {
-    const u = instantiateUnit(DATA_UNITS[sp.tpl], sp.r, sp.c, `e_${sp.tpl}_${idx}`, null, stageScale, sp.eliteSkill || null, sp.mirrorTpl || null);
-    if (sp.name) u.name = sp.name;
-    if (hasActiveAffix('hollow_fierce')) u.shield = (u.shield || 0) + 30;
-    units.push(u);
-  });
-
-  document.getElementById('logBox').innerHTML = ''; document.getElementById('unitLayer').innerHTML = '';
-  document.getElementById('hudLayer').innerHTML = ''; document.getElementById('ghostLayer').innerHTML = '';
-  unitAncMap.clear(); unitHudMap.clear(); unitCanvasDirty = true;
-  clearThreatPool(); VfxEngine.clear();
-  document.getElementById('forecastBar').style.display = 'none';
-  addLog(`=== 出征：${activeStage.cityLabel}・${activeStage.name} ===`, 'hex');
-  hexSeals = []; sealCounter = 0;
-  spawnHexSealsForHex(getHex().id, Math.random);
-  camZoomMode = 'closeup';
-  pendingAction = null; showCmdPopover = false;
-  const zBtn = document.getElementById('btnZoomToggle');
-  if (zBtn) { zBtn.textContent = '🔍全盤'; zBtn.classList.remove('overview'); }
-  initBoardPointerControls();
-  setState(STATE.ANIMATION_BUSY);
-  resizeBoard();
-  const lead = units.find(u => u.team === 'player' && u.hp > 0);
-  if (lead) focusCameraOn(lead.r, lead.c, true);
-  renderAll(); startAnimLoop();
-  battleEnemyFirst = false;
-  battleTurnLimitBonus = 0;
-  const stStory = DATA_STORIES[activeStage.id];
-  (async () => {
-    if (stStory && stStory.preBattle) {
-      await StoryEngine.play(stStory.preBattle, `${activeStage.id}_pre`, false);
-    }
-    const divRes = await playYinYangDivination();
-    if (divRes === 'yin') {
-      battleEnemyFirst = true;
-      battleTurnLimitBonus = 1;
-      units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower).forEach(u => { u.firstTurnGuardTurns = 2; });
-      const hasLim = Boolean(activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit');
-      addLog(`☯ 開局卜陰陽：卜得【陰象】敵軍先攻！我方獲【後發制人】前 2 回合額外減傷 30%${hasLim ? `，且回合上限 +1（共 ${getEffectiveTurnLimit()} 回合）` : ''}！`, 'hex');
-      renderAll();
-      await runEnemyTurnPhase(1, true);
-      if (gameState !== STATE.GAME_OVER && !checkVictoryOrDefeat()) {
-        setState(STATE.PLAYER_TURN);
-        renderAll();
-        showTurnBanner('player', turnNumber);
-      }
-    } else {
-      addLog(`☯ 開局卜陰陽：卜得【陽象】我方先攻！`, 'hex');
-      setState(STATE.PLAYER_TURN);
-      renderAll();
-      showTurnBanner('player', turnNumber);
-    }
-  })();
+  if (activeStage) launchPvpStage(activeStage);
+  else switchScene('map');
 }
 
 function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill = null, mirrorTplKey = null) {
@@ -3668,8 +3530,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     renderUnits();
     addLog(`⚠ ${target.name} 觸發【半血鎖血反撲】進入二階段並進入【絕學警覺】，釋放【心魔震懾波】清除 3 格內我軍增益並擊退！`, 'enemy');
     await sleep(240);
-    const stMid = DATA_STORIES[activeStage?.id]?.midBattle?.bossPhase2;
-    if (stMid) await StoryEngine.play(stMid, `${activeStage.id}_bossP2`, false);
+
     if (shouldBossHexSteal()) {
       await bossFlipHexagram(target);
     }
@@ -3841,25 +3702,6 @@ function applyHexagramTerrain() {
   if (getHex().waterMap) [[2,3],[2,4],[2,5],[3,2],[3,6],[4,2],[4,6],[5,2],[5,6],[6,3],[6,4],[6,5]].forEach(([r,c])=>{ if (grid[r][c]===0) grid[r][c]=2; });
 }
 
-
-function useItem(type) {
-  if (gameState !== STATE.PLAYER_TURN) return;
-  if (type === 'yarrow') {
-    if (saveData.items.yarrow <= 0) return;
-    if (!forecastVisible) { forecastVisible = true; renderItemModal(); return; }
-    saveData.items.yarrow--;
-    hexIndex = (hexIndex + 1 + Math.floor(Math.random()*(DATA_HEXAGRAMS.length-1))) % DATA_HEXAGRAMS.length;
-    applyHexagramTerrain(); AudioManager.play('bell'); persistSave(); renderItemModal(); renderAll(); return;
-  }
-  const u = getUnitById(selectedUnitId); if (!u || u.team !== 'player') { showInkDialog({ seal: '令', sealTone: 'info', title: '尚未選取目標武將', bodyHtml: '請先點選棋盤上一名<strong>我方武將</strong>，再開啟補給欄使用回復道具。', actions: [{ label: '知道了', cls: 'primary' }] }); return; }
-  if (hasActiveAffix('no_full_belly')) return;
-  if (type === 'potion' && !(activeStage.modifiers && activeStage.modifiers.banNormalHeal) && saveData.items.potion > 0) {
-    saveData.items.potion--; u.hp = Math.min(u.maxHp, u.hp + 40); AudioManager.play('guqin'); spawnFloatText(u.r,u.c,'+40 HP','heal');
-  } else if (type === 'bento' && saveData.items.bento > 0) {
-    saveData.items.bento--; u.hp = Math.min(u.maxHp, u.hp + 50); gainMorale(u, 1); AudioManager.play('guqin'); spawnFloatText(u.r,u.c,'+50HP/+1戰意','heal');
-  }
-  persistSave(); closeModal('itemModal'); renderAll();
-}
 
 function openHexModal(mode = 'kong') {
   const actTeam = getActiveControlTeam();
