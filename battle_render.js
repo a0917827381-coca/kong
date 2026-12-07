@@ -1287,7 +1287,7 @@ const VfxEngine = {
 };
 
 function getAttackVfxSpec(attacker) {
-  const id = attacker.id || '';
+  const id = getHeroKey(attacker) || attacker.id || '';
   const et = attacker.enemyType || '';
   if (id === 'p_zixia' || et === 'archer' || attacker.isTower) return { kind: 'arrow', color: id === 'p_zixia' ? '#8ec9c2' : '#ecd29b' };
   if (id === 'p_lu' || et === 'cavalry') return { kind: 'pierce', color: '#f0a45d' };
@@ -1349,7 +1349,7 @@ function playCutin(unitList, titleText, subText = '絕學奧義', isCombo = fals
         </div>`;
     } else {
       const mainU = unitList[0];
-      const glyph = (mainU && ULT_GLYPH_MAP[mainU.id]) || (mainU && mainU.char) || '絕';
+      const glyph = (mainU && ULT_GLYPH_MAP[getHeroKey(mainU)]) || (mainU && mainU.char) || '絕';
       const avatars = unitList.slice(0, 2).map(u => buildAvatarHtml(u.tplKey || u.id, 'lg', false)).join('');
       wrap.innerHTML = `
         <div class="cutin-bg-glyph">${glyph}</div>
@@ -1652,7 +1652,8 @@ function renderGrid() {
       if (actionMode === 'move' && reachableTiles.has(k)) cls += ' move-range';
       if (actionMode === 'basic' && targetableTiles.has(k)) cls += ' attack-range';
       if (['skill', 'ult', 'combo'].includes(actionMode) && targetableTiles.has(k)) {
-        cls += (sel && ((actionMode === 'skill' && ['p_kong', 'p_hui', 'p_min', 'p_ranyou', 'p_yanzhengzai'].includes(sel.id)) || (actionMode === 'ult' && sel.id === 'p_gong'))) ? ' heal-range' : ' special-range';
+        const selHk = sel ? getHeroKey(sel) : '';
+        cls += (sel && ((actionMode === 'skill' && ['p_kong', 'p_hui', 'p_min', 'p_ranyou', 'p_yanzhengzai'].includes(selHk)) || (actionMode === 'ult' && selHk === 'p_gong'))) ? ' heal-range' : ' special-range';
       }
       if (isPvpBattle() && PVP_ALTAR_SET.has(k)) {
         cls += (r === 4 && c === 4) ? ' altar-tile altar-center' : ' altar-tile';
@@ -2207,11 +2208,11 @@ function computePreviewInfo(u, mode, tr, tc) {
     const sk = DATA_SKILLS[u.basicId];
     const effYY = getEffectiveYinYang(u);
     const elemM = Math.max(effYY.includes('陰') ? hex.yinBoost : 1, effYY.includes('陽') ? hex.yangBoost : 1);
-    let pen = (syn.earthSky && u.id === 'p_kong') ? 0.30 : 0;
+    let pen = (syn.earthSky && getHeroKey(u) === 'p_kong') ? 0.30 : 0;
     if (sk.type === 'armor_pierce') pen = Math.max(pen, 0.45);
     let bMult = sk.mult || 1.0;
-    if (sk.type === 'zhong_still' && !u.moved) bMult *= (u.equip && u.equip.weapon === 'ex_zhonggong' ? 1.75 : 1.5);
-    if (u.stealthTurns > 0 && u.equip && u.equip.weapon === 'ex_nanzi') bMult *= 1.4;
+    if (sk.type === 'zhong_still' && !u.moved) bMult *= (hasExclusiveActive(u, 'ex_zhonggong') ? 1.50 : 1.45);
+    if (u.stealthTurns > 0) bMult *= 1.35;
     if (sk.type === 'yan_purify') bMult *= getYanPurifyMult(target);
     const dmg = calcDamage(stats.atk * bMult * elemM, getEffectiveStats(target).def * (1 - pen), false, target);
     const critPct = Math.min(100, Math.round((hex.critRate + (u.bonusCrit || 0) + (u.sealCritBonus || 0) + getTeamCmdCritBonus(u.team)) * 100));
@@ -2236,11 +2237,11 @@ function computePreviewInfo(u, mode, tr, tc) {
   if (mode === 'skill') {
     const sk = DATA_SKILLS[u.skillId];
     if (sk.type === 'charge_stun' && target) {
-      const dmg = calcDamage(stats.atk * sk.mult * hex.yangBoost, getEffectiveStats(target).def * 0.7, false, target);
+      const dmg = calcDamage(stats.atk * sk.mult * hex.yangBoost, getEffectiveStats(target).def * 0.55, false, target);
       const critPct = Math.min(100, Math.round((hex.critRate + 0.15 + getTeamCmdCritBonus(u.team)) * 100));
       return {
         title: `✦ ${sk.name} → ${target.name}`,
-        metrics: `預計傷害 <strong style="color:#e86b64;">${dmg}</strong>＋暈眩｜暴擊率 <strong style="color:#e8a15d;">${critPct}%</strong>｜太極：${willTaiji ? '<strong style="color:#ecd29b;">★ 觸發！</strong>' : '無'}`,
+        metrics: `預計 2 段總傷 <strong style="color:#e86b64;">${dmg}</strong>＋破防｜暴擊率 <strong style="color:#e8a15d;">${critPct}%</strong>｜太極：${willTaiji ? '<strong style="color:#ecd29b;">★ 觸發！</strong>' : '無'}`,
         confirmTxt: '✦ 確認施放'
       };
     }

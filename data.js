@@ -505,19 +505,19 @@ const DATA_JADE_SLIPS = {
     awakenDesc: '【䷁ 坤為地・合一】免坤移-1、大回合初與切坤獲 +45 盾｜【䷋ 天地否・相濟】遇乾血<60%受擊-20%、主動攻擊後+35盾。'
   },
   jade_shizhe: {
-    id: 'jade_shizhe', name: '逝者如斯', trigram: 'kan', stageId: 'chencai', sourceLabel: '坎卦本命天賦（顏回、冉伯牛、泰山婦人）',
+    id: 'jade_shizhe', name: '逝者如斯', trigram: 'kan', stageId: 'chencai', sourceLabel: '坎卦本命天賦（顏回、冉伯牛）',
     shortBase: '20%吸血轉盾・每回合自淨回血8%',
     baseDesc: '無視積水減速、造成傷害的 20% 轉為生命（溢出轉護盾上限 35% 血）；每大回合自動淨化 1 負面並回血 8%。',
     awakenDesc: '【䷜ 坎為水・合一】涉水不滯、主動行動後自淨1負面並回8%血｜【䷿ 火水未濟・相濟】遇離灼燒傷減半、每回合首傷+1戰意。'
   },
   jade_shashen: {
-    id: 'jade_shashen', name: '殺身成仁', trigram: 'li', stageId: 'qi_jiagu', sourceLabel: '離卦本命天賦（子路、子夏）',
+    id: 'jade_shashen', name: '殺身成仁', trigram: 'li', stageId: 'qi_jiagu', sourceLabel: '離卦本命天賦（子夏、泰山婦人）',
     shortBase: '殘血加攻穿防・附灼燒・開大減CD',
     baseDesc: '每損失 10% 血攻 +5%（血 <40% 穿防 30%）；普攻與絕招附 2 回合灼燒，施放大絕後全技能 CD -1。',
     awakenDesc: '【䷝ 離為火・合一】打負面／灼燒穿防 25% 且傷 +15%｜【䷾ 水火既濟・相濟】遇坎涉水不滯且本回合視為陽/陰雙全。'
   },
   jade_leili: {
-    id: 'jade_leili', name: '雷厲風行', trigram: 'zhen', stageId: 'song_huan', sourceLabel: '震卦本命天賦（冉有）',
+    id: 'jade_leili', name: '雷厲風行', trigram: 'zhen', stageId: 'song_huan', sourceLabel: '震卦本命天賦（子路、冉有）',
     shortBase: '移動增傷破盾・擊殺打帶跑',
     baseDesc: '本回合每移動 1 格下次傷害 +8%（移 ≥3 格無視護盾）；擊殺敵軍立刻獲得 1 次打帶跑撤退位移。',
     awakenDesc: '【䷲ 震為雷・合一】本回合每移1格傷+8%（上限+32%）、箭塔攻+20%｜【䷩ 風雷益・相濟】遇巽遠程每超1格暴擊+10%（上限+30%）。'
@@ -1052,14 +1052,14 @@ function buildUnitStatusDetailsHtml(u) {
   // 2. 動態增益 Buff
   if (u.buffTurns > 0) buffs.push(`⬆ <strong>振奮／受教</strong>：攻防 +20%、移動 +1（剩 ${u.buffTurns} 回合）`);
   if (u.hasteBuffTurns > 0) buffs.push(`🎵 <strong>武城弦歌</strong>：移動 +2、暴擊 +20%（剩 ${u.hasteBuffTurns} 回合）`);
-  if (u.guardTurns > 0) buffs.push(`🛡 <strong>防禦姿態</strong>：承受傷害 -25%（剩 ${u.guardTurns} 回合）`);
+  if (u.defStanceTurns > 0) buffs.push(`🛡 <strong>防禦姿態</strong>：承受傷害 -25%（剩 ${u.defStanceTurns} 回合）`);
   if (u.fortressTurns > 0) buffs.push(`🏯 <strong>宗廟之器</strong>：防禦 +80%、移動降為 0（剩 ${u.fortressTurns} 回合）`);
   if (u.invincibleTurns > 0) buffs.push(`✨ <strong>金身減傷</strong>：承受所有傷害 -50%（剩 ${u.invincibleTurns} 回合）`);
-  if (u.lockHpTurns > 0) buffs.push(`🔥 <strong>結纓鎖血</strong>：鎖血 1 點、攻擊 ×2、受擊必 150% 反擊（剩 ${u.lockHpTurns} 回合）`);
+  if (u.lockHpTurns > 0) buffs.push(`🔥 <strong>結纓鎖血</strong>：鎖血 1 點、攻擊 +60%、受擊必 140% 反擊（剩 ${u.lockHpTurns} 回合）`);
   if (u.reviveGuardTurns > 0) buffs.push(`🌟 <strong>英靈庇佑</strong>：復活後承受傷害 -50%（剩 ${u.reviveGuardTurns} 回合）`);
   if (u.stealthTurns > 0) buffs.push(`🌫 <strong>帷幕隱身</strong>：無法被單體鎖定，出手傷 +40%（剩 ${u.stealthTurns} 回合）`);
   if (u.dodgeCounterTurns > 0) buffs.push(`💫 <strong>機鋒反擊</strong>：80% 閃避並反擊挫銳 -1 階（剩 ${u.dodgeCounterTurns} 回合）`);
-  if (u.dodgeBonusTurns > 0) buffs.push(`🌊 <strong>浣紗身法</strong>：閃避率 +30%（剩 ${u.dodgeBonusTurns} 回合）`);
+  if (u.dodgeTurns > 0) buffs.push(`🌊 <strong>浣紗身法</strong>：閃避率 +30%（剩 ${u.dodgeTurns} 回合）`);
   if (u.motherShieldActive && u.shield > 0) buffs.push(`🏮 <strong>禮容護盾</strong>：當前護盾 ${u.shield} 點，護盾期間減傷 20% 且免疫控場與暴擊`);
   if (u.thornsShield > 0) buffs.push(`🦔 <strong>角力反傷</strong>：受近戰攻擊時反彈傷害（餘量 ${u.thornsShield}）`);
   if (u.fatalShield) buffs.push(`🪷 <strong>心齋抵死</strong>：可抵擋 1 次致命傷並轉為回血`);

@@ -744,9 +744,9 @@ function getAvailableCombo(u) {
   if (!used.combo_kong_hui && getTeamBondLv(t, 'kong_hui') >= 2 && kong && hui && manhattan(kong.r, kong.c, hui.r, hui.c) === 1 && kong.qi >= reqM('p_kong','p_hui') && hui.qi >= reqM('p_kong','p_hui') && (hk === 'p_kong' || hk === 'p_hui'))
     return { id: 'combo_kong_hui', name: '吾與點也', partners: [kong, hui], needTarget: false, desc: '全軍滿血淨化、其餘友軍 +2 戰意＋全場聖光審判真傷（每場限1次）！' };
   if (!used.combo_kong_lu && getTeamBondLv(t, 'kong_lu') >= 2 && kong && lu && manhattan(kong.r, kong.c, lu.r, lu.c) === 1 && kong.qi >= reqM('p_kong','p_lu') && lu.qi >= reqM('p_kong','p_lu') && (hk === 'p_kong' || hk === 'p_lu'))
-    return { id: 'combo_kong_lu', name: '死生有命', partners: [kong, lu], needTarget: true, desc: '雙人合攻 1.8× 穿防 50% 必暴斬首＋暈眩＋孔子瞬移（每場限1次）！' };
+    return { id: 'combo_kong_lu', name: '死生有命', partners: [kong, lu], needTarget: true, desc: '雙人合攻 2.2× 穿防 50% 必暴斬首＋暈眩＋孔子瞬移（每場限1次）！' };
   if (!used.combo_gong_wo && getTeamBondLv(t, 'gong_wo') >= 2 && gong && wo && manhattan(gong.r, gong.c, wo.r, wo.c) <= 2 && gong.qi >= 4 && wo.qi >= 4 && (hk === 'p_gong' || hk === 'p_wo'))
-    return { id: 'combo_gong_wo', name: '端木賜問', partners: [gong, wo], needTarget: true, desc: '扣除目標 45% 現血、戰意歸零＋懷疑人生 2 回合（每場限1次）！' };
+    return { id: 'combo_gong_wo', name: '端木賜問', partners: [gong, wo], needTarget: true, desc: '扣除目標 50% 現血、戰意歸零＋懷疑人生 3 回合（每場限1次）！' };
   if (!used.combo_ziyou_zixia && getTeamBondLv(t, 'ziyou_zixia') >= 2 && ziyou && zixia && manhattan(ziyou.r, ziyou.c, zixia.r, zixia.c) <= 3 && ziyou.qi >= 4 && zixia.qi >= 4 && (hk === 'p_ziyou' || hk === 'p_zixia'))
     return { id: 'combo_ziyou_zixia', name: '文學雙璧', partners: [ziyou, zixia], needTarget: false, desc: '天籟聚攏全敵＋萬箭齊發全場打擊（每場限1次）！' };
   if (!used.combo_kong_nanzi && getTeamBondLv(t, 'kong_nanzi') >= 2 && kong && nanzi && manhattan(kong.r, kong.c, nanzi.r, nanzi.c) === 1 && kong.qi >= 4 && nanzi.qi >= 4 && (hk === 'p_kong' || hk === 'p_nanzi'))
@@ -890,7 +890,7 @@ function computeTargetable(unit, mode) {
     const minR = (isPvpBattle() && getHeroKey(unit) === 'p_zixia') ? 2 : 1;
     for (let r = 0; r < GRID_SIZE; r++) for (let c = 0; c < GRID_SIZE; c++) {
       const d = manhattan(unit.r, unit.c, r, c);
-      if (d >= minR && d <= s.range) { const occ = getUnitAt(r, c); if (occ && occ.team !== unit.team) targets.add(keyOf(r, c)); }
+      if (d >= minR && d <= s.range) { const occ = getUnitAt(r, c); if (occ && occ.team !== unit.team && (occ.stealthTurns || 0) <= 0) targets.add(keyOf(r, c)); }
     }
     return applyPvpTauntFilter(unit, targets);
   }
@@ -898,7 +898,7 @@ function computeTargetable(unit, mode) {
   if (mode === 'combo') {
     const cb = getAvailableCombo(unit); if (!cb) return targets;
     if (!cb.needTarget) targets.add(keyOf(unit.r, unit.c));
-    else units.filter(e => e.team !== allyT && e.hp > 0).forEach(e => targets.add(keyOf(e.r, e.c)));
+    else units.filter(e => e.team !== allyT && e.hp > 0 && (e.stealthTurns || 0) <= 0).forEach(e => targets.add(keyOf(e.r, e.c)));
     return cb.needTarget ? applyPvpTauntFilter(unit, targets) : targets;
   }
   const sk = DATA_SKILLS[mode === 'skill' ? unit.skillId : unit.ultId]; if (!sk) return targets;
@@ -917,7 +917,7 @@ function computeTargetable(unit, mode) {
       const nr = unit.r + dr * st, nc = unit.c + dc * st;
       if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) break;
       const occ = getUnitAt(nr, nc);
-      if (occ && occ.team !== unit.team) targets.add(keyOf(nr, nc));
+      if (occ && occ.team !== unit.team && (occ.stealthTurns || 0) <= 0) targets.add(keyOf(nr, nc));
     }
   } else if (['heal_ap_aoe', 'link_guard', 'mother_shield'].includes(sk.type)) {
     const soloMin = (sk.type === 'link_guard' && isSoloHeroOnTeam(unit));
@@ -925,7 +925,7 @@ function computeTargetable(unit, mode) {
       .forEach(a => targets.add(keyOf(a.r, a.c)));
   } else if (sk.type === 'bribe') {
     if (isPvpBattle()) {
-      units.filter(e => e.team !== allyT && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) <= sk.range + rBonus)
+      units.filter(e => e.team !== allyT && e.hp > 0 && (e.stealthTurns || 0) <= 0 && manhattan(unit.r, unit.c, e.r, e.c) <= sk.range + rBonus)
         .forEach(e => targets.add(keyOf(e.r, e.c)));
     } else {
       const bribeCap = (unit.equip && unit.equip.weapon === 'ex_gong') ? 0.55 : 0.4;
@@ -934,7 +934,7 @@ function computeTargetable(unit, mode) {
     }
   } else if (['sleep', 'infight', 'mark_vuln', 'stealth_charm', 'three_tigers', 'agu_five_hits'].includes(sk.type)) {
     const minSkillR = (isPvpBattle() && sk.type === 'mark_vuln') ? 2 : 1;
-    units.filter(e => e.team !== unit.team && e.hp > 0 && manhattan(unit.r, unit.c, e.r, e.c) >= minSkillR && manhattan(unit.r, unit.c, e.r, e.c) <= sk.range + rBonus)
+    units.filter(e => e.team !== unit.team && e.hp > 0 && (e.stealthTurns || 0) <= 0 && manhattan(unit.r, unit.c, e.r, e.c) >= minSkillR && manhattan(unit.r, unit.c, e.r, e.c) <= sk.range + rBonus)
       .forEach(e => targets.add(keyOf(e.r, e.c)));
   } else if (sk.type === 'harsh_tax_curse') {
     for (let r = 0; r < GRID_SIZE; r++) for (let c = 0; c < GRID_SIZE; c++)
@@ -1449,7 +1449,7 @@ function promptPlayerCounter(attacker, defender, isCrush = false) {
 
     let passiveNoteHtml = '';
     if (defender.lockHpTurns > 0) {
-      passiveNoteHtml = `<div class="counter-passive-note">★ 【結纓而死】生效中：受擊後將額外多觸發 1 次 150% 狂暴反擊！</div>`;
+      passiveNoteHtml = `<div class="counter-passive-note">★ 【結纓而死】生效中：受擊後將額外多觸發 1 次 140% 狂暴反擊！</div>`;
     } else if (defender.dodgeCounterTurns > 0) {
       passiveNoteHtml = `<div class="counter-passive-note">★ 【贈佩試心】生效中：閃避成功時將額外多觸發 1 次 160% 機鋒反擊，挫銳對手 -1 階且自身 +1 階戰意！</div>`;
     } else if (hkDef === 'p_lu' && defender.hp < defender.maxHp * 0.5) {
@@ -1865,11 +1865,11 @@ async function executePlayerAction(unit, mode, tr, tc) {
           enemy.r = kr; enemy.c = kc; renderUnits(); spawnFloatText(enemy.r, enemy.c, '擊退！', 'info');
         }
       }
-      if (sk.type === 'hit_and_run') { grantPostMove = true; if (unit.equip && unit.equip.weapon === 'ex_ranyou') { unit.shield = (unit.shield || 0) + 25; spawnFloatText(unit.r, unit.c, '連弩盾+25', 'heal'); } }
+      if (sk.type === 'hit_and_run') { grantPostMove = true; if (hasExclusiveActive(unit, 'ex_ranyou')) { unit.shield = (unit.shield || 0) + 25; spawnFloatText(unit.r, unit.c, '連弩盾+25', 'heal'); } }
       if (sk.type === 'wo_confuse' && enemy.hp > 0) { if (combatRandom() < (hasExclusiveActive(unit, 'ex_wo') ? 0.70 : 0.60)) { if (!kejiImm) { enemy.confusedTurns = 1; spawnFloatText(enemy.r, enemy.c, '混亂！', 'info'); } else { spawnFloatText(enemy.r, enemy.c, '克己免混亂！', 'info'); } } loseMorale(enemy, 1, '利口挫銳'); }
       if (sk.type === 'ziyou_song') {
         const nearAllies = units.filter(a => a.team === allyT && a.hp > 0 && !a.isTower && manhattan(a.r, a.c, enemy.r, enemy.c) <= 2).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
-        const targetsToHeal = (unit.equip && unit.equip.weapon === 'ex_ziyou') ? nearAllies : nearAllies.slice(0, 1);
+        const targetsToHeal = hasExclusiveActive(unit, 'ex_ziyou') ? nearAllies : nearAllies.slice(0, 1);
         targetsToHeal.forEach(a => { const h = applyHealAmount(a, Math.round(Math.max(18, a.maxHp * 0.12) * hex.healMult)); spawnFloatText(a.r, a.c, `弦歌+${h}`, 'heal'); });
       }
       if (sk.type === 'nanzi_chime' && enemy.hp > 0) { if (!kejiImm) { enemy.defBreakTurns = getBoniuAdjustedDebuffTurns(enemy, 2); spawnFloatText(enemy.r, enemy.c, '心神失守', 'info'); } else { spawnFloatText(enemy.r, enemy.c, '克己免破防！', 'info'); } drainEnemyShaQi(enemy, 20); }
@@ -3414,7 +3414,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
       const refDmg = Math.max(10, Math.round(absorbedForThorns * 0.7));
       spawnFloatText(attacker.r, attacker.c, `反傷-${refDmg}`, 'dmg');
       attacker.hp = Math.max(0, attacker.hp - refDmg);
-      if (attacker.hp <= 0) { attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0; spawnFloatText(attacker.r, attacker.c, '反傷擊破！', 'info'); onUnitKilledForGoals(attacker); }
+      if (attacker.hp <= 0) { attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0; spawnFloatText(attacker.r, attacker.c, '反傷擊破！', 'info'); onUnitKilledForGoals(attacker); if (isHumanControlledTeam(attacker.team) && !attacker.isTower && !attacker.isSummon && !fallenAllies.includes(attacker)) fallenAllies.push(attacker); triggerLegacyInheritance(attacker); }
     }
     if (finalDmg <= 0) { renderUnits(); return; }
   }
@@ -3484,7 +3484,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     const refT = Math.max(8, Math.round(finalDmg * 0.25));
     spawnFloatText(attacker.r, attacker.c, `龜甲反傷-${refT}`, 'dmg');
     attacker.hp = Math.max(0, attacker.hp - refT);
-    if (attacker.hp <= 0) { attacker.animState = 'die'; attacker.animFrame = 0; }
+    if (attacker.hp <= 0) { attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0; spawnFloatText(attacker.r, attacker.c, '反傷擊破！', 'info'); onUnitKilledForGoals(attacker); if (isHumanControlledTeam(attacker.team) && !attacker.isTower && !attacker.isSummon && !fallenAllies.includes(attacker)) fallenAllies.push(attacker); triggerLegacyInheritance(attacker); }
   }
   if (target.isNeutral && target.hp <= 0) {
     await handleNeutralBeastKilled(target, attacker);
@@ -3679,6 +3679,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
         attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0;
         spawnFloatText(attacker.r, attacker.c, '反傷擊破！', 'info');
         onUnitKilledForGoals(attacker);
+        if (isHumanControlledTeam(attacker.team) && !attacker.isTower && !attacker.isSummon && !fallenAllies.includes(attacker)) fallenAllies.push(attacker);
+        triggerLegacyInheritance(attacker);
       }
       renderUnits();
     }
@@ -3759,6 +3761,7 @@ async function executeGongHexFlip(idx) {
     await sleep(360);
   } finally {
     actionLockBusy = false;
+    if (isOnlinePvp() && !onlinePvp.isReplaying) onlineCombatRng = null;
     setState(STATE.PLAYER_TURN);
     renderAll();
     pushOnlineSnapshot();
@@ -3924,6 +3927,7 @@ async function executeWeibianSanzhuo(idx) {
     addLog(`⚠ 韋編三絕異常已自動恢復：${err?.message || err}`, 'enemy');
   } finally {
     actionLockBusy = false;
+    if (isOnlinePvp() && !onlinePvp.isReplaying) onlineCombatRng = null;
     if (gameState !== STATE.GAME_OVER && currentScene === 'battle') {
       if (!checkVictoryOrDefeat()) {
         if (kong && kong.hp > 0 && kong.ap > 0 && !kong.moved) {
@@ -3931,6 +3935,7 @@ async function executeWeibianSanzhuo(idx) {
         }
         setState(STATE.PLAYER_TURN);
         renderAll();
+        pushOnlineSnapshot();
       }
     }
   }
