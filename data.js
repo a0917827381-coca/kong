@@ -564,12 +564,12 @@ const DATA_TRIGRAM_FORMATIONS = {
 
 // v4.0 角色專屬【逆命易卦】被動（每場限觸發 1 次，強行將天時改為自身本命卦）
 const DATA_NATAL_HEX_SHIFTS = {
-  p_lu:        { tri: 'zhen', trigger: 'low_hp',   title: '驚雷破陣', desc: '首次殘血(<50%)或開【結纓而死】時，強行改天時為【震卦】！' },
-  p_taishan:   { tri: 'li',   trigger: 'full_qi',  title: '怒火焚天', desc: '戰意首次達 5 階時，強行改天時為【離卦】！' },
-  p_zhonggong: { tri: 'gen',  trigger: 'low_hp',   title: '泰山鎮嶽', desc: '首次殘血(<50%)時，強行改天時為【艮卦】並獲 +45 護盾！' },
-  p_agu:       { tri: 'xun',  trigger: 'full_qi',  title: '清風破局', desc: '戰意首次達 5 階時，強行改天時為【巽卦】！' },
-  p_boniu:     { tri: 'kan',  trigger: 'low_hp',   title: '天喪玄水', desc: '首次殘血(<50%)時，強行改天時為【坎卦】！' },
-  p_nanzi:     { tri: 'dui',  trigger: 'full_qi',  title: '魅影傾澤', desc: '戰意首次達 5 階時，強行改天時為【兌卦】！' }
+  p_lu:        { tri: 'zhen', trigger: 'low_hp',   title: '驚雷破陣', desc: '擔任主帥或與主帥同卦時，首次殘血(<50%)或開【結纓而死】強行改天時為【震卦】！' },
+  p_taishan:   { tri: 'li',   trigger: 'full_qi',  title: '怒火焚天', desc: '擔任主帥或與主帥同卦時，戰意首次達 5 階強行改天時為【離卦】！' },
+  p_zhonggong: { tri: 'gen',  trigger: 'low_hp',   title: '泰山鎮嶽', desc: '擔任主帥或與主帥同卦時，首次殘血(<50%)強行改天時為【艮卦】並獲 +45 護盾！' },
+  p_agu:       { tri: 'xun',  trigger: 'full_qi',  title: '清風破局', desc: '擔任主帥或與主帥同卦時，戰意首次達 5 階強行改天時為【巽卦】！' },
+  p_boniu:     { tri: 'kan',  trigger: 'low_hp',   title: '天喪玄水', desc: '擔任主帥或與主帥同卦時，首次殘血(<50%)強行改天時為【坎卦】！' },
+  p_nanzi:     { tri: 'dui',  trigger: 'full_qi',  title: '魅影傾澤', desc: '擔任主帥或與主帥同卦時，戰意首次達 5 階強行改天時為【兌卦】！' }
 };
 
 function getTeamActiveFormations(team) {
@@ -1287,7 +1287,14 @@ function applyHealAmount(u, rawAmt, caster = null) {
   const kanHealB = (u.trigram === 'kan') ? getFormationVal(u.team, 'kan', 0.20, 0.30) : 0;
   const eff = Math.max(1, Math.round(rawAmt * yanCmdM * duiM * (1 + kanHealB) * (u.grievousTurns > 0 ? 0.5 : 1.0)));
   const real = Math.min(u.maxHp - u.hp, eff);
-  if (real > 0) u.hp += real;
+  if (real > 0) {
+    u.hp += real;
+    if (isPvpBattle() && getTeamCommander(u.team) === 'p_hui' && !u.huiCmdCdUsed && (u.skillCd || 0) > 0) {
+      u.huiCmdCdUsed = true;
+      u.skillCd = Math.max(0, u.skillCd - 1);
+      spawnFloatText(u.r, u.c, '簞瓢絕招CD-1', 'taiji');
+    }
+  }
   return real;
 }
 

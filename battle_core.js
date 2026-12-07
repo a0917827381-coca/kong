@@ -22,7 +22,6 @@ function getTeamCmdCritBonus(team) {
   if (!isPvpBattle()) return 0;
   const cmd = getTeamCommander(team);
   if (cmd === 'p_gong') return 0.10;
-  if (cmd === 'p_zixia') return 0.05;
   return 0;
 }
 function getQibingLevelForPicks(picks) {
@@ -135,6 +134,11 @@ function applyKunPureHexEntryShields() {
 
 function triggerHeroNatalHexShift(u, reasonLabel = '逆命易卦') {
   if (!u || u.hp <= 0 || u.natalHexShiftUsed || !u.trigram || awaitingOpeningDivination) return false;
+  if (isPvpBattle()) {
+    const cmdId = getTeamCommander(u.team);
+    const cmdTri = cmdId ? DATA_UNITS[cmdId]?.trigram : null;
+    if (getHeroKey(u) !== cmdId && u.trigram !== cmdTri) return false;
+  }
   const targetIdx = DATA_HEXAGRAMS.findIndex(h => h.id === u.trigram);
   if (targetIdx < 0 || hexIndex === targetIdx) return false;
   u.natalHexShiftUsed = true;
@@ -264,7 +268,9 @@ async function applyBurnStack(target, turns = 2, stacks = 1, sourceAttacker = nu
       if (target.hp <= 0 || (target.dotBurstCountThisRound || 0) >= MAX_DOT_BURST_PER_ROUND) break;
       target.dotBurstCountThisRound = (target.dotBurstCountThisRound || 0) + 1;
       triggered++;
-      const baseBurst = Math.max(18, Math.round(target.maxHp * 0.10));
+      const oppBurnTeam = (sourceAttacker && sourceAttacker.team) ? sourceAttacker.team : (target.team === 'player' ? 'enemy' : 'player');
+      const tsBurstMult = (isPvpBattle() && getTeamCommander(oppBurnTeam) === 'p_taishan') ? 1.25 : 1.0;
+      const baseBurst = Math.max(18, Math.round(target.maxHp * 0.10 * tsBurstMult));
       const burstDmg = isLiKan ? Math.max(1, Math.round(baseBurst * 0.5)) : baseBurst;
       spawnFloatText(target.r, target.c, isLiKan ? `🔥未濟減半爆燃-${burstDmg}` : `🔥滿層爆燃-${burstDmg}`, 'crit');
       VfxEngine.spawnRipple(target.r, target.c, '#f07167', 2, false);
@@ -747,7 +753,7 @@ function instantiateUnit(tpl, r, c, customId, prog, enemyScale = 1.0, eliteSkill
     internalBleedTurns: 0, bleedStacks: 0, dotBurstCountThisRound: 0, vulnerableTurns: 0, confusedTurns: 0, frozenTurns: 0,
     silenceTurns: 0, harshTaxTurns: 0, shakenTurns: 0, doubtTurns: 0, grievousTurns: 0, slowMoveTurns: 0, reflectTurns: 0, firstTurnGuardTurns: 0,
     atkDownTurns: 0, wuchengGuardTurns: 0, reviveGuardTurns: 0, motherShieldActive: false, haoranGuard: 0,
-    unactedGuardUsed: false, guqiongUsedThisRound: false, guardCountThisRound: 0, boniuAbsorbUsedThisRound: false, minAuraUsed: false, natalHexShiftUsed: false, qianCritPenUsed: false, kanCleanseBurstUsed: false,
+    unactedGuardUsed: false, guqiongUsedThisRound: false, guardCountThisRound: 0, boniuAbsorbUsedThisRound: false, minAuraUsed: false, natalHexShiftUsed: false, qianCritPenUsed: false, kanCleanseBurstUsed: false, huiCmdCdUsed: false, ranyouCmdQiUsed: false,
     sealAtkPct: 0, sealCritBonus: 0, sealPen30: false, sealBurnOnHit: false, sealPostMove: false, sealRangeBonus: 0, sealDmgRedTurns: 0,
     enemyTraits, cicadaReady: enemyTraits.includes('cicada'), vengefulStacks: 0,
     buffTurns: 0, hasteBuffTurns: 0, yaAtkBonus: 0,
@@ -836,7 +842,7 @@ function getEffectiveStats(u) {
   const cmdKey = getTeamCommander(u.team);
   const cmdDefM = (cmdKey === 'p_zhonggong') ? 1.20 : 1.0;
   const altarZhongDefM = (isPvpBattle() && getHeroKey(u) === 'p_zhonggong' && PVP_ALTAR_SET.has(keyOf(u.r, u.c))) ? 1.25 : 1.0;
-  const cmdT1Move = (cmdKey === 'p_ziyou' && turnNumber === 1) ? 1 : 0;
+  const cmdT1Move = 0;
   const sealAtkM = 1 + (u.sealAtkPct || 0);
   const gongGoldAtkM = (cmdKey === 'p_gong') ? (1 + Math.min(3, Math.floor(getTeamGold(u.team) / 500)) * 0.06) : 1.0;
   const atk = Math.round(u.baseAtk * hex.atkMult * slotStatM * shashenAtkM * vengefulM * buffM * jadeM * bossM * lockM * yaM * frozenAtkM * doubtM * vigorAtkM * hastePenM * atkDownM * sealAtkM * gongGoldAtkM);
@@ -1486,6 +1492,11 @@ function clearUnitDebuffs(u, skipDotBacklash = false) {
     u.boniuCmdCleanseUsed = true;
     gainMorale(u, 1, '克疾');
   }
+  if (beforeCnt > 0 && isPvpBattle() && getTeamCommander(u.team) === 'p_hui' && !u.huiCmdCdUsed && (u.skillCd || 0) > 0) {
+    u.huiCmdCdUsed = true;
+    u.skillCd = Math.max(0, u.skillCd - 1);
+    spawnFloatText(u.r, u.c, '簞瓢絕招CD-1', 'taiji');
+  }
   if (beforeCnt > 0 && u.trigram === 'kan') triggerKanFormationBacklash(u);
 }
 
@@ -1545,7 +1556,6 @@ function promptPlayerCounter(attacker, defender, isCrush = false) {
       if (basicSk.type === 'armor_pierce') pen = Math.max(pen, 0.45);
       if (hkDef === 'p_lu' && defender.hp < defender.maxHp * 0.5) pen = Math.max(pen, 0.30);
       let mult = basicSk.mult || 1.0;
-      if (getTeamCommander(defender.team) === 'p_lu') mult *= 1.15;
       if (basicSk.type === 'yan_purify') mult *= getYanPurifyMult(attacker);
       estBasicDmg = calcDamage(dStats.atk * mult * elemM, eStats.def * (1 - pen), false, attacker, defender);
     }
@@ -1649,11 +1659,9 @@ async function executePlayerCounter(defender, attacker, choice) {
       if (hkDef === 'p_lu' && defender.hp < defender.maxHp * 0.5) { pen = Math.max(pen, 0.30); spawnFloatText(defender.r, defender.c, '不屈穿防30%', 'taiji'); }
       if (hasJade(defender, 'jade_buqi') && attacker.hp >= attacker.maxHp * 0.95) pen = Math.max(pen, 0.30);
       if (hasJade(defender, 'jade_shashen') && defender.hp < defender.maxHp * 0.40) pen = Math.max(pen, 0.30);
-      if (getTeamCommander(defender.team) === 'p_lu' && (sk.range || 1) <= 1) pen = Math.max(pen, 0.15);
       let mult = sk.mult || 1.0;
       if (hasJade(defender, 'jade_budong')) mult *= 1.40;
       if (getUnitHexKey(defender) === 'gen_gen') mult *= 1.30;
-      if (getTeamCommander(defender.team) === 'p_lu') mult *= 1.15;
       if (sk.type === 'yan_purify') mult *= getYanPurifyMult(attacker);
       if (sk.type === 'taishan_wail') {
         const stacks = (attacker.buffTurns > 0 ? 1 : 0) + (attacker.shield > 0 ? 1 : 0) + countUnitDebuffs(attacker);
@@ -1911,7 +1919,6 @@ async function executePlayerAction(unit, mode, tr, tc) {
       const effYY = getEffectiveYinYang(unit);
       const elemM = Math.max(effYY.includes('陰') ? hex.yinBoost : 1, effYY.includes('陽') ? hex.yangBoost : 1);
       let pen = (syn.earthSky && getHeroKey(unit) === 'p_kong') ? 0.30 : 0;
-      if (isPvpBattle() && getTeamCommander(unit.team) === 'p_lu' && (sk.range || 1) <= 1) pen = Math.max(pen, 0.15);
       if (sk.type === 'armor_pierce') pen = Math.max(pen, 0.45);
       if (hasJade(unit, 'jade_buqi') && enemy.hp >= enemy.maxHp * 0.95) pen = Math.max(pen, 0.30);
       if (hasJade(unit, 'jade_shashen') && unit.hp < unit.maxHp * 0.40) pen = Math.max(pen, 0.30);
@@ -3142,18 +3149,17 @@ async function checkTaijiCombo(currUnit, targetEnemy) {
     const foeT = getFoeTeam(currUnit), allyT = getAllyTeam(currUnit);
     const curAtk = getEffectiveStats(currUnit).atk;
     let dmg = Math.round(22 + curAtk * 0.45) + (getHex().taijiBonus || 0) + (hasActiveAffix('harmony_diff') ? 45 : 0);
-    const isHuiCmdBoost = isPvpBattle() && getTeamCommander(allyT) === 'p_hui' && !(pvpState.huiTaijiBoostUsed && pvpState.huiTaijiBoostUsed[allyT]);
-    if (isHuiCmdBoost) {
+    const isZiyouCmdBoost = isPvpBattle() && getTeamCommander(allyT) === 'p_ziyou' && !(pvpState.huiTaijiBoostUsed && pvpState.huiTaijiBoostUsed[allyT]);
+    if (isZiyouCmdBoost) {
       if (!pvpState.huiTaijiBoostUsed) pvpState.huiTaijiBoostUsed = { player: false, enemy: false };
       pvpState.huiTaijiBoostUsed[allyT] = true;
-      dmg = Math.round(dmg * 1.35);
     }
     const duiTaijiB = getFormationVal(allyT, 'dui', 0.35, 0.55);
     if (duiTaijiB > 0) dmg = Math.round(dmg * (1 + duiTaijiB));
     const victim = (targetEnemy && targetEnemy.hp > 0 && targetEnemy.team !== allyT) ? targetEnemy : units.filter(e => e.team === foeT && e.hp > 0)[0];
     const hasHeer = hasJade(prev, 'jade_heer') || hasJade(currUnit, 'jade_heer');
     if (victim) {
-      spawnVfx(victim.r, victim.c, true, isHuiCmdBoost ? '簞瓢太極！' : '太極合擊！', 'taiji', '#ecd29b'); triggerCameraShake(4, 180); spawnFloatText(victim.r, victim.c, `太極 +${dmg}`, 'taiji');
+      spawnVfx(victim.r, victim.c, true, isZiyouCmdBoost ? '弦歌太極！' : '太極合擊！', 'taiji', '#ecd29b'); triggerCameraShake(4, 180); spawnFloatText(victim.r, victim.c, `太極 +${dmg}`, 'taiji');
       victim._isTaijiHit = true;
       await applyDamage(victim, dmg, false, true, currUnit);
       victim._isTaijiHit = false;
@@ -3175,18 +3181,17 @@ async function checkTaijiCombo(currUnit, targetEnemy) {
         }
       }
     }
-    const isKongCmd = isPvpBattle() && getTeamCommander(allyT) === 'p_kong';
     const hasDuiPure = (getUnitHexKey(prev) === 'dui_dui' || getUnitHexKey(currUnit) === 'dui_dui');
     [prev, currUnit].forEach(u => {
-      const th = isKongCmd ? Math.round(u.maxHp * 0.15) : 12;
+      const th = isZiyouCmdBoost ? Math.round(u.maxHp * 0.15) : 12;
       applyHealAmount(u, th + (hasDuiPure ? Math.round(u.maxHp * 0.10) : 0), u);
       if (hasDuiPure) {
         u.shield = (u.shield || 0) + 15;
         spawnFloatText(u.r, u.c, '兌為澤+10%血/+15盾', 'heal');
       }
-      if (isHuiCmdBoost) {
+      if (isZiyouCmdBoost) {
         u.skillCd = Math.max(0, (u.skillCd || 0) - 1);
-        spawnFloatText(u.r, u.c, '簞瓢絕招CD-1', 'taiji');
+        spawnFloatText(u.r, u.c, '弦歌回血15%/CD-1', 'taiji');
       }
       gainMorale(u, 1);
     });
@@ -3196,7 +3201,7 @@ async function checkTaijiCombo(currUnit, targetEnemy) {
         spawnFloatText(a.r, a.c, '和而不同+1戰意', 'info');
       });
     }
-    addLog(`★ 【太極合擊】(${prev.name}×${currUnit.name}) 追加 ${dmg} 真傷並雙方 +1 戰意${isKongCmd ? '、主帥加護回血15%' : ''}！`, 'taiji');
+    addLog(`★ 【太極合擊】(${prev.name}×${currUnit.name}) 追加 ${dmg} 真傷並雙方 +1 戰意${isZiyouCmdBoost ? '、子游主帥加護回血15%且CD-1' : ''}！`, 'taiji');
   }
 }
 
@@ -3212,6 +3217,8 @@ function calcDamage(atk, def, isCrit, target, attacker = null) {
   if (attacker && attacker.hasTigerPen) effDef = effDef * 0.75;
   if (attacker && attacker.sealPen30) effDef = effDef * 0.70;
   if (attacker && target && getUnitHexKey(attacker) === 'li_li' && (countUnitDebuffs(target) > 0 || target.burnTurns > 0)) effDef = effDef * 0.75;
+  if (attacker && target && isPvpBattle() && getTeamCommander(attacker.team) === 'p_zixia' && target.burnTurns > 0) effDef = effDef * 0.80;
+  if (attacker && actionLockBusy && isPvpBattle() && getTeamCommander(attacker.team) === 'p_lu' && (turnNumber === 1 || (attacker.moveDistThisTurn || 0) >= 3)) effDef = effDef * 0.80;
   if (isCrit && attacker && actionLockBusy && !attacker.qianCritPenUsed) {
     const qPen = getFormationVal(attacker.team, 'qian', 0.30, 0.45);
     if (qPen > 0) {
@@ -3397,7 +3404,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     if (tCmd === 'p_nanzi' && turnNumber === 1) finalDmg = Math.max(1, Math.round(finalDmg * 0.85));
     if (tCmd === 'p_ziyou' && (target.stunned || target.frozenTurns > 0 || target.sleepTurns > 0)) finalDmg = Math.max(1, Math.round(finalDmg * 0.65));
     if (aCmd === 'p_nanzi' && targetHadDebuffs) finalDmg = Math.round(finalDmg * 1.15);
-    if (aCmd === 'p_taishan' && (target.shield || 0) > 0) finalDmg = Math.round(finalDmg * 1.25);
+    if (aCmd === 'p_taishan' && (target.shield || 0) > 0) finalDmg = Math.round(finalDmg * 1.20);
+    if (aCmd === 'p_lu' && actionLockBusy && (turnNumber === 1 || (attacker.moveDistThisTurn || 0) >= 3)) finalDmg = Math.round(finalDmg * 1.10);
   }
   // 【太初・獲麟神劍】所有攻擊額外追加 35% 無視防禦真實傷害
   if (!isTrue && attacker && attacker.equip && attacker.equip.weapon === 'tai_chu_sword') {
@@ -3585,10 +3593,19 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     gainMorale(target, 1);
     spawnFloatText(target.r, target.c, minCleansed ? '蘆衣+65盾/淨/+1戰意' : '蘆衣+65盾/+1戰意', 'heal');
   }
-  // 冉有主帥光環：主動攻擊擊殺或破盾獲得 25 護盾
-  if (isPvpBattle() && attacker && attacker.hp > 0 && attacker.team !== target.team && getTeamCommander(attacker.team) === 'p_ranyou' && (target.hp <= 0 || brokeShieldNow)) {
-    attacker.shield = (attacker.shield || 0) + 25;
-    spawnFloatText(attacker.r, attacker.c, '足兵+25盾', 'heal');
+  // 孔子主帥光環：全隊暴擊命中額外回血 10%
+  if (isPvpBattle() && isCrit && finalDmg > 0 && attacker && attacker.hp > 0 && attacker.team !== target.team && getTeamCommander(attacker.team) === 'p_kong') {
+    const kh = applyHealAmount(attacker, Math.round(attacker.maxHp * 0.10), attacker);
+    if (kh > 0) spawnFloatText(attacker.r, attacker.c, `浩然暴癒+${kh}`, 'heal');
+  }
+  // 冉有主帥光環：主動攻擊擊殺或暴擊獲得 30 護盾並 +1 戰意（每回合限 1 次）
+  if (isPvpBattle() && actionLockBusy && attacker && attacker.hp > 0 && attacker.team !== target.team && getTeamCommander(attacker.team) === 'p_ranyou' && (target.hp <= 0 || isCrit)) {
+    attacker.shield = (attacker.shield || 0) + 30;
+    if (!attacker.ranyouCmdQiUsed) {
+      attacker.ranyouCmdQiUsed = true;
+      gainMorale(attacker, 1, '足兵');
+    }
+    spawnFloatText(attacker.r, attacker.c, '足兵+30盾', 'heal');
   }
   // v2.0 洛水靈龜受擊反傷 25% ＋ 中立靈獸擊殺尾刀獎勵
   if (target.isNeutral && target.neutralKind === 'turtle' && !isTrue && attacker && attacker.hp > 0 && attacker.team !== 'neutral' && finalDmg > 0) {

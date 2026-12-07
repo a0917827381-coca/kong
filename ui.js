@@ -852,7 +852,20 @@ const DATA_GUIDE_BOOK = {
       ]
     },
     {
-      seal: '天', tone: 'cyan', title: '八純卦天時速查', sub: '每 2 大回合輪轉一次',
+      seal: '陣', tone: 'gold', title: '八大單卦常駐卦陣', sub: '7×2+1 雙核成陣・天時×1.5',
+      bullets: [
+        '<strong>☀️ 乾陣（孔子1人即啟）</strong>：全隊暴+15%、暴傷+25%，首暴穿防30%。',
+        '<strong>🔥 離陣（子夏/泰山）</strong>：離將攻必疊灼燒，目標每層灼燒增傷+8%。',
+        '<strong>⚡ 震陣（子路/冉有）</strong>：震將移+1、每移1格+10%傷，擊殺或暴擊可撤退。',
+        '<strong>⛰️ 艮陣（仲弓/閔子騫）</strong>：艮將未移減傷25%，受擊反彈防禦40%真傷。',
+        '<strong>🌬️ 巽陣（阿谷/宰我）</strong>：巽將閃避+20%，閃避或睡眠/沉默額外挫銳-1。',
+        '<strong>💧 坎陣（顏回/冉伯牛）</strong>：坎將受療+20%，首淨/轉厄反彈3格2層內傷。',
+        '<strong>🌍 坤陣（子貢/顏徵在）</strong>：坤將與召喚物每回+35盾、有盾免暴、召傷+25%。',
+        '<strong>🌊 兌陣（子游/南子）</strong>：全隊太極+35%傷附易傷，兌將打負面+20%傷。'
+      ]
+    },
+    {
+      seal: '天', tone: 'cyan', title: '八純卦天時速查', sub: '每 2 大回合輪轉・同卦陣×1.5',
       customHtml: `<div class="guide-hex-grid">
         <div class="guide-hex-item"><strong>乾</strong>：攻+25%、暴+30%</div>
         <div class="guide-hex-item"><strong>坤</strong>：防+50%、移-1</div>
@@ -862,13 +875,15 @@ const DATA_GUIDE_BOOK = {
         <div class="guide-hex-item"><strong>巽</strong>：射程+1、暴+10%</div>
         <div class="guide-hex-item"><strong>艮</strong>：未移減傷30%、防+20%</div>
         <div class="guide-hex-item"><strong>兌</strong>：治療+30%、太極+20傷</div>
-      </div>`
+      </div><div style="margin-top:8px; font-size:0.73rem; color:#ecd29b;">★ 當場地天時與己方常駐【單卦卦陣】同卦時，該卦陣所有效果自動增幅至 <strong>1.5×</strong>！</div>`
     },
     {
-      seal: '易', tone: 'purple', title: '主動改寫天時', sub: '孔子韋編・子貢以財易卦',
+      seal: '易', tone: 'purple', title: '改寫天時與逆命易卦', sub: '主動切卦・主帥同卦逆命',
       bullets: [
-        '<strong>孔子【韋編三絕】</strong>：0 AP、戰意 ≥2（非主帥降 1 階，每場 2 次），任選八純卦並觸發全軍戰吼。',
-        '<strong>子貢【以財易卦】</strong>：0 AP、耗 <span class="sk-num">300</span> 兩（每場 1 次），任選八純卦（無戰吼）。'
+        '<strong>主動切卦</strong>：孔子【韋編三絕】（0 AP、戰意≥2、含戰吼）；子貢【以財易卦】（0 AP、300兩）。',
+        '<strong>【逆命易卦】</strong>（每場1次，<strong>僅當主帥或與主帥同卦時觸發</strong>）：',
+        '殘血(&lt;50%)改卦：<strong>子路→震</strong>（開大絕亦可）、<strong>仲弓→艮(+45盾)</strong>、<strong>冉伯牛→坎</strong>。',
+        '滿戰意(5階)改卦：<strong>泰山婦人→離</strong>、<strong>阿谷處女→巽</strong>、<strong>南子→兌</strong>。'
       ]
     },
     {
@@ -926,10 +941,10 @@ const DATA_GUIDE_BOOK = {
     {
       seal: '帥', tone: 'gold', title: '15 主帥光環速查', sub: '鐵壁・控場・爆發・天時',
       bullets: [
-        '<strong>鐵壁</strong>：仲弓(防+20%/克己55%)｜閔子騫(破半血+65盾淨+1意)｜顏徵在(開局+40盾/受療+20%)',
-        '<strong>控場</strong>：宰我(普攻35%挫銳)｜冉伯牛(負面-1回合/首淨+1意)｜子游(T1移+1/受控-35%傷)｜南子(T1-15%傷/打負面+15%)',
-        '<strong>爆發</strong>：子路(近戰穿防15%/反擊+15%)｜子夏(程+1/暴+5%)｜泰山婦人(打盾+25%)｜冉有(殺/破盾+25盾)｜阿谷(閃+15%/閃回10%血挫銳)',
-        '<strong>天時</strong>：孔子(太極回15%/切卦不降意)｜顏回(血+8%/首發太極+35%且CD-1)｜子貢(+400兩/暴+10%/每500兩攻+6%)'
+        '<strong>乾・離</strong>：孔子(暴擊回10%血/切卦不降意)｜子夏(程+1/打灼燒穿防20%)｜泰山(打盾+20%/灼燒爆燃+25%)',
+        '<strong>震・艮</strong>：子路(T1或移≥3穿防20%傷+10%)｜冉有(殺/暴+30盾首+1意)｜仲弓(防+20%/克己55%)｜閔子騫(破半血+65盾淨+1意)',
+        '<strong>巽・坎</strong>：阿谷(閃+15%/閃回10%血挫銳)｜宰我(普攻35%挫銳)｜顏回(血+10%/首療淨CD-1)｜冉伯牛(負面-1回/首淨+1意)',
+        '<strong>坤・兌</strong>：子貢(+400兩/暴+10%/持金加攻)｜顏徵在(開局+40盾/受療+20%)｜子游(首太極回15%血CD-1/受控-35%傷)｜南子(T1-15%傷/打負面+15%)'
       ]
     },
     {

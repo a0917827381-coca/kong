@@ -7,33 +7,33 @@ const DATA_COMMANDER_AURAS = {
   p_min:        { name: '蘆衣護心', desc: '全隊首次血量跌破 50% 時，自動獲得 65 點護盾、淨化 1 負面並 +1 階戰意' },
   p_yanzhengzai:{ name: '聖母慈光', desc: '全隊開局自帶 40 點護盾，且受治療量 +20%' },
   p_boniu:      { name: '克疾安身', desc: '全隊承受負面持續時間 -1 回合(最低1)，每回合首次淨化 +1 戰意' },
-  p_ziyou:      { name: '弦歌鎮心', desc: '全隊首回合移動 +1，且受控期間減傷 35%' },
+  p_ziyou:      { name: '弦歌鎮心', desc: '每大回合首次【太極合擊】雙方回血 15% 且絕招 CD -1，且全隊受控期間減傷 35%' },
   p_gong:       { name: '貨殖通神', desc: '全隊初始軍資金 +400 兩、暴擊率 +10%，且每持有 500 兩全隊（含召喚物）攻擊 +6%（上限 +18%）' },
   p_wo:         { name: '折衝樽俎', desc: '全隊普攻命中 35% 機率額外挫銳對手 -1 階' },
-  p_ranyou:     { name: '足兵足食', desc: '全隊主動攻擊後若擊殺或破盾，獲得 25 點護盾' },
+  p_ranyou:     { name: '足兵足食', desc: '全隊主動攻擊擊殺或暴擊時獲 30 護盾，並額外 +1 階戰意（每人每回合限 1 次）' },
   p_agu:        { name: '清流身法', desc: '全隊常駐閃避 +15%，閃避成功回復 10% 最大生命並挫銳進攻者 -1 階' },
   p_nanzi:      { name: '帷幕籌謀', desc: '全隊首回合減傷 15%，攻擊帶負面目標傷害 +15%' },
-  p_lu:         { name: '勇冠三軍', desc: '全隊近戰攻擊無視 15% 防禦，普攻反擊傷害 +15%' },
-  p_zixia:      { name: '穿楊雅射', desc: '全隊射程 +1，暴擊率 +5%' },
-  p_taishan:    { name: '破苛伐暴', desc: '全隊對帶有護盾的敵軍傷害 +25%' },
-  p_kong:       { name: '浩然正氣', desc: '全隊觸發太極合擊額外回血 15%，且【韋編三絕】不降戰意' },
-  p_hui:        { name: '簞瓢樂道', desc: '全隊最大生命 +8%，且每大回合首次觸發【太極合擊】傷害 +35% 並使雙方絕招 CD -1' }
+  p_lu:         { name: '勇冠三軍', desc: '全隊首回合及本回合移動 ≥3 格時，主動攻擊穿防 20% 且傷害 +10%' },
+  p_zixia:      { name: '穿楊雅射', desc: '全隊射程 +1，且攻擊【灼燒】目標額外無視 20% 防禦' },
+  p_taishan:    { name: '破苛伐暴', desc: '全隊對帶護盾目標傷害 +20%，且敵軍承受【灼燒】結算與爆燃傷害 +25%' },
+  p_kong:       { name: '浩然正氣', desc: '全隊暴擊命中額外回血 10%，且【韋編三絕】不降戰意' },
+  p_hui:        { name: '簞瓢樂道', desc: '全隊最大生命 +10%，且每人每回合首次受治療或淨化時絕招 CD -1' }
 };
 const DATA_HERO_PASSIVES = {
   p_kong:        '【韋編三絕】0 AP、戰意 ≥2 階（非主帥降 1 階，每場 2 次）任選八純卦＋全軍戰吼；天生陽/陰雙全。',
-  p_lu:          '【逆命易卦・驚雷破陣】首次殘血(<50%)或開大絕時強行改天時為【震卦】！HP<50%反擊穿防 30%。',
+  p_lu:          '【逆命易卦・驚雷破陣】主帥或與主帥同卦時，首次殘血(<50%)或開大絕強改【震卦】！HP<50%反擊穿防 30%。',
   p_hui:         '【陋巷抵死】戰意達 2 階專武開鋒時獲 1 次抵死護盾；【一簞食】主目標再動且絕招 CD -1。',
   p_gong:        '【以財易卦】0 AP 耗 300 兩改寫天時（每場 1 次，無戰吼）；【重金買命】250 兩真傷斬殺（≤50%血×1.6）並挫銳 -1。',
   p_wo:          '【特權反擊・反唇相譏】受擊時可免費反擊 3 格內進攻者（CD 2），沉默 1 回合並挫銳 -1 階！',
   p_min:         '【常駐共患難＋援護盾擊】自動替周圍 2 格最低血友軍分攤 50% 傷害並每回合首傷 +1 戰意，隨即盾擊降攻 -20%！',
-  p_boniu:       '【逆命易卦・天喪玄水】首次殘血(<50%)強行改天時為【坎卦】！每回合自動替 2 格友軍吸收硬控並 +1 戰意。',
-  p_zhonggong:   '【逆命易卦・泰山鎮嶽】首次殘血(<50%)強行改天時為【艮卦】＋45盾！免積水、站杏壇防+25%免擊退、擋刀震退。',
+  p_boniu:       '【逆命易卦・天喪玄水】主帥或與主帥同卦時，首次殘血(<50%)強改【坎卦】！每回合替 2 格友吸硬控並 +1 戰意。',
+  p_zhonggong:   '【逆命易卦・泰山鎮嶽】主帥或與主帥同卦時，首次殘血(<50%)強改【艮卦】＋45盾！免積水、站杏壇防+25%免擊退。',
   p_ranyou:      '【工兵箭塔】普攻觸發打帶跑並獲 25 盾；所建箭塔繼承 70% 血 / 85% 攻、射程 4。',
   p_ziyou:       '【雅樂清控】普攻為目標 2 格內全體友軍補 12% 血；【武城弦歌】解除所有控場並賦予 1 回合減傷 20%。',
   p_zixia:       '【狙擊盲區】普攻、絕招與反擊皆有【1 格近身盲區】；二階專武未移動時額外 +1 射程（達 5 格）。',
-  p_nanzi:       '【逆命易卦・魅影傾澤】戰意首次滿 5 階強行改天時為【兌卦】！隱身出手傷+35%，絕招奪意混亂。',
-  p_taishan:     '【逆命易卦・怒火焚天】戰意首次滿 5 階強行改天時為【離卦】！普攻竊盾 25，苛政十字真傷擊殺刷 CD。',
-  p_agu:         '【逆命易卦・清風破局】戰意首次滿 5 階強行改天時為【巽卦】！二階專武閃避+20%，贈佩試心 80% 閃反挫銳。',
+  p_nanzi:       '【逆命易卦・魅影傾澤】主帥或與主帥同卦時，戰意首滿 5 階強改【兌卦】！隱身出手傷+35%，絕招奪意混亂。',
+  p_taishan:     '【逆命易卦・怒火焚天】主帥或與主帥同卦時，戰意首滿 5 階強改【離卦】！普攻竊盾 25，苛政十字真傷刷 CD。',
+  p_agu:         '【逆命易卦・清風破局】主帥或與主帥同卦時，戰意首滿 5 階強改【巽卦】！專武閃+20%，贈佩試心 80% 閃反挫銳。',
   p_yanzhengzai: '【聖母群盾】普攻對戰意 ≥3 敵增傷 35% 並挫銳 -1；絕招十字群盾 +90 免控；大絕復活繼承 2 階戰意。'
 };
 let pvpModalContext = 'online'; // 'online' | 'tower15'
@@ -1680,7 +1680,7 @@ function launchPvpStage(stageObj, presetDiv = null) {
     const cmd = pvpState.commanders[teamKey];
     const qb = pvpState.qibingLevel[teamKey] || 0;
     let hpMult = 1.0;
-    if (cmd === 'p_hui') hpMult += 0.08;
+    if (cmd === 'p_hui') hpMult += 0.10;
     if (qb === 1) hpMult += 0.12;
     else if (qb >= 2) hpMult += 0.25;
     if (hpMult > 1.0) {
@@ -1969,7 +1969,9 @@ async function endPvpBigRound() {
       u.burnTurns--;
       if (u.burnTurns <= 0) u.burnStacks = 0;
       const isLiKan = (getUnitHexKey(u) === 'li_kan');
-      const baseBurn = Math.max(12 * bStacks, Math.round(u.maxHp * 0.08 * bStacks));
+      const oppBurnT = (u.team === 'player') ? 'enemy' : 'player';
+      const tsBurnM = (isPvpBattle() && getTeamCommander(oppBurnT) === 'p_taishan') ? 1.25 : 1.0;
+      const baseBurn = Math.max(12 * bStacks, Math.round(u.maxHp * 0.08 * bStacks * tsBurnM));
       const burnDmg = isLiKan ? Math.max(1, Math.round(baseBurn * 0.5)) : baseBurn;
       VfxEngine.spawnRipple(u.r, u.c, '#f07167', 3, false);
       VfxEngine.spawnHitSparks(u.r, u.c, bStacks >= 3);
@@ -2087,7 +2089,7 @@ async function endPvpBigRound() {
     u.moved = false; u.acted = false; u.hasActedThisTurn = false;
     u.postMoveOnly = false; u.moveDistThisTurn = 0; u.leiliDodgeBoost = false;
     u.unactedGuardUsed = false; u.extraActUsedThisRound = false; u.guardCountThisRound = 0; u.boniuAbsorbUsedThisRound = false;
-    u.minShareQiThisRound = false; u.kejiQiUsedThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; u.boniuCmdCleanseUsed = false; u.hexQianBonusUsed = false; u.hexXunDrainUsed = false; u.hexLiKanHitUsed = false; u.pureAspectQiUsedThisRound = false; u.dotBurstCountThisRound = 0; u.qianCritPenUsed = false; u.kanCleanseBurstUsed = false;
+    u.minShareQiThisRound = false; u.kejiQiUsedThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; u.boniuCmdCleanseUsed = false; u.hexQianBonusUsed = false; u.hexXunDrainUsed = false; u.hexLiKanHitUsed = false; u.pureAspectQiUsedThisRound = false; u.dotBurstCountThisRound = 0; u.qianCritPenUsed = false; u.kanCleanseBurstUsed = false; u.huiCmdCdUsed = false; u.ranyouCmdQiUsed = false;
     if (u.skillCd > 0) u.skillCd--;
     if (u.ultCd > 0) u.ultCd--;
     if (u.retortCd > 0) u.retortCd--;
@@ -2252,8 +2254,7 @@ function chooseAiPvpCounter(defender, attacker) {
     let pen = 0;
     if (dbSk?.type === 'armor_pierce') pen = 0.45;
     if (hkDef === 'p_lu' && defender.hp < defender.maxHp * 0.5) pen = Math.max(pen, 0.30);
-    if (getTeamCommander(defender.team) === 'p_lu' && (dbSk?.range || 1) <= 1) pen = Math.max(pen, 0.15);
-    let mult = (dbSk?.mult || 1.15) * (hasJade(defender, 'jade_budong') ? 1.4 : 1.0) * (getTeamCommander(defender.team) === 'p_lu' ? 1.15 : 1.0);
+    let mult = (dbSk?.mult || 1.15) * (hasJade(defender, 'jade_budong') ? 1.4 : 1.0);
     if (dbSk?.type === 'yan_purify') mult *= getYanPurifyMult(attacker);
     const myDmg = calcDamage(dStats.atk * mult, aStats.def * (1 - pen), isJadeAwakened(defender, 'jade_budong'), attacker, defender);
     let bScore = myDmg * 1.05 + 10;
@@ -3613,7 +3614,9 @@ async function endPlayerTurn() {
       u.burnTurns--;
       if (u.burnTurns <= 0) u.burnStacks = 0;
       const isLiKan = (getUnitHexKey(u) === 'li_kan');
-      const baseBurn = Math.max(12 * bStacks, Math.round(u.maxHp * 0.08 * bStacks));
+      const oppBurnT = (u.team === 'player') ? 'enemy' : 'player';
+      const tsBurnM = (isPvpBattle() && getTeamCommander(oppBurnT) === 'p_taishan') ? 1.25 : 1.0;
+      const baseBurn = Math.max(12 * bStacks, Math.round(u.maxHp * 0.08 * bStacks * tsBurnM));
       const burnDmg = isLiKan ? Math.max(1, Math.round(baseBurn * 0.5)) : baseBurn;
       VfxEngine.spawnRipple(u.r, u.c, '#f07167', 3, false);
       VfxEngine.spawnHitSparks(u.r, u.c, bStacks >= 3);
