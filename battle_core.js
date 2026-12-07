@@ -1778,6 +1778,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
   }
   try {
   activeActionMode = mode;
+  if (mode === 'ult' || mode === 'combo') activeUltOrCombo = true;
   unit._leiliKillTrigger = false;
   activeSkillPen40 = Boolean((mode === 'skill' || mode === 'ult') && unit.equip && unit.equip.weapon === 'chunqiu_pen');
   activeUltOrCombo = (mode === 'ult' || mode === 'combo');
@@ -3180,8 +3181,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     }
   }
 
-  // 阿谷處女／《雷厲風行》／阿谷主帥光環閃避與機鋒反擊判定（AOE／真傷／易傷完全無視閃避）
-  if (!isTrue && !activeUltOrCombo && !window._activeAoeHit && attacker && target.vulnerableTurns <= 0) {
+  // 阿谷處女／《雷厲風行》／阿谷主帥光環閃避與機鋒反擊判定（真傷、大絕、合體技、AOE、易傷完全無視閃避）
+  if (!isTrue && !activeUltOrCombo && !window._activeAoeHit && attacker && target.vulnerableTurns <= 0 && (!attacker.ultId || activeActionMode !== 'ult')) {
     const aguPassive = hasExclusiveActive(target, 'ex_agu') ? 0.20 : 0;
     const aguCmdDodge = (isPvpBattle() && getTeamCommander(target.team) === 'p_agu') ? 0.15 : 0;
     const leiliDodge = (target.dodgeTurns > 0 && target.leiliDodgeBoost) ? 0.35 : 0;
