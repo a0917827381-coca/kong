@@ -1239,63 +1239,43 @@ async function moveUnitSmooth(unit, path, isPlayer) {
   if (isPlayer && !unit.postMoveOnly) pendingMove = { unitId: unit.id, origR: unit.r, origC: unit.c, origFacingLeft: unit.facingLeft, prevAp: unit.ap, path: path.map(p => ({ r: p.r, c: p.c })) };
   reachableTiles.clear(); targetableTiles.clear();
   renderGrid(); renderFloatingUi(); renderPreviewBanner();
+  const STEP_DUR = 0.165;
+  let stepsWalked = 0;
   if (path && path.length > 0) {
     if (path[0].c < unit.c) unit.facingLeft = true; else if (path[0].c > unit.c) unit.facingLeft = false;
-    VfxEngine.spawnMovePathPreview(unit, path, isMyFriendlyUnit(unit), 0.80, 0.22);
-    renderUnits();
-    focusCameraOn(unit.r, unit.c);
-    await sleep(800);
-  }
-  unit.animState = 'walk'; unit.animFrame = 0;
-  let stepsWalked = 0;
-  for (const step of path) {
-    if (step.c < unit.c) unit.facingLeft = true; else if (step.c > unit.c) unit.facingLeft = false;
-    unit.r = step.r; unit.c = step.c;
-    stepsWalked++;
-    AudioManager.play('move');
-    renderUnits();
-    focusCameraOn(step.r, step.c);
-    await sleep(220);
-
-    // v1.22 敵軍弓手【張弓警戒】攔截射擊
-    if (isPlayer && !unit.isTower && unit.stealthTurns <= 0 && unit.hp > 0 && !hasJade(unit, 'jade_minxing')) {
-      const owArchers = getActiveOverwatchArchers().filter(a => manhattan(a.r, a.c, unit.r, unit.c) <= getEffectiveStats(a).range);
-      for (const archer of owArchers) {
-        if (unit.hp <= 0) break;
-        archer.overwatch = false;
-        pendingMove = null; // 觸發伏擊戰鬥後不可悔步
-        focusCameraOn(archer.r, archer.c);
-        spawnFloatText(archer.r, archer.c, '🏹 張弓攔截！', 'dmg');
-        await playAnimWithHitSync(archer, 'attack', async () => {
-          await playAttackVfx(archer, unit);
-          const owDmg = calcDamage(getEffectiveStats(archer).atk * 0.85, getEffectiveStats(unit).def, false, unit);
-          await applyDamage(unit, owDmg, false, false, archer);
-          if (unit.hp > 0) {
-            if (unit.shield > 0 && isJadeAwakened(unit, 'jade_houde')) {
-              spawnFloatText(unit.r, unit.c, '厚德免破防！', 'taiji');
-            } else {
-              unit.defBreakTurns = Math.max(unit.defBreakTurns, 2);
-              spawnFloatText(unit.r, unit.c, '警戒破防！', 'info');
-            }
-          }
-          addLog(`⚠ ${archer.name} 觸發【張弓警戒】攔截移動中的 ${unit.name}，造成 ${owDmg} 傷並附加破防！`, 'enemy');
-        });
-        renderGrid(); renderUnits();
-        await sleep(120);
-      }
-      if (unit.hp <= 0) {
-        VfxEngine.clearMovePathPreview();
-        if (!checkVictoryOrDefeat()) {
-          selectedUnitId = null;
-          setState(STATE.PLAYER_TURN);
-          renderAll();
-        }
-        return;
-      }
+    VfxEngine.spawnMovePathPreview(unit, path, isMyFriendlyUnit(unit), 0, STEP_DUR);
+    const startVp = toViewPos(unit.r, unit.c);
+    const pts = [{ r: unit.r, c: unit.c, x: startVp.c * TILE_PX, y: startVp.r * TILE_PX }];
+    for (let i = 0; i < path.length; i++) {
+      const vp = toViewPos(path[i].r, path[i].c);
+      pts.push({ r: path[i].r, c: path[i].c, x: vp.c * TILE_PX, y: vp.r * TILE_PX });
     }
+    unit.visX = pts[0].x;
+    unit.visY = pts[0].y;
+    unit.animState = 'walk';
+    unit.animFrame = 0;
+    unit.animTimer = 0;
+    AudioManager.play('move');
+    await new Promise(resolve => {
+      let settled = false;
+      const finishGlide = () => {
+        if (settled) return;
+        settled = true;
+        const lastPt = pts[pts.length - 1];
+        unit.r = lastPt.r; unit.c = lastPt.c;
+        unit.visX = lastPt.x; unit.visY = lastPt.y;
+        unit._glide = null;
+        syncUnitDomPos(unit, unit.visX, unit.visY, false);
+        resolve();
+      };
+      unit._glide = { points: pts, stepDur: STEP_DUR, elapsed: 0, lastSegIdx: 0, onDone: finishGlide };
+      setTimeout(finishGlide, Math.round(path.length * STEP_DUR * 1000) + 450);
+    });
+    stepsWalked = path.length;
   }
   VfxEngine.clearMovePathPreview();
   unit.animState = 'idle'; unit.animFrame = 0; updateUnitVisualFrame(unit);
+  renderUnits();
   if (stepsWalked > 0 && unit.hp > 0) {
     if (tryPickupHexSealAt(unit, unit.r, unit.c, isPlayer && !unit.postMoveOnly)) {
       renderUnits();

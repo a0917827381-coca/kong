@@ -892,6 +892,7 @@
   /* 角色腳底 HUD */
   .hud-layer { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
   .unit-hud { position: absolute; left: 0; top: 0; width: 128px; height: 128px; transition: transform 0.12s ease; }
+  .unit-anchor.gliding, .unit-hud.gliding { transition: none !important; will-change: transform; }
   .hud-foot-badges {
     position: absolute; left: 6px; right: 6px; bottom: 18px;
     display: flex; justify-content: space-between; align-items: flex-end;

@@ -83,6 +83,41 @@ function focusCameraOn(r, c, immediate = false) {
   }
 }
 
+function focusCameraOnWorld(worldCX, worldCY, immediate = false) {
+  if (camZoomMode === 'overview') return;
+  camScale = computeCameraScale();
+  const { w, h } = getViewportSize();
+  const desired = clampCamera(w / 2 - worldCX * camScale, h / 2 - worldCY * camScale);
+  camVelX = 0; camVelY = 0;
+  if (immediate) {
+    camX = desired.x; camY = desired.y;
+    camTargetX = null; camTargetY = null;
+    applyCameraTransform();
+  } else {
+    camTargetX = desired.x; camTargetY = desired.y;
+  }
+}
+
+function syncUnitDomPos(u, x, y, gliding) {
+  const tr = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+  const anc = unitAncMap.get(u.id);
+  if (anc) {
+    anc.classList.toggle('gliding', Boolean(gliding));
+    if (anc._lastTr !== tr) { anc.style.transform = tr; anc._lastTr = tr; }
+    if (gliding && u.hp > 0) {
+      const approxR = Math.max(0, Math.min(GRID_SIZE - 1, Math.round(y / TILE_PX)));
+      const zi = String(10 + approxR * 2 + (u.id === selectedUnitId ? 1 : 0));
+      if (anc.style.zIndex !== zi) anc.style.zIndex = zi;
+      anc.classList.toggle('flip-left', isBoardFlipped() ? !u.facingLeft : u.facingLeft);
+    }
+  }
+  const hud = unitHudMap.get(u.id);
+  if (hud) {
+    hud.classList.toggle('gliding', Boolean(gliding));
+    if (hud._lastTr !== tr) { hud.style.transform = tr; hud._lastTr = tr; }
+  }
+}
+
 function isTileNearEdge(r, c) {
   if (camZoomMode === 'overview') return false;
   const { w, h } = getViewportSize();
@@ -363,17 +398,51 @@ function tickAnimations(ts) {
     }
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
-      const vpos = toViewPos(u.r, u.c);
-      const tx = vpos.c * TILE_PX, ty = vpos.r * TILE_PX;
-      if (u.visX === undefined) { u.visX = tx; u.visY = ty; }
-      const dx = tx - u.visX, dy = ty - u.visY;
-      if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
-        u.visX += dx * moveLerp;
-        u.visY += dy * moveLerp;
+      if (u._glide) {
+        const g = u._glide;
+        g.elapsed += dt;
+        const totalSegs = Math.max(1, g.points.length - 1);
+        const totalDur = totalSegs * g.stepDur;
+        const prog = totalDur > 0 ? Math.min(1, g.elapsed / totalDur) : 1;
+        const f = prog * totalSegs;
+        const segIdx = Math.min(totalSegs - 1, Math.floor(f));
+        const segT = Math.min(1, f - segIdx);
+        const p0 = g.points[segIdx], p1 = g.points[segIdx + 1];
+        if (segIdx > g.lastSegIdx) {
+          g.lastSegIdx = segIdx;
+          if (p1.c < p0.c) u.facingLeft = true;
+          else if (p1.c > p0.c) u.facingLeft = false;
+          AudioManager.play('move');
+        }
+        u.visX = p0.x + (p1.x - p0.x) * segT;
+        u.visY = p0.y + (p1.y - p0.y) * segT;
         unitCanvasDirty = true;
-      } else if (u.visX !== tx || u.visY !== ty) {
-        u.visX = tx; u.visY = ty;
-        unitCanvasDirty = true;
+        syncUnitDomPos(u, u.visX, u.visY, true);
+        focusCameraOnWorld(u.visX + TILE_PX * 0.5, u.visY + TILE_PX * 0.5, false);
+        if (prog >= 1) {
+          const lastPt = g.points[totalSegs];
+          u.r = lastPt.r; u.c = lastPt.c;
+          u.visX = lastPt.x; u.visY = lastPt.y;
+          syncUnitDomPos(u, u.visX, u.visY, false);
+          const doneCb = g.onDone;
+          u._glide = null;
+          if (doneCb) doneCb();
+        }
+      } else {
+        const vpos = toViewPos(u.r, u.c);
+        const tx = vpos.c * TILE_PX, ty = vpos.r * TILE_PX;
+        if (u.visX === undefined) { u.visX = tx; u.visY = ty; }
+        const dx = tx - u.visX, dy = ty - u.visY;
+        if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
+          u.visX += dx * moveLerp;
+          u.visY += dy * moveLerp;
+          unitCanvasDirty = true;
+          syncUnitDomPos(u, u.visX, u.visY, true);
+        } else if (u.visX !== tx || u.visY !== ty) {
+          u.visX = tx; u.visY = ty;
+          unitCanvasDirty = true;
+          syncUnitDomPos(u, u.visX, u.visY, false);
+        }
       }
       if (u.hitFlashUntil > ts || u.shakeUntil > ts) {
         unitCanvasDirty = true;
@@ -1122,20 +1191,20 @@ const VfxEngine = {
         ctx.fillRect(-4, -22, 8, 44);
       } else if (e.type === 'movePreview' && e.path && e.path.length > 0) {
         const n = e.path.length;
-        const stagger = Math.min(0.085, 0.34 / Math.max(1, n));
+        const stagger = e.holdDur <= 0.05 ? Math.min(0.04, 0.14 / Math.max(1, n)) : Math.min(0.085, 0.34 / Math.max(1, n));
         const borderCol = e.isFriendly ? '#ecd29b' : '#f09c97';
         const innerRgba = e.isFriendly ? 'rgba(110, 168, 161, 0.24)' : 'rgba(200, 62, 55, 0.24)';
         const destGlowRgba = e.isFriendly ? 'rgba(212, 175, 106, 0.26)' : 'rgba(232, 90, 84, 0.28)';
         const breath = 0.88 + 0.12 * Math.sin(e.t * 6.5);
 
-        // 1. 踏步光磚骨牌（依序亮起，走過後淡出）
+        // 1. 踏步光磚骨牌（起跑同時展開，踏過後柔順淡出）
         for (let k = 0; k < n; k++) {
           const isDest = (k === n - 1);
           const tIn = e.t - k * stagger;
           if (tIn <= 0) continue;
-          const easeIn = 1 - Math.pow(1 - Math.min(1, tIn / 0.16), 3);
-          const stepLeaveT = e.holdDur + k * e.stepDur;
-          const fadeOut = e.t > stepLeaveT ? Math.max(0, 1 - (e.t - stepLeaveT) / 0.20) : 1;
+          const easeIn = 1 - Math.pow(1 - Math.min(1, tIn / 0.11), 3);
+          const stepLeaveT = e.holdDur + (k + 0.72) * e.stepDur;
+          const fadeOut = e.t > stepLeaveT ? Math.max(0, 1 - (e.t - stepLeaveT) / 0.18) : 1;
           const tileAlpha = easeIn * fadeOut * breath;
           if (tileAlpha <= 0.01) continue;
 
@@ -1190,11 +1259,11 @@ const VfxEngine = {
           ctx.restore();
         }
 
-        // 2. 終點半透明武將殘影（隨最後一格亮起浮現，本尊抵達時淡出）
+        // 2. 終點半透明武將殘影（起跑同時於終點浮現，本尊抵達時淡出）
         const destStart = (n - 1) * stagger;
         const destIn = e.t - destStart;
-        const destArriveT = e.holdDur + Math.max(0, n - 1) * e.stepDur;
-        const destFadeOut = e.t > destArriveT ? Math.max(0, 1 - (e.t - destArriveT) / 0.20) : 1;
+        const destArriveT = e.holdDur + Math.max(0.05, (n - 0.35) * e.stepDur);
+        const destFadeOut = e.t > destArriveT ? Math.max(0, 1 - (e.t - destArriveT) / 0.16) : 1;
         if (destIn > 0 && destFadeOut > 0.01 && e.unit) {
           const dEase = 1 - Math.pow(1 - Math.min(1, destIn / 0.20), 3);
           const ghostAlpha = dEase * destFadeOut * (0.46 + 0.08 * Math.sin(e.t * 5.5));

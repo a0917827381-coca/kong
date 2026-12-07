@@ -10,7 +10,7 @@ const WORLD_PX = GRID_SIZE * TILE_PX;
 
 const ANIM_DEFS = {
   idle:   { start: 0,  count: 4, loop: true,  fps: 6 },
-  walk:   { start: 4,  count: 6, loop: true,  fps: 7 },
+  walk:   { start: 4,  count: 6, loop: true,  fps: 12 },
   attack: { start: 10, count: 6, loop: false, fps: 12, hitOffset: 2 },
   cast:   { start: 16, count: 8, loop: false, fps: 11, hitOffset: 4 },
   hurt:   { start: 24, count: 2, loop: false, fps: 10 },

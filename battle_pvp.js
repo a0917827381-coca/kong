@@ -233,7 +233,7 @@ function serializeOnlineSnapshot() {
   const cleanUnits = units.map(u => {
     const o = Object.assign({}, u);
     delete o.visX; delete o.visY; delete o.lungeX; delete o.lungeY; delete o.lungeScale;
-    delete o.hitFlashUntil; delete o.shakeUntil; delete o.animTimer; delete o.animFrame;
+    delete o.hitFlashUntil; delete o.shakeUntil; delete o.animTimer; delete o.animFrame; delete o._glide;
     o.animState = (o.hp > 0) ? 'idle' : 'die';
     return o;
   });
