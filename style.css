@@ -2544,6 +2544,86 @@
   .detail-hero-icon svg { width: 100%; height: 100%; }
 
   /* ==================== v1.16 雙重強制勝利條件條・目標格與首殺標記 ==================== */
+  .battle-ticker-strip {
+    flex: 0 0 auto;
+    height: 26px;
+    background: linear-gradient(90deg, #0e1012 0%, #181613 50%, #0e1012 100%);
+    border-bottom: 1px solid #3c3427;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 28;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .ticker-tag {
+    flex-shrink: 0;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--font-serif);
+    font-size: 0.64rem;
+    font-weight: 900;
+    line-height: 1.25;
+    background: #231e16;
+    border: 1px solid #8c6d3b;
+    color: var(--gold-bright);
+  }
+  .ticker-tag.reflect { background: #3b1212; border-color: #ff6b63; color: #ffd4d1; }
+  .ticker-tag.status  { background: #2d151d; border-color: #e06c88; color: #ffc7d6; }
+  .ticker-tag.guard   { background: #132927; border-color: #6ea8a1; color: #bcebe5; }
+  .ticker-tag.score   { background: #2b210e; border-color: #ecd29b; color: #fff0c2; }
+  .ticker-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.69rem;
+    font-weight: 700;
+    color: #e2dacb;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ticker-pts {
+    flex-shrink: 0;
+    font-family: var(--font-serif);
+    font-size: 0.65rem;
+    font-weight: 900;
+    color: #ffe3a3;
+    white-space: nowrap;
+  }
+  .ticker-pts:empty { display: none; }
+  .ticker-flash {
+    animation: tickerPopIn 0.2s ease-out;
+  }
+  @keyframes tickerPopIn {
+    0% { opacity: 0.45; transform: translateY(-2px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .capsule-status-chips {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-top: 1px;
+  }
+  .capsule-status-chips::-webkit-scrollbar { display: none; }
+  .st-chip {
+    flex-shrink: 0;
+    padding: 0 5px;
+    border-radius: 3px;
+    font-size: 0.61rem;
+    font-weight: 900;
+    line-height: 1.35;
+    border: 1px solid #4a4337;
+    background: #181715;
+    color: #dcd4c6;
+    white-space: nowrap;
+  }
+  .st-chip.bad { background: #361213; border-color: #cf4a42; color: #ffc9c4; }
+  .st-chip.good { background: #122920; border-color: #5e9c76; color: #a7e3be; }
+  .st-chip.ref { background: #3b1313; border-color: #ff6b63; color: #ffe0de; }
+
   .battle-goal-strip {
     flex: 0 0 auto;
     background: linear-gradient(90deg, #12110f 0%, #1d1912 50%, #12110f 100%);

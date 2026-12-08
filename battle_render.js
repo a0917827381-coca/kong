@@ -1546,6 +1546,17 @@ function renderAll() {
 }
 
 function renderBattleTop() {
+  if (typeof lastBattleTicker !== 'undefined' && lastBattleTicker) {
+    const tEl = document.getElementById('tickerTag');
+    const mEl = document.getElementById('tickerText');
+    const pEl = document.getElementById('tickerPts');
+    if (tEl && tEl.textContent !== lastBattleTicker.tag) {
+      tEl.textContent = lastBattleTicker.tag;
+      tEl.className = 'ticker-tag' + (lastBattleTicker.kind ? ` ${lastBattleTicker.kind}` : '');
+    }
+    if (mEl && mEl.textContent !== lastBattleTicker.text) mEl.textContent = lastBattleTicker.text;
+    if (pEl && pEl.textContent !== (lastBattleTicker.pts || '')) pEl.textContent = lastBattleTicker.pts || '';
+  }
   const hex = getHex();
   const vp = document.getElementById('boardViewport');
   if (vp) vp.setAttribute('data-hex', awaitingOpeningDivination ? 'qian' : hex.id);
@@ -1923,21 +1934,26 @@ function renderUnits() {
     if (u.invincibleTurns > 0) flags.push('金身');
     if (u.lockHpTurns > 0) flags.push('鎖血');
     if (u.fatalShield) flags.push('齋');
-    if (u.stunned) flags.push('暈');
-    if (u.delayedStun) flags.push('延暈');
-    if (u.sleepTurns > 0) flags.push('眠');
-    if (u.defBreakTurns > 0 || u.shakenTurns > 0) flags.push('破');
-    if (u.vulnerableTurns > 0) flags.push('易傷');
-    if (u.confusedTurns > 0) flags.push('亂');
-    if (u.frozenTurns > 0) flags.push('凍');
-    if (u.burnTurns > 0) flags.push((u.burnStacks || 1) > 1 ? `🔥${u.burnStacks}` : '🔥');
-    if (u.internalBleedTurns > 0) flags.push((u.bleedStacks || 1) > 1 ? `🩸${u.bleedStacks}` : '傷');
-    if (u.harshTaxTurns > 0) flags.push('苛');
-    if (u.doubtTurns > 0) flags.push('疑');
-    if (u.tauntTurns > 0) flags.push('嘲');
-    if (u.dodgeCounterTurns > 0) flags.push('反');
-    if (u.stealthTurns > 0) flags.push('隱');
-    if (u.buffTurns > 0 || u.hasteBuffTurns > 0) flags.push('增↑');
+    if (u.burnTurns > 0) flags.push(`🔥×${Math.max(1, u.burnStacks || 1)}(${u.burnTurns})`);
+    if (u.internalBleedTurns > 0) flags.push(`🩸×${Math.max(1, u.bleedStacks || 1)}(${u.internalBleedTurns})`);
+    if (u.defBreakTurns > 0) flags.push(`破${u.defBreakTurns}`);
+    if (u.shakenTurns > 0) flags.push(`搖${u.shakenTurns}`);
+    if (u.atkDownTurns > 0) flags.push(`降${u.atkDownTurns}`);
+    if (u.vulnerableTurns > 0) flags.push(`易${u.vulnerableTurns}`);
+    if (u.stunned) flags.push('暈1');
+    if (u.delayedStun) flags.push('延暈1');
+    if (u.sleepTurns > 0) flags.push(`眠${u.sleepTurns}`);
+    if (u.frozenTurns > 0) flags.push(`凍${u.frozenTurns}`);
+    if (u.confusedTurns > 0) flags.push(`亂${u.confusedTurns}`);
+    if (u.silenceTurns > 0) flags.push(`默${u.silenceTurns}`);
+    if (u.doubtTurns > 0) flags.push(`疑${u.doubtTurns}`);
+    if (u.harshTaxTurns > 0) flags.push(`苛${u.harshTaxTurns}`);
+    if (u.thornsShield > 0) flags.push(`反${u.thornsShield}`);
+    if (u.shield > 0) flags.push(`盾${u.shield}`);
+    if (u.tauntTurns > 0) flags.push(`嘲${u.tauntTurns}`);
+    if (u.dodgeCounterTurns > 0) flags.push(`閃反${u.dodgeCounterTurns}`);
+    if (u.stealthTurns > 0) flags.push(`隱${u.stealthTurns}`);
+    if (u.buffTurns > 0 || u.hasteBuffTurns > 0) flags.push(`增${Math.max(u.buffTurns || 0, u.hasteBuffTurns || 0)}`);
     const effYY = getEffectiveYinYang(u);
     const yyShort = u.isNeutral ? '靈獸' : (effYY === '陽/陰' ? '陰陽' : effYY);
 
@@ -2092,6 +2108,30 @@ function renderBottomCapsule() {
         ${isPvpBattle() && getHeroKey(u) === 'p_gong' ? `<span style="color:#f0c25d; font-weight:800;">💰${getTeamGold(u.team)}兩</span>` : ''}
         ${traitTagHtml}
       </div>
+      ${(() => {
+        const chips = [];
+        if (u.burnTurns > 0) chips.push(`<span class="st-chip bad">🔥灼×${Math.max(1, u.burnStacks || 1)}·${u.burnTurns}回</span>`);
+        if (u.internalBleedTurns > 0) chips.push(`<span class="st-chip bad">🩸內×${Math.max(1, u.bleedStacks || 1)}·${u.internalBleedTurns}回</span>`);
+        if (u.defBreakTurns > 0) chips.push(`<span class="st-chip bad">💔破防·${u.defBreakTurns}回</span>`);
+        if (u.shakenTurns > 0) chips.push(`<span class="st-chip bad">🌀動搖·${u.shakenTurns}回</span>`);
+        if (u.atkDownTurns > 0) chips.push(`<span class="st-chip bad">⬇降攻·${u.atkDownTurns}回</span>`);
+        if (u.vulnerableTurns > 0) chips.push(`<span class="st-chip bad">🎯易傷·${u.vulnerableTurns}回</span>`);
+        if (u.stunned) chips.push(`<span class="st-chip bad">⚡暈眩·1回</span>`);
+        if (u.delayedStun) chips.push(`<span class="st-chip bad">⏳延暈·1回</span>`);
+        if (u.sleepTurns > 0) chips.push(`<span class="st-chip bad">💤睡眠·${u.sleepTurns}回</span>`);
+        if (u.frozenTurns > 0) chips.push(`<span class="st-chip bad">❄凍結·${u.frozenTurns}回</span>`);
+        if (u.confusedTurns > 0) chips.push(`<span class="st-chip bad">😵混亂·${u.confusedTurns}回</span>`);
+        if (u.silenceTurns > 0) chips.push(`<span class="st-chip bad">🔇沉默·${u.silenceTurns}回</span>`);
+        if (u.doubtTurns > 0) chips.push(`<span class="st-chip bad">❓懷疑·${u.doubtTurns}回</span>`);
+        if (u.harshTaxTurns > 0) chips.push(`<span class="st-chip bad">🐅苛政·${u.harshTaxTurns}回</span>`);
+        if (u.thornsShield > 0) chips.push(`<span class="st-chip ref">↩反傷·${u.thornsShield}</span>`);
+        if (u.shield > 0) chips.push(`<span class="st-chip good">🛡護盾·${u.shield}</span>`);
+        if (u.tauntTurns > 0) chips.push(`<span class="st-chip good">💢嘲諷·${u.tauntTurns}回</span>`);
+        if (u.dodgeCounterTurns > 0) chips.push(`<span class="st-chip good">💫閃反·${u.dodgeCounterTurns}回</span>`);
+        if (u.stealthTurns > 0) chips.push(`<span class="st-chip good">🌫隱身·${u.stealthTurns}回</span>`);
+        if (u.buffTurns > 0 || u.hasteBuffTurns > 0) chips.push(`<span class="st-chip good">⬆增益·${Math.max(u.buffTurns || 0, u.hasteBuffTurns || 0)}回</span>`);
+        return chips.length ? `<div class="capsule-status-chips">${chips.join('')}</div>` : '';
+      })()}
     </div>`;
   refreshAllSpriteCanvases();
 }

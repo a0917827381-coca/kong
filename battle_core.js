@@ -2,6 +2,24 @@
 
 const STATE = { PLAYER_TURN: 'PLAYER_TURN', ANIMATION_BUSY: 'ANIMATION_BUSY', ENEMY_TURN: 'ENEMY_TURN', TURN_END_CHECK: 'TURN_END_CHECK', GAME_OVER: 'GAME_OVER' };
 const PVP_WIN_SCORE = 15;
+let lastBattleTicker = { tag: '戰報', text: '開局就緒・狀態與反傷即時播報', pts: '', kind: '' };
+function setBattleTicker(tag, text, pts = '', kind = '') {
+  lastBattleTicker = { tag, text, pts, kind };
+  const strip = document.getElementById('battleTickerStrip');
+  const tEl = document.getElementById('tickerTag');
+  const mEl = document.getElementById('tickerText');
+  const pEl = document.getElementById('tickerPts');
+  if (!tEl || !mEl || !pEl) return;
+  tEl.textContent = tag;
+  tEl.className = 'ticker-tag' + (kind ? ` ${kind}` : '');
+  mEl.textContent = text;
+  pEl.textContent = pts || '';
+  if (strip) {
+    strip.classList.remove('ticker-flash');
+    void strip.offsetWidth;
+    strip.classList.add('ticker-flash');
+  }
+}
 function ensurePvpScoreLedger() {
   if (!pvpState.scoreRoundCap) pvpState.scoreRoundCap = { player: {}, enemy: {} };
   if (!pvpState.scoreBreakdown) {
@@ -31,6 +49,9 @@ function awardPvpCappedScore(team, catKey, label, pts = 1, r = null, c = null) {
     spawnFloatText(r, c, `+${pts}分(${label})`, 'taiji');
   }
   addLog(`🏅 【${getPvpTeamLabel(team)}】${label} +${pts} 分（目前 ${pvpState.scores[team]}/${PVP_WIN_SCORE} 分）`, 'taiji');
+  if (catKey !== 'shieldReflect') {
+    setBattleTicker('得分', `${getPvpTeamLabel(team)}・${label}`, `+${pts}分(${pvpState.scores[team]}/${PVP_WIN_SCORE})`, 'score');
+  }
   if (typeof renderBattleTop === 'function') renderBattleTop();
   return pts;
 }
@@ -44,6 +65,7 @@ function awardPvpBeastScore(team, beastKind, label, pts, r = null, c = null) {
     spawnFloatText(r, c, `+${pts}分(${label})`, 'taiji');
   }
   addLog(`🦄 【${getPvpTeamLabel(team)}】${label} +${pts} 分（目前 ${pvpState.scores[team]}/${PVP_WIN_SCORE} 分）`, 'taiji');
+  setBattleTicker('靈獸', `${getPvpTeamLabel(team)}・${label}`, `+${pts}分(${pvpState.scores[team]}/${PVP_WIN_SCORE})`, 'score');
   if (typeof renderBattleTop === 'function') renderBattleTop();
   return pts;
 }
@@ -3074,7 +3096,10 @@ async function executePlayerAction(unit, mode, tr, tc) {
       const curS = countUnitDebuffs(f) + (f.atkDownTurns > 0 ? 1 : 0) + (f.harshTaxTurns > 0 ? 1 : 0);
       if (curS > prevS) { appliedAnyStatus = true; break; }
     }
-    if (appliedAnyStatus) awardPvpCappedScore(allyT, 'status', '上狀態', 1, unit.r, unit.c);
+    if (appliedAnyStatus) {
+      setBattleTicker('狀態', `${unit.name} 對敵方施加狀態`, turnNumber >= 2 ? '+1分' : '', 'status');
+      awardPvpCappedScore(allyT, 'status', '上狀態', 1, unit.r, unit.c);
+    }
     if (wasDebuffedBeforeAct || isLoneWolfNow) {
       awardPvpCappedScore(allyT, 'adversity', wasDebuffedBeforeAct ? '帶傷反打' : '孤軍戰意', 1, unit.r, unit.c);
     }
@@ -3526,9 +3551,10 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
       spawnFloatText(target.r, target.c, `盾抵${absorb}`, 'info');
     }
     if (target.thornsShield > 0 && attacker && attacker.hp > 0 && attacker.team !== target.team) {
-      awardPvpCappedScore(target.team, 'shieldReflect', '反傷觸發', 1, target.r, target.c);
       const refDmg = Math.max(10, Math.round(absorbedForThorns * 0.7));
-      spawnFloatText(attacker.r, attacker.c, `反傷-${refDmg}`, 'dmg');
+      spawnFloatText(attacker.r, attacker.c, `反傷-${refDmg}`, 'crit');
+      setBattleTicker('反傷', `${target.name} 反彈 ${attacker.name} ${refDmg} 傷`, turnNumber >= 2 ? '+1分' : '', 'reflect');
+      awardPvpCappedScore(target.team, 'shieldReflect', `反傷${refDmg}`, 1, target.r, target.c);
       attacker.hp = Math.max(0, attacker.hp - refDmg);
       if (attacker.hp <= 0) { attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0; spawnFloatText(attacker.r, attacker.c, '反傷擊破！', 'info'); onUnitKilledForGoals(attacker); if (isHumanControlledTeam(attacker.team) && !attacker.isTower && !attacker.isSummon && !fallenAllies.includes(attacker)) fallenAllies.push(attacker); triggerLegacyInheritance(attacker); }
     }
@@ -3607,7 +3633,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   // v2.0 洛水靈龜受擊反傷 25% ＋ 中立靈獸擊殺尾刀獎勵
   if (target.isNeutral && target.neutralKind === 'turtle' && !isTrue && attacker && attacker.hp > 0 && attacker.team !== 'neutral' && finalDmg > 0) {
     const refT = Math.max(8, Math.round(finalDmg * 0.25));
-    spawnFloatText(attacker.r, attacker.c, `龜甲反傷-${refT}`, 'dmg');
+    spawnFloatText(attacker.r, attacker.c, `龜甲反傷-${refT}`, 'crit');
+    setBattleTicker('反傷', `${target.name} 反彈 ${attacker.name} ${refT} 傷`, '', 'reflect');
     attacker.hp = Math.max(0, attacker.hp - refT);
     if (attacker.hp <= 0) { attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0; spawnFloatText(attacker.r, attacker.c, '反傷擊破！', 'info'); onUnitKilledForGoals(attacker); if (isHumanControlledTeam(attacker.team) && !attacker.isTower && !attacker.isSummon && !fallenAllies.includes(attacker)) fallenAllies.push(attacker); triggerLegacyInheritance(attacker); }
   }
@@ -3777,7 +3804,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   }
   if (target.team === 'enemy' && target.reflectTurns > 0 && !isTrue && attacker && attacker.team === 'player' && attacker.hp > 0 && finalDmg > 0) {
     const refDmg = Math.max(6, Math.round(finalDmg * 0.3));
-    spawnFloatText(attacker.r, attacker.c, `鐵壁反傷-${refDmg}`, 'dmg');
+    spawnFloatText(attacker.r, attacker.c, `鐵壁反傷-${refDmg}`, 'crit');
+    setBattleTicker('反傷', `${target.name} 反彈 ${attacker.name} ${refDmg} 傷`, '', 'reflect');
     attacker.hp = Math.max(0, attacker.hp - refDmg);
     if (attacker.hp <= 0) {
       attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0;
@@ -3790,7 +3818,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     const genRefRatio = getFormationVal(target.team, 'gen', 0.40, 0.60);
     if (genRefRatio > 0) {
       const gRef = Math.max(8, Math.round(getEffectiveStats(target).def * genRefRatio));
-      spawnFloatText(attacker.r, attacker.c, `⛰艮陣反傷-${gRef}`, 'dmg');
+      spawnFloatText(attacker.r, attacker.c, `⛰艮陣反傷-${gRef}`, 'crit');
+      setBattleTicker('反傷', `${target.name}(艮陣) 反彈 ${attacker.name} ${gRef} 傷`, '', 'reflect');
       attacker.hp = Math.max(0, attacker.hp - gRef);
       if (attacker.hp <= 0) {
         attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0;
