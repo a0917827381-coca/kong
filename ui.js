@@ -359,14 +359,14 @@ const DATA_GUIDE_BOOK = {
       seal: '分', tone: 'gold', title: '15分制雙重勝利', sub: '先滿15分或全滅勝',
       bullets: [
         '<strong>全滅勝利</strong>：擊破敵方所有正式武將。',
-        '<strong>15分制積分</strong>：率先達 <span class="sk-num">15</span> 分即勝！除靈獸外，其餘各加分項<strong>全隊每大回合上限 <span class="sk-num">+1</span> 分</strong>。',
+        '<strong>15分制積分</strong>：率先達 <span class="sk-num">15</span> 分即勝！每大回合得分上限採<strong>線性上升</strong>：第 <span class="sk-num">1</span> 回合 <span class="sk-num">3</span> 分、第 <span class="sk-num">2</span> 回合 <span class="sk-num">4</span> 分，每多 1 回合上限 <span class="sk-num">+1</span> 分（不含靈獸尾刀）。',
         '<strong>杏壇計分（T2起）</strong>：第 <span class="sk-num">1</span> 回合佈陣期不計分；第 <span class="sk-num">2</span> 回合起杏壇人多者 <span class="sk-num">+1</span> 分，<strong>平手雙方各 <span class="sk-num">+1</span> 分</strong>（召喚物與箭塔不計）。'
       ]
     },
     {
-      seal: '計', tone: 'crimson', title: '機制與逆境加分', sub: '各項每回合上限+1',
+      seal: '計', tone: 'crimson', title: '機制與逆境加分', sub: '線性上限(3→4→5…)・各項每回1分',
       bullets: [
-        '<strong>戰鬥與觸發</strong>：擊破敵將、打出暴擊、成功閃避、燃血／逆命易卦、太極合擊／合體奧義，各 <span class="sk-num">+1</span> 分。',
+        '<strong>戰鬥與觸發</strong>：擊破敵將、打出暴擊、成功閃避、燃血／逆命易卦、太極合擊／合體奧義，各 <span class="sk-num">+1</span> 分（每項每回上限 +1）。',
         '<strong>狀態與坦隊</strong>：對敵上任何狀態、成功擋刀／分傷、護盾吸收／反傷、殘血(&lt;50%)扛線、帶狀態反打／遺志／孤軍，各 <span class="sk-num">+1</span> 分。',
         '<strong>尾刀中立靈獸</strong>：擊殺洛水靈龜 <span class="sk-num">+1</span> 分、泰山白虎 <span class="sk-num">+1</span> 分、西狩麒麟 <span class="sk-num">+2</span> 分。'
       ]

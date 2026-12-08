@@ -1867,7 +1867,8 @@ function showBigRoundEndBanner(roundNum, subText) {
 async function endPvpBigRound() {
   if (!isPvpBattle() || gameState === STATE.GAME_OVER) return;
   setState(STATE.TURN_END_CHECK);
-  await showBigRoundEndBanner(turnNumber, turnNumber === 1 ? '靈獸・箭塔・灼燒內傷結算（佈陣期）' : `靈獸・箭塔・灼燒內傷與杏壇計分（${PVP_WIN_SCORE}分勝）`);
+  const rCapNow = getPvpRoundCap(turnNumber);
+  await showBigRoundEndBanner(turnNumber, turnNumber === 1 ? '靈獸・箭塔・灼燒內傷結算（佈陣期）' : `靈獸・箭塔・灼燒內傷與杏壇計分（本回上限${rCapNow}分・${PVP_WIN_SCORE}分勝）`);
   units.filter(p => p.hp > 0 && !p.isTower && hasJade(p, 'jade_houde')).forEach(holder => {
     units.filter(a => a.team === holder.team && a.hp > 0 && !a.isTower && manhattan(holder.r, holder.c, a.r, a.c) <= 2).forEach(a => {
       a.shield = (a.shield || 0) + 25;
@@ -1971,22 +1972,23 @@ async function endPvpBigRound() {
     const p2AltarUnits = units.filter(u => u.team === 'enemy' && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c)));
     const p1Altar = p1AltarUnits.length * p1Lw.altarWeight;
     const p2Altar = p2AltarUnits.length * p2Lw.altarWeight;
+    const rCapAlt = getPvpRoundCap(turnNumber);
     if (p1Altar > p2Altar) {
-      const p1CapFull = getPvpRoundEarned('player', turnNumber) >= PVP_ROUND_SCORE_CAP;
-      setBattleTicker('杏壇', `第${turnNumber}回合甲方佔領杏壇(${p1Altar}:${p2Altar})，${p1CapFull ? `本回合已達${PVP_ROUND_SCORE_CAP}分上限` : '杏壇得分+1'}`, p1CapFull ? '已封頂' : '+1分', 'score');
+      const p1CapFull = getPvpRoundEarned('player', turnNumber) >= rCapAlt;
+      setBattleTicker('杏壇', `第${turnNumber}回合甲方佔領杏壇(${p1Altar}:${p2Altar})，${p1CapFull ? `本回合已達${rCapAlt}分上限` : '杏壇得分+1'}`, p1CapFull ? '已封頂' : '+1分', 'score');
       awardPvpCappedScore('player', 'altar', '佔領杏壇', 1);
       AudioManager.play('taiji');
       spawnVfx(4, 4, true, `甲方佔領杏壇！(${pvpState.scores.player}/${PVP_WIN_SCORE})`, 'domain', '#6ea8a1');
       addLog(`🚩 第 ${turnNumber} 大回合結算：甲方以 ${p1Altar}:${p2Altar} 佔領杏壇，積分 +1（${pvpState.scores.player}/${PVP_WIN_SCORE}）！`, 'taiji');
     } else if (p2Altar > p1Altar) {
-      const p2CapFull = getPvpRoundEarned('enemy', turnNumber) >= PVP_ROUND_SCORE_CAP;
-      setBattleTicker('杏壇', `第${turnNumber}回合乙方佔領杏壇(${p2Altar}:${p1Altar})，${p2CapFull ? `本回合已達${PVP_ROUND_SCORE_CAP}分上限` : '杏壇得分+1'}`, p2CapFull ? '已封頂' : '+1分', 'score');
+      const p2CapFull = getPvpRoundEarned('enemy', turnNumber) >= rCapAlt;
+      setBattleTicker('杏壇', `第${turnNumber}回合乙方佔領杏壇(${p2Altar}:${p1Altar})，${p2CapFull ? `本回合已達${rCapAlt}分上限` : '杏壇得分+1'}`, p2CapFull ? '已封頂' : '+1分', 'score');
       awardPvpCappedScore('enemy', 'altar', '佔領杏壇', 1);
       AudioManager.play('taiji');
       spawnVfx(4, 4, true, `乙方佔領杏壇！(${pvpState.scores.enemy}/${PVP_WIN_SCORE})`, 'domain', '#e07b74');
       addLog(`🚩 第 ${turnNumber} 大回合結算：乙方以 ${p2Altar}:${p1Altar} 佔領杏壇，積分 +1（${pvpState.scores.enemy}/${PVP_WIN_SCORE}）！`, 'enemy');
     } else {
-      setBattleTicker('杏壇', `第${turnNumber}回合杏壇平手(${p1Altar}:${p2Altar})，雙方各+1分（每隊每回合上限${PVP_ROUND_SCORE_CAP}分）`, '各+1分', 'score');
+      setBattleTicker('杏壇', `第${turnNumber}回合杏壇平手(${p1Altar}:${p2Altar})，雙方各+1分（本回上限${rCapAlt}分）`, '各+1分', 'score');
       awardPvpCappedScore('player', 'altar', '杏壇平手', 1);
       awardPvpCappedScore('enemy', 'altar', '杏壇平手', 1);
       AudioManager.play('taiji');

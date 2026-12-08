@@ -2,7 +2,10 @@
 
 const STATE = { PLAYER_TURN: 'PLAYER_TURN', ANIMATION_BUSY: 'ANIMATION_BUSY', ENEMY_TURN: 'ENEMY_TURN', TURN_END_CHECK: 'TURN_END_CHECK', GAME_OVER: 'GAME_OVER' };
 const PVP_WIN_SCORE = 15;
-const PVP_ROUND_SCORE_CAP = 5;
+const PVP_BASE_ROUND_CAP = 3;
+function getPvpRoundCap(roundNum = turnNumber) {
+  return PVP_BASE_ROUND_CAP + Math.max(0, (roundNum || 1) - 1);
+}
 function getPvpRoundEarned(team, roundNum = turnNumber) {
   ensurePvpScoreLedger();
   if (!pvpState.scoreRoundTotal) pvpState.scoreRoundTotal = { player: {}, enemy: {} };
@@ -54,7 +57,8 @@ function awardPvpCappedScore(team, catKey, label, pts = 1, r = null, c = null) {
   ensurePvpScoreLedger();
   const capKey = `${turnNumber}_${catKey}`;
   if (pvpState.scoreRoundCap[team][capKey]) return 0;
-  if (getPvpRoundEarned(team, turnNumber) + pts > PVP_ROUND_SCORE_CAP) return 0;
+  const rCap = getPvpRoundCap(turnNumber);
+  if (getPvpRoundEarned(team, turnNumber) + pts > rCap) return 0;
   pvpState.scoreRoundCap[team][capKey] = true;
   addPvpRoundEarned(team, pts, turnNumber);
   pvpState.scores[team] = (pvpState.scores[team] || 0) + pts;
@@ -3150,11 +3154,12 @@ async function executePlayerAction(unit, mode, tr, tc) {
           inflictedNames.push(`${f.name}(${tags.join('、') || '負面'})`);
         }
       }
+      const rCap = getPvpRoundCap(turnNumber);
       const alreadyGotStatus = Boolean(pvpState.scoreRoundCap?.[allyT]?.[`${turnNumber}_status`]);
-      const roundFull = getPvpRoundEarned(allyT, turnNumber) >= PVP_ROUND_SCORE_CAP;
+      const roundFull = getPvpRoundEarned(allyT, turnNumber) >= rCap;
       const statusNote = !isPvpBattle()
         ? '（非演武不計分）'
-        : (turnNumber < 2 ? '（T1佈陣期不計分）' : (alreadyGotStatus ? '（本回合上狀態已+1分）' : (roundFull ? '（本回合得分已滿5分）' : '（首次上狀態+1分）')));
+        : (turnNumber < 2 ? '（T1佈陣期不計分）' : (alreadyGotStatus ? '（本回合上狀態已+1分）' : (roundFull ? `（本回合得分已滿${rCap}分）` : '（首次上狀態+1分）')));
       setBattleTicker(
         '狀態',
         `${unit.name} 對 ${inflictedNames.join('、') || '敵方'} 施加負面狀態${statusNote}`,
