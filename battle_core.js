@@ -67,7 +67,7 @@ function awardPvpCappedScore(team, catKey, label, pts = 1, r = null, c = null) {
   if (catKey !== 'shieldReflect') {
     setBattleTicker(
       '得分',
-      `${getPvpTeamLabel(team)}觸發【${label}】，總分 ${pvpState.scores[team]}/${PVP_WIN_SCORE}（本大回合 ${rEarned}/${PVP_ROUND_SCORE_CAP}，單項限1分）`,
+      `${getPvpTeamLabel(team)}觸發【${label}】（本大回合 ${rEarned}/${PVP_ROUND_SCORE_CAP}，單項限1分）`,
       `+${pts}分`,
       'score'
     );
@@ -92,7 +92,7 @@ function awardPvpBeastScore(team, beastKind, label, pts, r = null, c = null) {
   addLog(`🦄 【${getPvpTeamLabel(team)}】${label} +${pts} 分（目前 ${pvpState.scores[team]}/${PVP_WIN_SCORE} 分）`, 'taiji');
   setBattleTicker(
     '靈獸',
-    `${getPvpTeamLabel(team)}尾刀【${label}】，總分 ${pvpState.scores[team]}/${PVP_WIN_SCORE}（本大回合 ${getPvpRoundEarned(team, turnNumber)}/${PVP_ROUND_SCORE_CAP}）`,
+    `${getPvpTeamLabel(team)}尾刀【${label}】（本大回合 ${getPvpRoundEarned(team, turnNumber)}/${PVP_ROUND_SCORE_CAP}）`,
     `+${pts}分`,
     'score'
   );

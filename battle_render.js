@@ -1648,7 +1648,7 @@ function renderBattleTop() {
       const myCmdName = DATA_UNITS[myCmdId]?.name || '主帥';
       const myAura = DATA_COMMANDER_AURAS[myCmdId];
       cmdBtn.className = 'syn-tag on';
-      cmdBtn.textContent = `👑我帥:${myCmdName}`;
+      cmdBtn.textContent = `👑${myCmdName}`;
       cmdBtn.title = myAura ? `我方主帥【${myCmdName}・${myAura.name}】：${myAura.desc}` : `我方主帥：${myCmdName}`;
     } else {
       cmdBtn.className = 'syn-tag';
@@ -1659,7 +1659,7 @@ function renderBattleTop() {
   if (fTag) {
     const fList = getTeamActiveFormations(myT);
     if (fList.length > 0) {
-      fTag.textContent = `我陣:${fList.map(f => `${f.icon}${f.name.slice(0,2)}${f.boosted ? '★' : ''}`).join('·')}`;
+      fTag.textContent = fList.map(f => `${f.icon}${f.name.slice(0,2)}${f.boosted ? '★' : ''}`).join('·');
       fTag.className = 'syn-tag on';
       fTag.title = fList.map(f => `我方${f.icon}${f.name}${f.boosted ? '(天時×1.5)' : ''}：${f.short}`).join(' / ');
     } else {
@@ -1673,7 +1673,7 @@ function renderBattleTop() {
       const foeCmdId = getTeamCommander(foeT);
       const foeCmdName = DATA_UNITS[foeCmdId]?.name || '主帥';
       const foeAura = DATA_COMMANDER_AURAS[foeCmdId];
-      foeCmdTag.textContent = `⚔敵帥:${foeCmdName}`;
+      foeCmdTag.textContent = `⚔${foeCmdName}`;
       foeCmdTag.className = 'syn-tag foe-cmd';
       foeCmdTag.title = foeAura ? `敵方主帥【${foeCmdName}・${foeAura.name}】：${foeAura.desc}` : `敵方主帥：${foeCmdName}`;
     } else {
@@ -1686,7 +1686,7 @@ function renderBattleTop() {
     if (isPvpBattle()) {
       const foeFList = getTeamActiveFormations(foeT);
       if (foeFList.length > 0) {
-        foeFormTag.textContent = `敵陣:${foeFList.map(f => `${f.icon}${f.name.slice(0,2)}${f.boosted ? '★' : ''}`).join('·')}`;
+        foeFormTag.textContent = foeFList.map(f => `${f.icon}${f.name.slice(0,2)}${f.boosted ? '★' : ''}`).join('·');
         foeFormTag.className = 'syn-tag foe-form';
         foeFormTag.title = foeFList.map(f => `敵方${f.icon}${f.name}${f.boosted ? '(天時×1.5)' : ''}：${f.short}`).join(' / ');
       } else {

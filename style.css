@@ -550,18 +550,24 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .syn-strip {
-    display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto; align-items: center; scrollbar-width: none;
-    padding-top: 1px;
+    display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; align-items: center; justify-content: space-between;
+    scrollbar-width: none; padding-top: 1px; min-height: 22px;
   }
   .syn-strip::-webkit-scrollbar { display: none; }
-  .syn-tag {
-    font-size: 0.64rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;
-    background: #17181a; border: 1px solid #3c372e; color: var(--muted); white-space: nowrap; display: none; flex-shrink: 0;
+  .syn-side-left, .syn-side-mid, .syn-side-right {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
   }
-  .syn-tag.on { display: inline-flex; align-items: center; background: #332410; border-color: #a8874e; color: var(--gold-bright); }
-  .syn-tag.domain { display: inline-flex; align-items: center; background: #143022; border-color: var(--heal); color: #b5e6c8; }
-  .syn-tag.foe-cmd { display: inline-flex; align-items: center; background: #2d1414; border-color: #c85a53; color: #ffc6c2; }
-  .syn-tag.foe-form { display: inline-flex; align-items: center; background: #261622; border-color: #b878a8; color: #f2c9e8; }
+  .syn-side-mid { margin: 0 auto; }
+  .syn-side-right { margin-left: auto; }
+  .syn-tag {
+    font-size: 0.62rem; font-weight: 800; padding: 1.5px 6.5px; border-radius: 6px;
+    background: #151618; border: 1px solid #38332a; color: var(--muted); white-space: nowrap; display: none; flex-shrink: 0;
+    line-height: 1.3;
+  }
+  .syn-tag.on { display: inline-flex; align-items: center; background: rgba(46, 33, 14, 0.92); border-color: #9e7e46; color: #f3d89b; }
+  .syn-tag.domain { display: inline-flex; align-items: center; background: rgba(18, 44, 31, 0.92); border-color: #4f8c67; color: #b5e6c8; }
+  .syn-tag.foe-cmd { display: inline-flex; align-items: center; background: rgba(44, 18, 17, 0.92); border-color: #9e4742; color: #f5c4c0; }
+  .syn-tag.foe-form { display: inline-flex; align-items: center; background: rgba(36, 20, 32, 0.92); border-color: #8c5c80; color: #e6c6de; }
   .syn-tag.taiji-ready { display: inline-flex; align-items: center; background: #15302e; border-color: var(--accent); color: #cdeae6; }
 
   .battle-top-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
