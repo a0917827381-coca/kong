@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4.1.17">
+<link rel="stylesheet" href="style.css?v=4.2.0">
 </head>
 <body>
 
@@ -320,8 +320,18 @@
           <button class="online-away-end-btn" id="onlineAwayEndBtn" onclick="confirmEndOfflineMatch()">🟡 對手已離線・結束對局</button>
 
           <div class="overlay" id="endOverlay">
-            <h2 id="endTitle">大獲全勝！</h2>
-            <p id="endSubtitle"></p>
+            <div class="battle-summary-card" id="battleSummaryCard">
+              <div class="summary-top-row">
+                <span class="summary-result-stamp" id="endResultStamp">勝</span>
+                <div class="summary-head-texts">
+                  <h2 id="endTitle">大獲全勝！</h2>
+                  <p id="endSubtitle"></p>
+                </div>
+              </div>
+              <div class="summary-section" id="endScoreSummary"></div>
+              <div class="summary-section" id="endHighlightSummary"></div>
+              <div class="summary-section" id="endFormationSummary"></div>
+            </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;" id="endOverlayActions">
               <button class="btn primary" id="btnEndReturn" onclick="finishBattleAndReturn()">返回雙塔輿圖</button>
               <button class="btn gold" id="btnEndNextTower" style="display:none;" onclick="startNextTowerFloor()">⚔ 挑戰下一層</button>
@@ -502,11 +512,11 @@
   </div>
 </div>
 
-<script src="data.js?v=4.1.17"></script>
-<script src="ui.js?v=4.1.17"></script>
-<script src="battle_core.js?v=4.1.17"></script>
-<script src="battle_pvp.js?v=4.1.17"></script>
-<script src="battle_render.js?v=4.1.17"></script>
+<script src="data.js?v=4.2.0"></script>
+<script src="ui.js?v=4.2.0"></script>
+<script src="battle_core.js?v=4.2.0"></script>
+<script src="battle_pvp.js?v=4.2.0"></script>
+<script src="battle_render.js?v=4.2.0"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>

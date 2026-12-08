@@ -386,7 +386,7 @@ function setupOnlinePresence() {
     if (!isOnlinePvp() || gameState === STATE.GAME_OVER) return;
     const awayBtn = document.getElementById('onlineAwayEndBtn');
     if (!awayBtn) return;
-    if (!onlinePvp.opponentOnline && onlinePvp.opponentOfflineSince && (Date.now() - onlinePvp.opponentOfflineSince >= 60000)) {
+    if (!onlinePvp.opponentOnline && onlinePvp.opponentOfflineSince && (Date.now() - onlinePvp.opponentOfflineSince >= 45000)) {
       awayBtn.classList.add('show');
     } else {
       awayBtn.classList.remove('show');
@@ -399,7 +399,7 @@ function confirmEndOfflineMatch() {
   showInkDialog({
     seal: '離',
     sealTone: 'warn',
-    title: '對手已持續離線超過 60 秒',
+    title: '對手已持續離線超過 45 秒',
     bodyHtml: '是否要直接結束本場演武並判你獲勝？<br><span style="color:#9a9284; font-size:0.74rem;">若你想再等對手重連，按「繼續等待」即可。</span>',
     actions: [
       { label: '繼續等待', cls: '' },
@@ -3054,6 +3054,68 @@ async function endPlayerTurn() {
   }
 }
 
+function renderBattleSummaryCard(isVictory, stampChar = '勝', isDefeatStyle = false) {
+  const stampEl = document.getElementById('endResultStamp');
+  const scoreEl = document.getElementById('endScoreSummary');
+  const hiEl = document.getElementById('endHighlightSummary');
+  const formEl = document.getElementById('endFormationSummary');
+  if (stampEl) {
+    stampEl.textContent = stampChar;
+    stampEl.className = 'summary-result-stamp' + (isDefeatStyle ? ' defeat' : '');
+  }
+  const myT = isOnlinePvp() ? onlinePvp.myTeam : 'player';
+  const foeT = (myT === 'player') ? 'enemy' : 'player';
+
+  if (scoreEl) {
+    if (isPvpBattle()) {
+      ensurePvpScoreLedger();
+      const b = pvpState.scoreBreakdown[myT] || {};
+      const altarPts = b.altar || 0;
+      const combatPts = (b.kill || 0) + (b.crit || 0) + (b.dodge || 0) + (b.beast || 0);
+      const hexTaijiPts = (b.hexShift || 0) + (b.taijiCombo || 0) + (b.status || 0);
+      const tankPts = (b.guard || 0) + (b.shieldReflect || 0) + (b.lowHpTank || 0) + (b.adversity || 0);
+      const mySc = pvpState.scores[myT] || 0;
+      const foeSc = pvpState.scores[foeT] || 0;
+      scoreEl.innerHTML = `
+        <div class="summary-sec-title">📊 戰術得分拆解（共 ${turnNumber} 大回合・我 ${mySc} : ${foeSc} 敵）</div>
+        <div>杏壇佔領 <strong>+${altarPts}</strong>｜斬將/暴閃/靈獸 <strong>+${combatPts}</strong>｜卦象/太極/狀態 <strong>+${hexTaijiPts}</strong>｜擋傷/護盾/逆境 <strong>+${tankPts}</strong></div>`;
+    } else {
+      const eLeft = units.filter(u => u.team === 'enemy' && u.hp > 0).length;
+      scoreEl.innerHTML = `<div class="summary-sec-title">📊 試煉進度（第 ${turnNumber} 回合）</div><div>剩餘敵軍：<strong>${eLeft}</strong>｜太極合擊次數：<strong>${battleGoalState.taijiCount || 0}</strong></div>`;
+    }
+  }
+
+  if (hiEl) {
+    const myUnits = units.filter(u => u.team === myT && !u.isTower && !u.isSummon && !u.isNeutral);
+    const mvp = [...myUnits].sort((a, b) => {
+      const sa = (a._statKills || 0) * 140 + (a._statCrits || 0) * 35 + (a._statDmg || 0) * 0.4 + (getTeamCommander(myT) === getHeroKey(a) ? 45 : 0);
+      const sb = (b._statKills || 0) * 140 + (b._statCrits || 0) * 35 + (b._statDmg || 0) * 0.4 + (getTeamCommander(myT) === getHeroKey(b) ? 45 : 0);
+      return sb - sa;
+    })[0];
+    const mvpLine = mvp
+      ? `本場高光名將：<strong>${mvp.name}</strong>（輸出 ${mvp._statDmg || 0}、擊破 ${mvp._statKills || 0}、暴擊 ${mvp._statCrits || 0}）`
+      : '本場無出戰名將紀錄';
+    const resultTip = isVictory
+      ? '關鍵致勝：善用陣型與時機掌握戰局節奏。'
+      : '檢討建議：留意核心輸出站位、戰意階數與杏壇搶分時機。';
+    hiEl.innerHTML = `<div class="summary-sec-title">🏅 戰局亮點</div><div>${mvpLine}</div><div style="color:#9dd4cc; margin-top:2px;">${resultTip}</div>`;
+  }
+
+  if (formEl) {
+    const forms = getTeamActiveFormations(myT);
+    const cmdId = getTeamCommander(myT);
+    const cmdName = cmdId ? (DATA_UNITS[cmdId]?.name || '') : '';
+    const cmdAura = cmdId ? (DATA_COMMANDER_AURAS[cmdId]?.name || '') : '';
+    const formChips = forms.length
+      ? forms.map(f => `<span class="summary-chip">${f.icon}${f.name}${f.boosted ? '(×1.5)' : ''}</span>`).join('')
+      : '<span class="summary-chip">無常駐雙核卦陣</span>';
+    formEl.innerHTML = `
+      <div class="summary-sec-title">☯ 卦陣與主帥回顧</div>
+      <div>主帥：<strong>${cmdName}${cmdAura ? `・${cmdAura}` : '無'}</strong>｜收尾天時：<strong>${getHex().name}</strong></div>
+      <div class="summary-tag-row">${formChips}</div>`;
+  }
+}
+
 function triggerBattleDefeat(titleText, subtitleHtml) {
   setState(STATE.GAME_OVER);
   const isTw = Boolean(activeStage && activeStage.isTowerFloor);
@@ -3065,6 +3127,7 @@ function triggerBattleDefeat(titleText, subtitleHtml) {
   if (btnRetry) btnRetry.style.display = isOnlinePvp() ? 'none' : '';
   document.getElementById('endTitle').textContent = titleText;
   document.getElementById('endSubtitle').innerHTML = subtitleHtml;
+  renderBattleSummaryCard(false, '敗', true);
   document.getElementById('endOverlay').classList.add('show');
 }
 
@@ -3104,8 +3167,11 @@ function checkVictoryOrDefeat() {
   if (btnRet) btnRet.textContent = '返回雙塔輿圖';
   if (btnNxt) btnNxt.style.display = 'none';
   if (btnRetry) btnRetry.style.display = 'none';
+  const myT = isOnlinePvp() ? onlinePvp.myTeam : 'player';
+  const iWon = (winner === myT);
   document.getElementById('endTitle').textContent = (winner === 'player') ? '🔵 甲方(南軍)獲勝！' : '🔴 乙方(北軍)獲勝！';
   document.getElementById('endSubtitle').innerHTML = `${reason}<br>最終戰術積分（${PVP_WIN_SCORE}分勝）：<strong>甲方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 乙方</strong>（共 ${turnNumber} 大回合）`;
+  renderBattleSummaryCard(iWon, iWon ? '勝' : '負', !iWon);
   document.getElementById('endOverlay').classList.add('show');
   return true;
 }
@@ -3140,6 +3206,7 @@ function triggerBattleVictory(reason = '') {
   document.getElementById('endSubtitle').innerHTML =
     `${reason ? `${reason}<br>` : ''}最終戰術積分（${PVP_WIN_SCORE}分勝）：<strong>我方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 敵陣</strong>（共 ${turnNumber} 大回合）` +
     (isFirst ? `<br><strong style="color:#ecd29b;">✨ 首次破關！天道之塔進度：${saveData.towerCleared.length} / 10</strong>` : '');
+  renderBattleSummaryCard(true, '捷', false);
   document.getElementById('endOverlay').classList.add('show');
 }
 

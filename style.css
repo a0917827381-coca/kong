@@ -1263,8 +1263,33 @@
     z-index: 120; gap: 12px; text-align: center; padding: 18px;
   }
   .overlay.show { display: flex; }
-  .overlay h2 { margin: 0; font-family: var(--font-serif); font-size: 1.68rem; color: var(--gold-bright); letter-spacing: 3px; }
-  .overlay p { margin: 0; color: #cfc7b8; font-size: 0.85rem; line-height: 1.55; }
+  .overlay { justify-content: flex-start; padding: 14px 12px; gap: 10px; overflow-y: auto; }
+  .overlay h2 { margin: 0; font-family: var(--font-serif); font-size: 1.35rem; color: var(--gold-bright); letter-spacing: 2px; text-align: left; }
+  .overlay p { margin: 0; color: #cfc7b8; font-size: 0.78rem; line-height: 1.45; text-align: left; }
+  .battle-summary-card {
+    width: 100%; max-width: 430px;
+    background: linear-gradient(180deg, #1b1915 0%, #101113 100%);
+    border: 1.5px solid #8c6d3b; border-radius: 10px;
+    padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.85);
+  }
+  .summary-top-row { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(212,175,106,0.25); padding-bottom: 8px; }
+  .summary-result-stamp {
+    width: 44px; height: 44px; border-radius: 6px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--font-serif); font-size: 1.35rem; font-weight: 900;
+    background: linear-gradient(135deg, #9e2a24, #631612);
+    border: 2px solid #ecd29b; color: #fff6e0; transform: rotate(-4deg);
+  }
+  .summary-result-stamp.defeat { background: linear-gradient(135deg, #3a3732, #1c1b18); border-color: #8c8476; color: #cfc7b8; }
+  .summary-head-texts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .summary-section {
+    background: rgba(13,14,16,0.86); border: 1px solid #353028; border-radius: 7px;
+    padding: 7px 9px; font-size: 0.72rem; color: #dfd7c8; line-height: 1.48; text-align: left;
+  }
+  .summary-sec-title { font-family: var(--font-serif); font-size: 0.74rem; font-weight: 900; color: var(--gold-bright); margin-bottom: 3px; }
+  .summary-tag-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .summary-chip { padding: 1px 6px; border-radius: 4px; font-size: 0.65rem; font-weight: 800; background: #1a1815; border: 1px solid #594b34; color: #ecd29b; }
 
   /* 新手兵法手冊樣式（置中暗墨典籍・6分類頁籤＋水墨卡片格） */
   .guide-modal-sheet {

@@ -3665,6 +3665,10 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   else {
     target.hp = Math.max(0, nextHp);
     if (!isTrue || woke) spawnFloatText(target.r, target.c, woke ? `驚醒-${finalDmg}` : (isCrit ? `暴擊-${finalDmg}` : `-${finalDmg}`), (isCrit || woke) ? 'crit' : 'dmg');
+    if (attacker && finalDmg > 0 && attacker.team !== target.team && !target.isNeutral) {
+      attacker._statDmg = (attacker._statDmg || 0) + finalDmg;
+      if (isCrit) attacker._statCrits = (attacker._statCrits || 0) + 1;
+    }
     if (isPvpBattle() && isCrit && finalDmg > 0 && attacker && attacker.team !== target.team && !target.isNeutral) {
       awardPvpCappedScore(attacker.team, 'crit', '打出暴擊', 1, attacker.r, attacker.c);
     }
@@ -3804,6 +3808,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     spawnFloatText(target.r, target.c, '擊破！', 'info');
     // v3.0 擊殺獎勵（+2 戰意、乾卦本命額外 +1、震卦打帶跑）＋ v3.5.3 純陽擊殺回血 ＋【遺志傳承】
     if (attacker && isHumanControlledTeam(attacker.team) && target.team !== attacker.team && !target.isNeutral && !target.isTower && !target.isSummon && attacker.hp > 0) {
+      attacker._statKills = (attacker._statKills || 0) + 1;
       awardPvpCappedScore(attacker.team, 'kill', '擊破敵將', 1, attacker.r, attacker.c);
       const killMorale = 2 + (hasJade(attacker, 'jade_buqi') ? 1 : 0);
       gainMorale(attacker, killMorale, '斬敵');
