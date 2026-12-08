@@ -1370,7 +1370,7 @@ function doWait(forceAi = false) {
 async function moveUnitSmooth(unit, path, isPlayer) {
   setState(STATE.ANIMATION_BUSY);
   showCmdPopover = false; pendingAction = null;
-  if (isPlayer && !unit.postMoveOnly) pendingMove = { unitId: unit.id, origR: unit.r, origC: unit.c, origFacingLeft: unit.facingLeft, prevAp: unit.ap, path: path.map(p => ({ r: p.r, c: p.c })) };
+  if (isPlayer && !onlinePvp.isReplaying && !unit.postMoveOnly) pendingMove = { unitId: unit.id, origR: unit.r, origC: unit.c, origFacingLeft: unit.facingLeft, prevAp: unit.ap, path: path.map(p => ({ r: p.r, c: p.c })) };
   reachableTiles.clear(); targetableTiles.clear();
   renderGrid(); renderFloatingUi(); renderPreviewBanner();
   const STEP_DUR = 0.165;
@@ -1429,6 +1429,13 @@ async function moveUnitSmooth(unit, path, isPlayer) {
     if (checkVictoryOrDefeat()) {
       pendingMove = null;
       showCmdPopover = false;
+      return;
+    }
+    if (onlinePvp.isReplaying) {
+      if (unit.postMoveOnly) {
+        unit.postMoveOnly = false;
+        if (isPvpBattle()) { await advancePvpTurnAfterAction(unit); return; }
+      }
       return;
     }
     if (unit.postMoveOnly) {
@@ -3194,6 +3201,9 @@ async function executePlayerAction(unit, mode, tr, tc) {
     if (gameState !== STATE.GAME_OVER && currentScene === 'battle') {
       if (isPvpBattle()) {
         await advancePvpTurnAfterAction(unit);
+        if (isOnlinePvp() && !onlinePvp.isReplaying && gameState !== STATE.GAME_OVER) {
+          pushOnlineSnapshot();
+        }
       } else {
         await checkAndSpawnReinforcements(false);
         if (!checkVictoryOrDefeat()) {
