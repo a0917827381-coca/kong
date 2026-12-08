@@ -2546,13 +2546,13 @@
   /* ==================== v1.16 雙重強制勝利條件條・目標格與首殺標記 ==================== */
   .battle-ticker-strip {
     flex: 0 0 auto;
-    height: 26px;
+    min-height: 36px;
     background: linear-gradient(90deg, #0e1012 0%, #181613 50%, #0e1012 100%);
-    border-bottom: 1px solid #3c3427;
-    padding: 0 8px;
+    border-bottom: 1px solid #483e2e;
+    padding: 4px 8px;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     z-index: 28;
     cursor: pointer;
     overflow: hidden;
@@ -2576,12 +2576,14 @@
   .ticker-text {
     flex: 1;
     min-width: 0;
-    font-size: 0.69rem;
+    font-size: 0.68rem;
     font-weight: 700;
-    color: #e2dacb;
-    white-space: nowrap;
+    line-height: 1.32;
+    color: #e8e0d0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
   }
   .ticker-pts {
     flex-shrink: 0;

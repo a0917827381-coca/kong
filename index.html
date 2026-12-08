@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4.1.10">
+<link rel="stylesheet" href="style.css?v=4.1.12">
 </head>
 <body>
 
@@ -281,10 +281,10 @@
         <span class="goal-pill secondary" id="goalPillSecondary">🏛 T1佈陣</span>
       </div>
 
-      <!-- 1.6 記分板下方單行即時戰況快報（保留最新一筆直到下一事件） -->
+      <!-- 1.6 記分板下方即時戰況廣播條（清楚呈現對象、效果與計分/上限狀態） -->
       <div class="battle-ticker-strip" id="battleTickerStrip" onclick="openBattleToolsModal()">
         <span class="ticker-tag" id="tickerTag">戰報</span>
-        <span class="ticker-text" id="tickerText">開局就緒・狀態與反傷即時播報</span>
+        <span class="ticker-text" id="tickerText">戰況廣播就緒：即時顯示狀態施加、反傷數值與得分／回合上限詳情（點此開日誌）</span>
         <span class="ticker-pts" id="tickerPts"></span>
       </div>
 
@@ -494,11 +494,11 @@
   </div>
 </div>
 
-<script src="data.js?v=4.1.10"></script>
-<script src="ui.js?v=4.1.10"></script>
-<script src="battle_core.js?v=4.1.10"></script>
-<script src="battle_pvp.js?v=4.1.10"></script>
-<script src="battle_render.js?v=4.1.10"></script>
+<script src="data.js?v=4.1.12"></script>
+<script src="ui.js?v=4.1.12"></script>
+<script src="battle_core.js?v=4.1.12"></script>
+<script src="battle_pvp.js?v=4.1.12"></script>
+<script src="battle_render.js?v=4.1.12"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>

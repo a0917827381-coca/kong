@@ -1972,19 +1972,21 @@ async function endPvpBigRound() {
     const p1Altar = p1AltarUnits.length * p1Lw.altarWeight;
     const p2Altar = p2AltarUnits.length * p2Lw.altarWeight;
     if (p1Altar > p2Altar) {
-      setBattleTicker('杏壇', `甲方佔領杏壇 (${p1Altar}:${p2Altar})`, `+1分(${pvpState.scores.player + 1}/${PVP_WIN_SCORE})`, 'score');
+      const p1CapFull = getPvpRoundEarned('player', turnNumber) >= PVP_ROUND_SCORE_CAP;
+      setBattleTicker('杏壇', `第${turnNumber}回合甲方佔領杏壇(${p1Altar}:${p2Altar})，${p1CapFull ? `本回合已達${PVP_ROUND_SCORE_CAP}分上限` : '杏壇得分+1'}`, p1CapFull ? '已封頂' : '+1分', 'score');
       awardPvpCappedScore('player', 'altar', '佔領杏壇', 1);
       AudioManager.play('taiji');
       spawnVfx(4, 4, true, `甲方佔領杏壇！(${pvpState.scores.player}/${PVP_WIN_SCORE})`, 'domain', '#6ea8a1');
       addLog(`🚩 第 ${turnNumber} 大回合結算：甲方以 ${p1Altar}:${p2Altar} 佔領杏壇，積分 +1（${pvpState.scores.player}/${PVP_WIN_SCORE}）！`, 'taiji');
     } else if (p2Altar > p1Altar) {
-      setBattleTicker('杏壇', `乙方佔領杏壇 (${p2Altar}:${p1Altar})`, `+1分(${pvpState.scores.enemy + 1}/${PVP_WIN_SCORE})`, 'score');
+      const p2CapFull = getPvpRoundEarned('enemy', turnNumber) >= PVP_ROUND_SCORE_CAP;
+      setBattleTicker('杏壇', `第${turnNumber}回合乙方佔領杏壇(${p2Altar}:${p1Altar})，${p2CapFull ? `本回合已達${PVP_ROUND_SCORE_CAP}分上限` : '杏壇得分+1'}`, p2CapFull ? '已封頂' : '+1分', 'score');
       awardPvpCappedScore('enemy', 'altar', '佔領杏壇', 1);
       AudioManager.play('taiji');
       spawnVfx(4, 4, true, `乙方佔領杏壇！(${pvpState.scores.enemy}/${PVP_WIN_SCORE})`, 'domain', '#e07b74');
       addLog(`🚩 第 ${turnNumber} 大回合結算：乙方以 ${p2Altar}:${p1Altar} 佔領杏壇，積分 +1（${pvpState.scores.enemy}/${PVP_WIN_SCORE}）！`, 'enemy');
     } else {
-      setBattleTicker('杏壇', `杏壇平手 (${p1Altar}:${p2Altar})・雙方各+1分`, '', 'score');
+      setBattleTicker('杏壇', `第${turnNumber}回合杏壇平手(${p1Altar}:${p2Altar})，雙方各+1分（每隊每回合上限${PVP_ROUND_SCORE_CAP}分）`, '各+1分', 'score');
       awardPvpCappedScore('player', 'altar', '杏壇平手', 1);
       awardPvpCappedScore('enemy', 'altar', '杏壇平手', 1);
       AudioManager.play('taiji');

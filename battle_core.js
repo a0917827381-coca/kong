@@ -2,6 +2,18 @@
 
 const STATE = { PLAYER_TURN: 'PLAYER_TURN', ANIMATION_BUSY: 'ANIMATION_BUSY', ENEMY_TURN: 'ENEMY_TURN', TURN_END_CHECK: 'TURN_END_CHECK', GAME_OVER: 'GAME_OVER' };
 const PVP_WIN_SCORE = 15;
+const PVP_ROUND_SCORE_CAP = 5;
+function getPvpRoundEarned(team, roundNum = turnNumber) {
+  ensurePvpScoreLedger();
+  if (!pvpState.scoreRoundTotal) pvpState.scoreRoundTotal = { player: {}, enemy: {} };
+  return (pvpState.scoreRoundTotal[team] && pvpState.scoreRoundTotal[team][roundNum]) || 0;
+}
+function addPvpRoundEarned(team, pts, roundNum = turnNumber) {
+  ensurePvpScoreLedger();
+  if (!pvpState.scoreRoundTotal) pvpState.scoreRoundTotal = { player: {}, enemy: {} };
+  if (!pvpState.scoreRoundTotal[team]) pvpState.scoreRoundTotal[team] = {};
+  pvpState.scoreRoundTotal[team][roundNum] = (pvpState.scoreRoundTotal[team][roundNum] || 0) + pts;
+}
 let lastBattleTicker = { tag: '戰報', text: '開局就緒・狀態與反傷即時播報', pts: '', kind: '' };
 function setBattleTicker(tag, text, pts = '', kind = '') {
   lastBattleTicker = { tag, text, pts, kind };
@@ -42,15 +54,23 @@ function awardPvpCappedScore(team, catKey, label, pts = 1, r = null, c = null) {
   ensurePvpScoreLedger();
   const capKey = `${turnNumber}_${catKey}`;
   if (pvpState.scoreRoundCap[team][capKey]) return 0;
+  if (getPvpRoundEarned(team, turnNumber) + pts > PVP_ROUND_SCORE_CAP) return 0;
   pvpState.scoreRoundCap[team][capKey] = true;
+  addPvpRoundEarned(team, pts, turnNumber);
   pvpState.scores[team] = (pvpState.scores[team] || 0) + pts;
   pvpState.scoreBreakdown[team][catKey] = (pvpState.scoreBreakdown[team][catKey] || 0) + pts;
   if (typeof r === 'number' && typeof c === 'number') {
     spawnFloatText(r, c, `+${pts}分(${label})`, 'taiji');
   }
   addLog(`🏅 【${getPvpTeamLabel(team)}】${label} +${pts} 分（目前 ${pvpState.scores[team]}/${PVP_WIN_SCORE} 分）`, 'taiji');
+  const rEarned = getPvpRoundEarned(team, turnNumber);
   if (catKey !== 'shieldReflect') {
-    setBattleTicker('得分', `${getPvpTeamLabel(team)}・${label}`, `+${pts}分(${pvpState.scores[team]}/${PVP_WIN_SCORE})`, 'score');
+    setBattleTicker(
+      '得分',
+      `${getPvpTeamLabel(team)}觸發【${label}】，總分 ${pvpState.scores[team]}/${PVP_WIN_SCORE}（本大回合 ${rEarned}/${PVP_ROUND_SCORE_CAP}，單項限1分）`,
+      `+${pts}分`,
+      'score'
+    );
   }
   if (typeof renderBattleTop === 'function') renderBattleTop();
   return pts;
@@ -59,13 +79,23 @@ function awardPvpBeastScore(team, beastKind, label, pts, r = null, c = null) {
   if (!isPvpBattle() || gameState === STATE.GAME_OVER) return 0;
   if (team !== 'player' && team !== 'enemy') return 0;
   ensurePvpScoreLedger();
+  if (getPvpRoundEarned(team, turnNumber) + pts > PVP_ROUND_SCORE_CAP) {
+    setBattleTicker('靈獸', `${getPvpTeamLabel(team)}${label}尾刀，但本大回合已達 ${PVP_ROUND_SCORE_CAP} 分上限未額外加分`, '已封頂', 'score');
+    return 0;
+  }
+  addPvpRoundEarned(team, pts, turnNumber);
   pvpState.scores[team] = (pvpState.scores[team] || 0) + pts;
   pvpState.scoreBreakdown[team].beast = (pvpState.scoreBreakdown[team].beast || 0) + pts;
   if (typeof r === 'number' && typeof c === 'number') {
     spawnFloatText(r, c, `+${pts}分(${label})`, 'taiji');
   }
   addLog(`🦄 【${getPvpTeamLabel(team)}】${label} +${pts} 分（目前 ${pvpState.scores[team]}/${PVP_WIN_SCORE} 分）`, 'taiji');
-  setBattleTicker('靈獸', `${getPvpTeamLabel(team)}・${label}`, `+${pts}分(${pvpState.scores[team]}/${PVP_WIN_SCORE})`, 'score');
+  setBattleTicker(
+    '靈獸',
+    `${getPvpTeamLabel(team)}尾刀【${label}】，總分 ${pvpState.scores[team]}/${PVP_WIN_SCORE}（本大回合 ${getPvpRoundEarned(team, turnNumber)}/${PVP_ROUND_SCORE_CAP}）`,
+    `+${pts}分`,
+    'score'
+  );
   if (typeof renderBattleTop === 'function') renderBattleTop();
   return pts;
 }
@@ -3097,7 +3127,40 @@ async function executePlayerAction(unit, mode, tr, tc) {
       if (curS > prevS) { appliedAnyStatus = true; break; }
     }
     if (appliedAnyStatus) {
-      setBattleTicker('狀態', `${unit.name} 對敵方施加狀態`, turnNumber >= 2 ? '+1分' : '', 'status');
+      const inflictedNames = [];
+      for (const [fid, prevS] of _preFoeStatusMap.entries()) {
+        const f = units.find(x => x.id === fid && x.hp > 0);
+        if (!f) continue;
+        const curS = countUnitDebuffs(f) + (f.atkDownTurns > 0 ? 1 : 0) + (f.harshTaxTurns > 0 ? 1 : 0);
+        if (curS > prevS) {
+          const tags = [];
+          if (f.burnTurns > 0) tags.push(`灼燒×${Math.max(1, f.burnStacks || 1)}`);
+          if (f.internalBleedTurns > 0) tags.push(`內傷×${Math.max(1, f.bleedStacks || 1)}`);
+          if (f.defBreakTurns > 0) tags.push('破防');
+          if (f.shakenTurns > 0) tags.push('動搖');
+          if (f.vulnerableTurns > 0) tags.push('易傷');
+          if (f.atkDownTurns > 0) tags.push('降攻');
+          if (f.stunned || f.delayedStun) tags.push('暈眩');
+          if (f.sleepTurns > 0) tags.push('睡眠');
+          if (f.frozenTurns > 0) tags.push('凍結');
+          if (f.confusedTurns > 0) tags.push('混亂');
+          if (f.silenceTurns > 0) tags.push('沉默');
+          if (f.doubtTurns > 0) tags.push('懷疑');
+          if (f.harshTaxTurns > 0) tags.push('苛政');
+          inflictedNames.push(`${f.name}(${tags.join('、') || '負面'})`);
+        }
+      }
+      const alreadyGotStatus = Boolean(pvpState.scoreRoundCap?.[allyT]?.[`${turnNumber}_status`]);
+      const roundFull = getPvpRoundEarned(allyT, turnNumber) >= PVP_ROUND_SCORE_CAP;
+      const statusNote = !isPvpBattle()
+        ? '（非演武不計分）'
+        : (turnNumber < 2 ? '（T1佈陣期不計分）' : (alreadyGotStatus ? '（本回合上狀態已+1分）' : (roundFull ? '（本回合得分已滿5分）' : '（首次上狀態+1分）')));
+      setBattleTicker(
+        '狀態',
+        `${unit.name} 對 ${inflictedNames.join('、') || '敵方'} 施加負面狀態${statusNote}`,
+        (isPvpBattle() && turnNumber >= 2 && !alreadyGotStatus && !roundFull) ? '+1分' : '',
+        'status'
+      );
       awardPvpCappedScore(allyT, 'status', '上狀態', 1, unit.r, unit.c);
     }
     if (wasDebuffedBeforeAct || isLoneWolfNow) {
@@ -3553,7 +3616,9 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     if (target.thornsShield > 0 && attacker && attacker.hp > 0 && attacker.team !== target.team) {
       const refDmg = Math.max(10, Math.round(absorbedForThorns * 0.7));
       spawnFloatText(attacker.r, attacker.c, `反傷-${refDmg}`, 'crit');
-      setBattleTicker('反傷', `${target.name} 反彈 ${attacker.name} ${refDmg} 傷`, turnNumber >= 2 ? '+1分' : '', 'reflect');
+      const alreadyRef = Boolean(pvpState.scoreRoundCap?.[target.team]?.[`${turnNumber}_shieldReflect`]);
+      const refNote = (isPvpBattle() && turnNumber >= 2 && !alreadyRef && getPvpRoundEarned(target.team, turnNumber) < PVP_ROUND_SCORE_CAP) ? '・護盾反傷+1分' : '';
+      setBattleTicker('反傷', `${target.name} 反彈 ${attacker.name} ${refDmg} 點傷害${refNote}`, refNote ? '+1分' : `-${refDmg}血`, 'reflect');
       awardPvpCappedScore(target.team, 'shieldReflect', `反傷${refDmg}`, 1, target.r, target.c);
       attacker.hp = Math.max(0, attacker.hp - refDmg);
       if (attacker.hp <= 0) { attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0; spawnFloatText(attacker.r, attacker.c, '反傷擊破！', 'info'); onUnitKilledForGoals(attacker); if (isHumanControlledTeam(attacker.team) && !attacker.isTower && !attacker.isSummon && !fallenAllies.includes(attacker)) fallenAllies.push(attacker); triggerLegacyInheritance(attacker); }
@@ -3634,7 +3699,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   if (target.isNeutral && target.neutralKind === 'turtle' && !isTrue && attacker && attacker.hp > 0 && attacker.team !== 'neutral' && finalDmg > 0) {
     const refT = Math.max(8, Math.round(finalDmg * 0.25));
     spawnFloatText(attacker.r, attacker.c, `龜甲反傷-${refT}`, 'crit');
-    setBattleTicker('反傷', `${target.name} 反彈 ${attacker.name} ${refT} 傷`, '', 'reflect');
+    setBattleTicker('反傷', `${target.name}(靈龜25%反傷) 反彈 ${attacker.name} ${refT} 點傷害`, `-${refT}血`, 'reflect');
     attacker.hp = Math.max(0, attacker.hp - refT);
     if (attacker.hp <= 0) { attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0; spawnFloatText(attacker.r, attacker.c, '反傷擊破！', 'info'); onUnitKilledForGoals(attacker); if (isHumanControlledTeam(attacker.team) && !attacker.isTower && !attacker.isSummon && !fallenAllies.includes(attacker)) fallenAllies.push(attacker); triggerLegacyInheritance(attacker); }
   }
@@ -3805,7 +3870,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   if (target.team === 'enemy' && target.reflectTurns > 0 && !isTrue && attacker && attacker.team === 'player' && attacker.hp > 0 && finalDmg > 0) {
     const refDmg = Math.max(6, Math.round(finalDmg * 0.3));
     spawnFloatText(attacker.r, attacker.c, `鐵壁反傷-${refDmg}`, 'crit');
-    setBattleTicker('反傷', `${target.name} 反彈 ${attacker.name} ${refDmg} 傷`, '', 'reflect');
+    setBattleTicker('反傷', `${target.name}(鐵壁30%反傷) 反彈 ${attacker.name} ${refDmg} 點傷害`, `-${refDmg}血`, 'reflect');
     attacker.hp = Math.max(0, attacker.hp - refDmg);
     if (attacker.hp <= 0) {
       attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0;
@@ -3819,7 +3884,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     if (genRefRatio > 0) {
       const gRef = Math.max(8, Math.round(getEffectiveStats(target).def * genRefRatio));
       spawnFloatText(attacker.r, attacker.c, `⛰艮陣反傷-${gRef}`, 'crit');
-      setBattleTicker('反傷', `${target.name}(艮陣) 反彈 ${attacker.name} ${gRef} 傷`, '', 'reflect');
+      setBattleTicker('反傷', `${target.name}(艮陣防禦反傷) 反彈 ${attacker.name} ${gRef} 點真傷`, `-${gRef}血`, 'reflect');
       attacker.hp = Math.max(0, attacker.hp - gRef);
       if (attacker.hp <= 0) {
         attacker.animState = 'die'; attacker.animFrame = 0; attacker.animTimer = 0;
