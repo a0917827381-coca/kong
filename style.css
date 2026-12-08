@@ -1260,8 +1260,11 @@
 
   /* 新手兵法手冊樣式（置中暗墨典籍・6分類頁籤＋水墨卡片格） */
   .guide-modal-sheet {
-    max-width: 440px !important;
-    padding: 15px 14px 14px !important;
+    max-width: min(440px, 100%) !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    padding: 15px 12px 14px !important;
     gap: 10px !important;
   }
   .guide-modal-head {
@@ -1303,15 +1306,16 @@
     box-shadow: 0 2px 10px rgba(158, 42, 36, 0.45), inset 0 1px 0 rgba(255, 240, 220, 0.18);
   }
   .guide-card-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-    padding: 2px 0 2px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    padding: 2px 0 2px; width: 100%; min-width: 0; box-sizing: border-box;
   }
   .guide-topic-card {
     appearance: none; -webkit-appearance: none;
-    display: flex; align-items: center; gap: 9px; text-align: left;
+    display: flex; align-items: center; gap: 7px; text-align: left;
+    min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden;
     background: radial-gradient(circle at 12% 50%, rgba(212, 175, 106, 0.09) 0%, #141416 74%);
-    border: 1.5px solid #4d4233; border-radius: 9px; padding: 11px 9px;
-    color: var(--text); cursor: pointer; min-height: 68px; width: 100%;
+    border: 1.5px solid #4d4233; border-radius: 9px; padding: 10px 8px;
+    color: var(--text); cursor: pointer; min-height: 64px; width: 100%;
     font-family: var(--font-sans);
     box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.05), 0 4px 12px rgba(0, 0, 0, 0.45);
     transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s;

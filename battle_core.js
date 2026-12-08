@@ -1,6 +1,52 @@
 // 《論語戰棋・墨韻》v3.5.2 — battle_core.js（核心戰鬥狀態、尋路射程、招式執行、傷害結算與切卦）
 
 const STATE = { PLAYER_TURN: 'PLAYER_TURN', ANIMATION_BUSY: 'ANIMATION_BUSY', ENEMY_TURN: 'ENEMY_TURN', TURN_END_CHECK: 'TURN_END_CHECK', GAME_OVER: 'GAME_OVER' };
+const PVP_WIN_SCORE = 15;
+function ensurePvpScoreLedger() {
+  if (!pvpState.scoreRoundCap) pvpState.scoreRoundCap = { player: {}, enemy: {} };
+  if (!pvpState.scoreBreakdown) {
+    pvpState.scoreBreakdown = {
+      player: { altar: 0, kill: 0, crit: 0, dodge: 0, hexShift: 0, taijiCombo: 0, status: 0, guard: 0, shieldReflect: 0, lowHpTank: 0, adversity: 0, beast: 0 },
+      enemy:  { altar: 0, kill: 0, crit: 0, dodge: 0, hexShift: 0, taijiCombo: 0, status: 0, guard: 0, shieldReflect: 0, lowHpTank: 0, adversity: 0, beast: 0 }
+    };
+  }
+}
+function resetPvpScoreLedger() {
+  pvpState.scoreRoundCap = { player: {}, enemy: {} };
+  pvpState.scoreBreakdown = {
+    player: { altar: 0, kill: 0, crit: 0, dodge: 0, hexShift: 0, taijiCombo: 0, status: 0, guard: 0, shieldReflect: 0, lowHpTank: 0, adversity: 0, beast: 0 },
+    enemy:  { altar: 0, kill: 0, crit: 0, dodge: 0, hexShift: 0, taijiCombo: 0, status: 0, guard: 0, shieldReflect: 0, lowHpTank: 0, adversity: 0, beast: 0 }
+  };
+}
+function awardPvpCappedScore(team, catKey, label, pts = 1, r = null, c = null) {
+  if (!isPvpBattle() || gameState === STATE.GAME_OVER) return 0;
+  if (team !== 'player' && team !== 'enemy') return 0;
+  ensurePvpScoreLedger();
+  const capKey = `${turnNumber}_${catKey}`;
+  if (pvpState.scoreRoundCap[team][capKey]) return 0;
+  pvpState.scoreRoundCap[team][capKey] = true;
+  pvpState.scores[team] = (pvpState.scores[team] || 0) + pts;
+  pvpState.scoreBreakdown[team][catKey] = (pvpState.scoreBreakdown[team][catKey] || 0) + pts;
+  if (typeof r === 'number' && typeof c === 'number') {
+    spawnFloatText(r, c, `+${pts}分(${label})`, 'taiji');
+  }
+  addLog(`🏅 【${getPvpTeamLabel(team)}】${label} +${pts} 分（目前 ${pvpState.scores[team]}/${PVP_WIN_SCORE} 分）`, 'taiji');
+  if (typeof renderBattleTop === 'function') renderBattleTop();
+  return pts;
+}
+function awardPvpBeastScore(team, beastKind, label, pts, r = null, c = null) {
+  if (!isPvpBattle() || gameState === STATE.GAME_OVER) return 0;
+  if (team !== 'player' && team !== 'enemy') return 0;
+  ensurePvpScoreLedger();
+  pvpState.scores[team] = (pvpState.scores[team] || 0) + pts;
+  pvpState.scoreBreakdown[team].beast = (pvpState.scoreBreakdown[team].beast || 0) + pts;
+  if (typeof r === 'number' && typeof c === 'number') {
+    spawnFloatText(r, c, `+${pts}分(${label})`, 'taiji');
+  }
+  addLog(`🦄 【${getPvpTeamLabel(team)}】${label} +${pts} 分（目前 ${pvpState.scores[team]}/${PVP_WIN_SCORE} 分）`, 'taiji');
+  if (typeof renderBattleTop === 'function') renderBattleTop();
+  return pts;
+}
 let activeStage = null, gameState = STATE.PLAYER_TURN, turnNumber = 1;
 let hexIndex = 0, hexCountdown = 2, hexLockedByStage = false, hexFlipRemaining = 2, hexFlipUsedThisTurn = false, awaitingOpeningDivination = false;
 let forecastVisible = false, xinzhaiDomainTurns = 0, summonCounter = 1, showGuides = false;
@@ -60,6 +106,7 @@ function triggerLegacyInheritance(fallen) {
     spawnFloatText(s.r, s.c, `遺志：+1戰意 +${sh}盾 CD-1`, 'taiji');
   });
   addLog(`🔥 【遺志傳承】${fallen.name} 壯烈成仁！存活友軍全體戰意 +1、獲 15% 護盾且全技能 CD -1！`, 'taiji');
+  awardPvpCappedScore(fallen.team, 'adversity', '遺志傳承', 1, survivors[0].r, survivors[0].c);
 }
 function applyKejiDefendQi(unit) {
   if (!unit) return;
@@ -183,6 +230,7 @@ function triggerHeroNatalHexShift(u, reasonLabel = '逆命易卦') {
   applyKunPureHexEntryShields();
   spawnHexSealsForHex(hex.id, combatRandom);
   addLog(`⚡ 【逆命易卦】${u.name} 觸發【${reasonLabel}】，強行將天時改寫為本命【${hex.name}】並啟動【🔒天命鎖定 1 回合】！`, 'hex');
+  awardPvpCappedScore(u.team, 'hexShift', '逆命易卦', 1, u.r, u.c);
   renderBattleTop();
   renderGrid();
   return true;
@@ -447,27 +495,34 @@ function getPrimaryGoalStatusView() {
 
 function showBattleGoalDialog() {
   if (isPvpBattle()) {
+    ensurePvpScoreLedger();
     const p1A = units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length;
     const p2A = units.filter(u => u.team === 'enemy' && u.hp > 0 && !u.isTower && !u.isSummon && PVP_ALTAR_SET.has(keyOf(u.r, u.c))).length;
+    const b1 = pvpState.scoreBreakdown.player;
+    const b2 = pvpState.scoreBreakdown.enemy;
+    const fmtBd = (b) => `壇${b.altar||0}·擊${b.kill||0}·暴${b.crit||0}·閃${b.dodge||0}·卦${b.hexShift||0}·合${b.taijiCombo||0}·狀${b.status||0}·擋${b.guard||0}·盾反${b.shieldReflect||0}·扛${b.lowHpTank||0}·逆${b.adversity||0}·獸${b.beast||0}`;
     showInkDialog({
       seal: '武',
       sealTone: 'info',
-      title: '⚔ 杏壇演武・5v5 公平對戰規則',
+      title: '⚔ 杏壇演武・15分制戰術積分',
       bodyHtml: `
         <div style="background:#141311; border:1px solid #6e5938; border-radius:6px; padding:8px 10px; margin-bottom:6px;">
-          <div style="color:#ecd29b; font-weight:900;">① 杏壇積分（T2 起計分・先滿 3 分勝）</div>
-          <div><strong>第 1 大回合為佈陣期不計分</strong>；自第 2 大回合起，每大回合結束時中央【杏壇十字 5 格】內存活武將較多者 <strong>+1 分</strong>，<strong>平手雙方皆不加分</strong>（召喚物與箭塔不計）。</div>
-          <div style="margin-top:4px; color:#8ec9c2;">目前積分：<strong>甲方 ${pvpState.scores.player}/3 ： ${pvpState.scores.enemy}/3 乙方</strong>（壇內 甲${p1A}:乙${p2A}）</div>
+          <div style="color:#ecd29b; font-weight:900;">① 15 分制積分與杏壇（T2 起計分・先滿 ${PVP_WIN_SCORE} 分或全滅勝）</div>
+          <div><strong>第 1 大回合為佈陣期不計杏壇分</strong>；自第 2 大回合起，杏壇人多者 <strong>+1 分</strong>，<strong>平手雙方各 +1 分</strong>。</div>
+          <div style="margin-top:4px; color:#8ec9c2;">目前比數：<strong>甲方 ${pvpState.scores.player}/${PVP_WIN_SCORE} ： ${pvpState.scores.enemy}/${PVP_WIN_SCORE} 乙方</strong>（壇內 甲${p1A}:乙${p2A}）</div>
+          <div style="margin-top:3px; font-size:0.68rem; color:#cfc7b8;">甲明細：${fmtBd(b1)}<br>乙明細：${fmtBd(b2)}</div>
         </div>
-        <div style="background:#141311; border:1px solid #4b5563; border-radius:6px; padding:8px 10px; margin-bottom:6px;">
-          <div style="color:#eae3d5; font-weight:900;">② 全滅對手 ｜ 純粹互補制</div>
-          <div>每大回合由【${getPvpTeamLabel(pvpState.firstTeam)}】先動第 1 隻，雙方 1 隻 1 隻交替行動；各自軍資金：甲 ${pvpState.gold.player}兩 / 乙 ${pvpState.gold.enemy}兩。</div>
+        <div style="background:#141311; border:1px solid #4b5563; border-radius:6px; padding:8px 10px; margin-bottom:6px; font-size:0.73rem; line-height:1.5;">
+          <div style="color:#eae3d5; font-weight:900;">② 各項加分清單（除靈獸外，全隊每項每大回合上限 +1 分）</div>
+          <div>• <strong>杏壇佔領(T2起)</strong>：人多 +1 分、<strong>平手各 +1 分</strong>｜<strong>擊破敵將</strong> +1 分｜<strong>打出暴擊</strong> +1 分｜<strong>成功閃避</strong> +1 分</div>
+          <div>• <strong>燃血/逆命易卦</strong> +1 分｜<strong>太極/合體</strong> +1 分｜<strong>對敵上任何狀態</strong> +1 分｜<strong>擋刀/分傷</strong> +1 分</div>
+          <div>• <strong>護盾吸收/反傷</strong> +1 分｜<strong>殘血(&lt;50%)扛線</strong> +1 分｜<strong>帶狀態反打/遺志/孤軍</strong> +1 分</div>
+          <div>• <strong>尾刀靈獸</strong>：靈龜 +1 分、白虎 +1 分、麒麟 +2 分</div>
         </div>
-        <div style="background:#181410; border:1px solid #8c6d3b; border-radius:6px; padding:8px 10px; font-size:0.74rem;">
-          <div style="color:#ecd29b; font-weight:900; margin-bottom:3px;">③ 雙方主帥光環（v2.4 完全公平制）</div>
-          <div>🔵 甲方主帥【${DATA_UNITS[pvpState.commanders.player]?.name}・${DATA_COMMANDER_AURAS[pvpState.commanders.player]?.name}】：${DATA_COMMANDER_AURAS[pvpState.commanders.player]?.desc}${pvpState.qibingLevel.player ? ` <strong style="color:#79c997;">[奇兵Lv.${pvpState.qibingLevel.player}]</strong>` : ''}</div>
-          <div style="margin-top:3px;">🔴 乙方主帥【${DATA_UNITS[pvpState.commanders.enemy]?.name}・${DATA_COMMANDER_AURAS[pvpState.commanders.enemy]?.name}】：${DATA_COMMANDER_AURAS[pvpState.commanders.enemy]?.desc}${pvpState.qibingLevel.enemy ? ` <strong style="color:#79c997;">[奇兵Lv.${pvpState.qibingLevel.enemy}]</strong>` : ''}</div>
-          <div style="margin-top:4px; color:#8ec9c2;">★ 演武防禦規則：克己防禦減傷 45%(仲弓帥55%)＋免控＋1戰意(每回合限1次)｜每10防降5%暴傷/真傷｜未動首擊-20%｜固窮底線：普攻/絕招最多扣55%血、大絕最多扣75%血。</div>
+        <div style="background:#181410; border:1px solid #8c6d3b; border-radius:6px; padding:8px 10px; font-size:0.72rem;">
+          <div style="color:#ecd29b; font-weight:900; margin-bottom:3px;">③ 雙方主帥光環</div>
+          <div>🔵 甲方主帥【${DATA_UNITS[pvpState.commanders.player]?.name}・${DATA_COMMANDER_AURAS[pvpState.commanders.player]?.name}】：${DATA_COMMANDER_AURAS[pvpState.commanders.player]?.desc}</div>
+          <div style="margin-top:3px;">🔴 乙方主帥【${DATA_UNITS[pvpState.commanders.enemy]?.name}・${DATA_COMMANDER_AURAS[pvpState.commanders.enemy]?.name}】：${DATA_COMMANDER_AURAS[pvpState.commanders.enemy]?.desc}</div>
         </div>`,
       actions: [{ label: '繼續演武', cls: 'primary' }]
     });
@@ -1658,6 +1713,9 @@ async function handleNeutralBeastKilled(beast, killer) {
   AudioManager.play('ult');
   triggerImpactFrame();
   triggerCameraShake(7, 240);
+  const beastPts = (beast.neutralKind === 'qilin') ? 2 : 1;
+  const beastLbl = (beast.neutralKind === 'qilin') ? '斬麒麟' : ((beast.neutralKind === 'tiger') ? '斬白虎' : '斬靈龜');
+  awardPvpBeastScore(winT, beast.neutralKind, beastLbl, beastPts, beast.r, beast.c);
   if (beast.neutralKind === 'turtle') {
     allies.forEach(a => {
       const h = applyHealAmount(a, Math.round(a.maxHp * 0.25));
@@ -1762,6 +1820,14 @@ async function executePlayerAction(unit, mode, tr, tc) {
   let grantPostMove = false;
   let pvpCounterChoice = 'none';
   const wasStealthedBefore = (unit.stealthTurns || 0) > 0;
+  const wasDebuffedBeforeAct = countUnitDebuffs(unit) > 0;
+  const isLoneWolfNow = getLoneWolfTier(allyT).extraAp > 0 || getLoneWolfTier(allyT).behind >= 2;
+  const _preFoeStatusMap = new Map();
+  units.forEach(x => {
+    if (x.hp > 0 && x.team !== allyT && !x.isNeutral) {
+      _preFoeStatusMap.set(x.id, countUnitDebuffs(x) + (x.atkDownTurns > 0 ? 1 : 0) + (x.harshTaxTurns > 0 ? 1 : 0));
+    }
+  });
 
   const _prePureYinAllies = new Map();
   const _prePureYinFoes = new Map();
@@ -3000,6 +3066,19 @@ async function executePlayerAction(unit, mode, tr, tc) {
     if (didSupport) tryTriggerPureAspectMorale(unit, 'yin', '施展治療／護盾／淨化');
     else if (didDebuff) tryTriggerPureAspectMorale(unit, 'yin', '對敵附加負面狀態');
   }
+  if (isPvpBattle() && unit.hp > 0 && actionLockBusy) {
+    let appliedAnyStatus = false;
+    for (const [fid, prevS] of _preFoeStatusMap.entries()) {
+      const f = units.find(x => x.id === fid && x.hp > 0);
+      if (!f) continue;
+      const curS = countUnitDebuffs(f) + (f.atkDownTurns > 0 ? 1 : 0) + (f.harshTaxTurns > 0 ? 1 : 0);
+      if (curS > prevS) { appliedAnyStatus = true; break; }
+    }
+    if (appliedAnyStatus) awardPvpCappedScore(allyT, 'status', '上狀態', 1, unit.r, unit.c);
+    if (wasDebuffedBeforeAct || isLoneWolfNow) {
+      awardPvpCappedScore(allyT, 'adversity', wasDebuffedBeforeAct ? '帶傷反打' : '孤軍戰意', 1, unit.r, unit.c);
+    }
+  }
   applyPostActionCompoundHex(unit, primaryEnemy);
   actionMode = 'move';
   setTeamLastAction(allyT, { unitId: unit.id, name: unit.name, yinYang: getEffectiveYinYang(unit) });
@@ -3104,6 +3183,7 @@ async function checkTaijiCombo(currUnit, targetEnemy) {
       });
     }
     addLog(`★ 【太極合擊】(${prev.name}×${currUnit.name}) 追加 ${dmg} 真傷並雙方 +1 戰意${isZiyouCmdBoost ? '、子游主帥加護回血15%且CD-1' : ''}！`, 'taiji');
+    awardPvpCappedScore(allyT, 'taijiCombo', '太極合擊', 1, victim ? victim.r : currUnit.r, victim ? victim.c : currUnit.c);
   }
 }
 
@@ -3173,6 +3253,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
       const tDef = getEffectiveStats(target).def;
       const defDiffReduce = Math.max(0, Math.round((zDef - tDef) * 0.55));
       const redDmg = Math.max(1, dmg - defDiffReduce);
+      awardPvpCappedScore(target.team, 'guard', '泰山擋刀', 1, zhong.r, zhong.c);
       zhong._isGuardedHit = true;
       await applyDamage(zhong, redDmg, isCrit, false, attacker);
       zhong._isGuardedHit = false;
@@ -3191,6 +3272,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     const dodgeChance = Math.min(0.95, (target.dodgeCounterTurns > 0 ? 0.80 : (target.dodgeTurns > 0 ? Math.max(0.30, leiliDodge) : 0)) + aguPassive + aguCmdDodge + xunPureDodge + xunFormDodge);
     if (dodgeChance > 0 && combatRandom() < dodgeChance) {
       spawnFloatText(target.r, target.c, '閃避！', 'taiji');
+      awardPvpCappedScore(target.team, 'dodge', '成功閃避', 1, target.r, target.c);
       if (xunFormDodge > 0 && attacker && attacker.hp > 0 && attacker.team !== target.team) {
         loseMorale(attacker, 1, '巽陣挫銳');
       }
@@ -3359,6 +3441,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
       const share = Math.round(finalDmg * 0.7);
       finalDmg -= share;
       if (!guardian.minShareQiThisRound) { guardian.minShareQiThisRound = true; gainMorale(guardian, 1, '共患難'); }
+      awardPvpCappedScore(guardian.team, 'guard', '共患難分傷', 1, guardian.r, guardian.c);
       spawnFloatText(guardian.r, guardian.c, `代傷-${share}`, 'info');
       await applyDamage(guardian, share, false, true, null);
       if (getHeroKey(guardian) === 'p_min') minGuardTriggered = guardian;
@@ -3376,6 +3459,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
         const share = Math.round(finalDmg * 0.5);
         finalDmg -= share;
         if (!minU.minShareQiThisRound) { minU.minShareQiThisRound = true; gainMorale(minU, 1, '共患難'); }
+        awardPvpCappedScore(minU.team, 'guard', '共患難分傷', 1, minU.r, minU.c);
         spawnFloatText(minU.r, minU.c, `共患難-${share}`, 'info');
         minU._minShared = true;
         await applyDamage(minU, share, false, true, null);
@@ -3426,6 +3510,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   }
   // 護盾吸收（仲弓反傷盾／顏徵在護盾／子貢護盾；輕騎破盾突襲對盾 2 倍傷害）
   if (!bypassShield && target.shield > 0 && finalDmg > 0) {
+    awardPvpCappedScore(target.team, 'shieldReflect', '護盾抵傷', 1, target.r, target.c);
     const shBreak2x = Boolean(attacker && attacker.team === 'enemy' && attacker._shieldBreak2x);
     let absorbedForThorns = 0;
     if (shBreak2x) {
@@ -3441,6 +3526,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
       spawnFloatText(target.r, target.c, `盾抵${absorb}`, 'info');
     }
     if (target.thornsShield > 0 && attacker && attacker.hp > 0 && attacker.team !== target.team) {
+      awardPvpCappedScore(target.team, 'shieldReflect', '反傷觸發', 1, target.r, target.c);
       const refDmg = Math.max(10, Math.round(absorbedForThorns * 0.7));
       spawnFloatText(attacker.r, attacker.c, `反傷-${refDmg}`, 'dmg');
       attacker.hp = Math.max(0, attacker.hp - refDmg);
@@ -3484,7 +3570,16 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   } else if (nextHp <= 0 && target.lockHpTurns > 0) { target.hp = 1; spawnFloatText(target.r, target.c, `-${finalDmg}(鎖血)`, 'taiji'); }
   else if (nextHp <= 0 && target.taiChuFatalReady) { target.taiChuFatalReady = false; target.hp = Math.round(target.maxHp * 0.45); target.qi = MAX_MORALE; spawnFloatText(target.r, target.c, '獲麟免死・滿戰意！', 'taiji'); }
   else if (nextHp <= 0 && target.fatalShield) { target.fatalShield = false; target.hp = Math.round(target.maxHp * 0.35); spawnFloatText(target.r, target.c, '抵死護盾！', 'heal'); }
-  else { target.hp = Math.max(0, nextHp); if (!isTrue || woke) spawnFloatText(target.r, target.c, woke ? `驚醒-${finalDmg}` : (isCrit ? `暴擊-${finalDmg}` : `-${finalDmg}`), (isCrit || woke) ? 'crit' : 'dmg'); }
+  else {
+    target.hp = Math.max(0, nextHp);
+    if (!isTrue || woke) spawnFloatText(target.r, target.c, woke ? `驚醒-${finalDmg}` : (isCrit ? `暴擊-${finalDmg}` : `-${finalDmg}`), (isCrit || woke) ? 'crit' : 'dmg');
+    if (isPvpBattle() && isCrit && finalDmg > 0 && attacker && attacker.team !== target.team && !target.isNeutral) {
+      awardPvpCappedScore(attacker.team, 'crit', '打出暴擊', 1, attacker.r, attacker.c);
+    }
+    if (isPvpBattle() && target.hp > 0 && target.hp < target.maxHp * 0.5 && !target.isTower && !target.isSummon && !target.isNeutral && finalDmg > 0) {
+      awardPvpCappedScore(target.team, 'lowHpTank', '殘血扛線', 1, target.r, target.c);
+    }
+  }
   // 閔子騫主帥光環：全隊首次跌破 50% 血自動獲得 65 護盾
   if (isPvpBattle() && target.hp > 0 && target.hp < target.maxHp * 0.5 && !target.minAuraUsed && getTeamCommander(target.team) === 'p_min') {
     target.minAuraUsed = true;
@@ -3616,6 +3711,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     spawnFloatText(target.r, target.c, '擊破！', 'info');
     // v3.0 擊殺獎勵（+2 戰意、乾卦本命額外 +1、震卦打帶跑）＋ v3.5.3 純陽擊殺回血 ＋【遺志傳承】
     if (attacker && isHumanControlledTeam(attacker.team) && target.team !== attacker.team && !target.isNeutral && !target.isTower && !target.isSummon && attacker.hp > 0) {
+      awardPvpCappedScore(attacker.team, 'kill', '擊破敵將', 1, attacker.r, attacker.c);
       const killMorale = 2 + (hasJade(attacker, 'jade_buqi') ? 1 : 0);
       gainMorale(attacker, killMorale, '斬敵');
       if (attacker.trigram === 'zhen' && getFormationVal(attacker.team, 'zhen', 1, 1) > 0) {
@@ -3824,6 +3920,7 @@ async function executeBloodHexFlip() {
     triggerCameraShake(5, 180);
     spawnFloatText(cmdUnit.r, cmdUnit.c, `燃血-${burn}HP・🔒鎖天`, 'dmg');
     addLog(`🩸 主帥【${cmdUnit.name}】於杏壇燃燒 ${burn} HP 施展【燃血易卦】，強行將天時改寫為本命【${hex.name}】並啟動【🔒天命鎖定 1 回合】！`, 'hex');
+    awardPvpCappedScore(actTeam, 'hexShift', '燃血易卦', 1, cmdUnit.r, cmdUnit.c);
     applyKunPureHexEntryShields();
     spawnHexSealsForHex(hex.id, combatRandom);
     await sleep(360);

@@ -349,22 +349,30 @@ function updateGlobalNav() {
 const DATA_GUIDE_BOOK = {
   rules: [
     {
-      seal: '交', tone: 'cyan', title: '交替單隻行動', sub: '開局卜先手・輪流 1 隻',
+      seal: '交', tone: 'cyan', title: '交替單隻行動', sub: '卜先手・輪流1隻',
       bullets: [
         '開局卜陰陽定先手，雙方每次輪流操作 <span class="sk-num">1</span> 位武將。',
         '全場行動點耗盡後，進入大回合末結算（靈獸、箭塔、灼燒內傷、杏壇計分）。'
       ]
     },
     {
-      seal: '壇', tone: 'gold', title: '雙重勝利條件', sub: '全滅對手 或 杏壇 3 分',
+      seal: '分', tone: 'gold', title: '15分制雙重勝利', sub: '先滿15分或全滅勝',
       bullets: [
         '<strong>全滅勝利</strong>：擊破敵方所有正式武將。',
-        '<strong>杏壇積分</strong>：中央【杏壇十字 5 格】人多者 <span class="sk-num">+1</span> 分，<strong>平手雙方皆不加分</strong>，先滿 <span class="sk-num">3</span> 分即勝（召喚物與箭塔不計）。',
-        '<strong>佈陣期</strong>：第 <span class="sk-num">1</span> 大回合不計分，第 <span class="sk-num">2</span> 大回合起正式計分。'
+        '<strong>15分制積分</strong>：率先達 <span class="sk-num">15</span> 分即勝！除靈獸外，其餘各加分項<strong>全隊每大回合上限 <span class="sk-num">+1</span> 分</strong>。',
+        '<strong>杏壇計分（T2起）</strong>：第 <span class="sk-num">1</span> 回合佈陣期不計分；第 <span class="sk-num">2</span> 回合起杏壇人多者 <span class="sk-num">+1</span> 分，<strong>平手雙方各 <span class="sk-num">+1</span> 分</strong>（召喚物與箭塔不計）。'
       ]
     },
     {
-      seal: '塔', tone: 'cyan', title: '雙塔競技模式', sub: '天道練手・演武跨機對決',
+      seal: '計', tone: 'crimson', title: '機制與逆境加分', sub: '各項每回合上限+1',
+      bullets: [
+        '<strong>戰鬥與觸發</strong>：擊破敵將、打出暴擊、成功閃避、燃血／逆命易卦、太極合擊／合體奧義，各 <span class="sk-num">+1</span> 分。',
+        '<strong>狀態與坦隊</strong>：對敵上任何狀態、成功擋刀／分傷、護盾吸收／反傷、殘血(&lt;50%)扛線、帶狀態反打／遺志／孤軍，各 <span class="sk-num">+1</span> 分。',
+        '<strong>尾刀中立靈獸</strong>：擊殺洛水靈龜 <span class="sk-num">+1</span> 分、泰山白虎 <span class="sk-num">+1</span> 分、西狩麒麟 <span class="sk-num">+2</span> 分。'
+      ]
+    },
+    {
+      seal: '塔', tone: 'cyan', title: '雙塔競技模式', sub: '天道練手・4碼連線',
       bullets: [
         '全 <span class="sk-num">15</span> 名將統一滿配專武＋單一本命天賦，零養成純拼走位與陣容。',
         '<strong>🗼 天道之塔（10 層全開放）</strong>：8 大單卦陣＋純陰＋純陽，自由點將練手。',
@@ -372,7 +380,7 @@ const DATA_GUIDE_BOOK = {
       ]
     },
     {
-      seal: '陣', tone: 'gold', title: '陣前站位與設帥', sub: '中軍置中・獨立指定主帥',
+      seal: '陣', tone: 'gold', title: '陣前站位與設帥', sub: '中軍置中・獨立設帥',
       bullets: [
         '點將台站位依序為：<strong>#1 中軍、#2 中左、#3 中右、#4 最左、#5 最右</strong>。',
         '點擊兩位已選名將可互換站位；點擊 <strong>☆設帥</strong> 獨立指定主帥光環，不影響站位。'
@@ -427,7 +435,7 @@ const DATA_GUIDE_BOOK = {
       ]
     },
     {
-      seal: '陣', tone: 'gold', title: '八大單卦常駐卦陣', sub: '7×2+1 雙核成陣・天時×1.5',
+      seal: '陣', tone: 'gold', title: '八大單卦常駐卦陣', sub: '雙核成陣・天時×1.5',
       bullets: [
         '<strong>☀️ 乾陣（孔子1人即啟）</strong>：全隊暴+15%、暴傷+25%，首暴穿防30%。',
         '<strong>🔥 離陣（子夏/泰山）</strong>：離將攻必疊灼燒，目標每層灼燒增傷+8%。',
@@ -453,7 +461,7 @@ const DATA_GUIDE_BOOK = {
       </div><div style="margin-top:8px; font-size:0.73rem; color:#ecd29b;">★ 當場地天時與己方常駐【單卦卦陣】同卦時，該卦陣所有效果自動增幅至 <strong>1.5×</strong>！</div>`
     },
     {
-      seal: '易', tone: 'purple', title: '改寫天時・燃血與天命鎖', sub: '主動切卦・燃血易卦・逆命鎖天',
+      seal: '易', tone: 'purple', title: '改寫天時・燃血與鎖', sub: '燃血易卦・逆命鎖天',
       bullets: [
         '<strong>主動切卦</strong>：孔子【韋編三絕】（0 AP、戰意≥2、含戰吼）；子貢【以財易卦】（0 AP、300兩）。',
         '<strong>【🩸 燃血易卦】</strong>（每隊每場限 1 次）：存活主帥站於<strong>杏壇十字 5 格內</strong>，0 AP 消耗<strong>現有 20% HP</strong>，將天時強制改為主帥本命卦（無戰吼）。',

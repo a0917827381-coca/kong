@@ -1224,7 +1224,9 @@ function openPvpRulesDialog() {
         <div>• <strong>浩然戰意（0～5階）</strong>：全員 0 階開局，絕無首回合秒殺！普攻/克己(每回合限1次)/太極/擊殺漲戰意；<strong>2 階開鋒專武＋絕招(CD2)</strong>、<strong>4 階開大絕(CD3・落2階)</strong>與合體奧義。</div><div>• <strong>遺志傳承與孤軍雙動</strong>：隊友陣亡觸發【遺志】全隊 +1 戰意/+15%盾/CD-1；僅剩 1～2 人且落後 ≥2 人啟動【孤軍覺醒】2 AP 雙動＋杏壇權重 ×2！</div>
         <div>• <strong>交替單隻行動</strong>：開局卜陰陽定先手（純粹互補制），雙方每次輪流操作 1 位武將，直到全場行動點耗盡結算大回合。</div>
         <div>• <strong>中軍陣列＋獨立設帥</strong>：站位順序為 <strong>#1中軍(正中) / #2中左 / #3中右 / #4最左 / #5最右</strong>；點選陣容席中兩位武將即可互換站位，點「☆設帥」獨立指定主帥光環（不影響站位）。</div>
-        <div>• <strong>雙重勝利條件</strong>：全滅對手，或佔領中央<strong>【杏壇十字 5 格】</strong>人多者 +1 分、<strong>平手雙方皆不加分</strong>，先滿 <strong>3 分</strong>即勝（<strong>第 1 大回合為佈陣期不計分，第 2 大回合起正式計分</strong>）！</div>
+        <div>• <strong>15 分制雙重勝利</strong>：全滅對手，或率先達 <strong>15 分</strong>即勝！除靈獸外，其餘各加分項<strong>全隊每大回合上限 +1 分</strong>。</div>
+        <div>• <strong>杏壇計分（T2 起）</strong>：<strong>第 1 大回合佈陣期不計杏壇分</strong>；第 2 大回合起杏壇人多者 <strong>+1 分</strong>、<strong>平手雙方各 +1 分</strong>（召喚物與箭塔不計）。</div>
+        <div>• <strong>機制與逆境加分</strong>：擊破敵將、暴擊、閃避、燃血/逆命易卦、太極/合體、上狀態、擋刀/分傷、護盾吸收/反傷、殘血(&lt;50%)扛線、帶狀態反打/遺志/孤軍皆 <strong>+1 分</strong>；尾刀靈龜/白虎 <strong>+1 分</strong>、麒麟 <strong>+2 分</strong>。</div>
         <div>• <strong>雙模式快速列陣</strong>：切換【自選列陣】（自動記憶個人自訂陣容）或點選【天道塔陣】下拉選單一鍵套用 1F～10F 經典流派陣容。</div>
       </div>`,
     actions: [{ label: '明白了', cls: 'primary' }]
@@ -1577,6 +1579,7 @@ function launchPvpStage(stageObj, presetDiv = null) {
   const maxFlips = (pvpState.p1Picks.length <= 3) ? 1 : 2;
   hexFlipRemaining = maxFlips; hexFlipUsedThisTurn = false; forecastVisible = false; xinzhaiDomainTurns = 0;
   pvpState.scores = { player: 0, enemy: 0 };
+  if (typeof resetPvpScoreLedger === 'function') resetPvpScoreLedger();
   const p1CmdId = (pvpState.p1Commander && pvpState.p1Picks.includes(pvpState.p1Commander)) ? pvpState.p1Commander : (pvpState.p1Picks[0] || 'p_kong');
   const p2CmdId = (pvpState.p2Commander && pvpState.p2Picks.includes(pvpState.p2Commander)) ? pvpState.p2Commander : (pvpState.p2Picks[0] || 'p_kong');
   pvpState.commanders = { player: p1CmdId, enemy: p2CmdId };
@@ -1864,7 +1867,7 @@ function showBigRoundEndBanner(roundNum, subText) {
 async function endPvpBigRound() {
   if (!isPvpBattle() || gameState === STATE.GAME_OVER) return;
   setState(STATE.TURN_END_CHECK);
-  await showBigRoundEndBanner(turnNumber, turnNumber === 1 ? '靈獸・箭塔・灼燒內傷結算（佈陣期）' : '靈獸・箭塔・灼燒內傷與杏壇計分');
+  await showBigRoundEndBanner(turnNumber, turnNumber === 1 ? '靈獸・箭塔・灼燒內傷結算（佈陣期）' : `靈獸・箭塔・灼燒內傷與杏壇計分（${PVP_WIN_SCORE}分勝）`);
   units.filter(p => p.hp > 0 && !p.isTower && hasJade(p, 'jade_houde')).forEach(holder => {
     units.filter(a => a.team === holder.team && a.hp > 0 && !a.isTower && manhattan(holder.r, holder.c, a.r, a.c) <= 2).forEach(a => {
       a.shield = (a.shield || 0) + 25;
@@ -1969,18 +1972,21 @@ async function endPvpBigRound() {
     const p1Altar = p1AltarUnits.length * p1Lw.altarWeight;
     const p2Altar = p2AltarUnits.length * p2Lw.altarWeight;
     if (p1Altar > p2Altar) {
-      pvpState.scores.player++;
+      awardPvpCappedScore('player', 'altar', '佔領杏壇', 1);
       AudioManager.play('taiji');
-      spawnVfx(4, 4, true, `甲方佔領杏壇！(${pvpState.scores.player}/3)`, 'domain', '#6ea8a1');
-      addLog(`🚩 第 ${turnNumber} 大回合結算：甲方以 ${p1Altar}:${p2Altar} 佔領杏壇，禮樂分 +1（${pvpState.scores.player}/3）！`, 'taiji');
+      spawnVfx(4, 4, true, `甲方佔領杏壇！(${pvpState.scores.player}/${PVP_WIN_SCORE})`, 'domain', '#6ea8a1');
+      addLog(`🚩 第 ${turnNumber} 大回合結算：甲方以 ${p1Altar}:${p2Altar} 佔領杏壇，積分 +1（${pvpState.scores.player}/${PVP_WIN_SCORE}）！`, 'taiji');
     } else if (p2Altar > p1Altar) {
-      pvpState.scores.enemy++;
+      awardPvpCappedScore('enemy', 'altar', '佔領杏壇', 1);
       AudioManager.play('taiji');
-      spawnVfx(4, 4, true, `乙方佔領杏壇！(${pvpState.scores.enemy}/3)`, 'domain', '#e07b74');
-      addLog(`🚩 第 ${turnNumber} 大回合結算：乙方以 ${p2Altar}:${p1Altar} 佔領杏壇，禮樂分 +1（${pvpState.scores.enemy}/3）！`, 'enemy');
+      spawnVfx(4, 4, true, `乙方佔領杏壇！(${pvpState.scores.enemy}/${PVP_WIN_SCORE})`, 'domain', '#e07b74');
+      addLog(`🚩 第 ${turnNumber} 大回合結算：乙方以 ${p2Altar}:${p1Altar} 佔領杏壇，積分 +1（${pvpState.scores.enemy}/${PVP_WIN_SCORE}）！`, 'enemy');
     } else {
-      spawnFloatText(4, 4, `杏壇平手 (${p1Altar}:${p2Altar})`, 'info');
-      addLog(`⚖ 第 ${turnNumber} 大回合結算：杏壇爭奪平手（${p1Altar}:${p2Altar}），雙方皆未得分。`, 'hex');
+      awardPvpCappedScore('player', 'altar', '杏壇平手', 1);
+      awardPvpCappedScore('enemy', 'altar', '杏壇平手', 1);
+      AudioManager.play('taiji');
+      spawnVfx(4, 4, false, `杏壇平手各+1分 (${p1Altar}:${p2Altar})`, 'domain', '#ecd29b');
+      addLog(`⚖ 第 ${turnNumber} 大回合結算：杏壇平手（${p1Altar}:${p2Altar}），雙方各 +1 分（甲${pvpState.scores.player} : 乙${pvpState.scores.enemy}）！`, 'hex');
     }
   }
   renderBattleTop();
@@ -3065,8 +3071,8 @@ function checkVictoryOrDefeat() {
   const isTw = Boolean(activeStage && activeStage.isTowerFloor);
   if (p2Alive === 0) { winner = 'player'; reason = isTw ? '全滅天道試煉敵陣！' : '全滅乙方(北軍)！'; }
   else if (p1Alive === 0) { winner = 'enemy'; reason = isTw ? '我方全軍覆沒！' : '全滅甲方(南軍)！'; }
-  else if (pvpState.scores.player >= 3) { winner = 'player'; reason = `率先佔領杏壇達 ${pvpState.scores.player} 分！`; }
-  else if (pvpState.scores.enemy >= 3) { winner = 'enemy'; reason = `率先佔領杏壇達 ${pvpState.scores.enemy} 分！`; }
+  else if (pvpState.scores.player >= PVP_WIN_SCORE) { winner = 'player'; reason = `率先達 ${pvpState.scores.player} 戰術積分！`; }
+  else if (pvpState.scores.enemy >= PVP_WIN_SCORE) { winner = 'enemy'; reason = `率先達 ${pvpState.scores.enemy} 戰術積分！`; }
   if (!winner) return false;
 
   aiPvpThinking = false;
@@ -3076,7 +3082,7 @@ function checkVictoryOrDefeat() {
     } else {
       triggerBattleDefeat(
         `🗼 第 ${activeStage.floor} 重試煉未破`,
-        `${reason}<br>最終杏壇積分：<strong>我方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 敵陣</strong>（共 ${turnNumber} 大回合）<br>可調整 5 人陣容與主帥光環後再次挑戰！`
+        `${reason}<br>最終戰術積分（${PVP_WIN_SCORE}分勝）：<strong>我方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 敵陣</strong>（共 ${turnNumber} 大回合）<br>可調整 5 人陣容與主帥光環後再次挑戰！`
       );
     }
     return true;
@@ -3094,7 +3100,7 @@ function checkVictoryOrDefeat() {
   if (btnNxt) btnNxt.style.display = 'none';
   if (btnRetry) btnRetry.style.display = 'none';
   document.getElementById('endTitle').textContent = (winner === 'player') ? '🔵 甲方(南軍)獲勝！' : '🔴 乙方(北軍)獲勝！';
-  document.getElementById('endSubtitle').innerHTML = `${reason}<br>最終杏壇積分：<strong>甲方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 乙方</strong>（共 ${turnNumber} 大回合）`;
+  document.getElementById('endSubtitle').innerHTML = `${reason}<br>最終戰術積分（${PVP_WIN_SCORE}分勝）：<strong>甲方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 乙方</strong>（共 ${turnNumber} 大回合）`;
   document.getElementById('endOverlay').classList.add('show');
   return true;
 }
@@ -3127,7 +3133,7 @@ function triggerBattleVictory(reason = '') {
     ? '🏆 突破十重・純陽無極！'
     : `🚩 突破第 ${flNum} 重試煉！`;
   document.getElementById('endSubtitle').innerHTML =
-    `${reason ? `${reason}<br>` : ''}最終杏壇積分：<strong>我方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 敵陣</strong>（共 ${turnNumber} 大回合）` +
+    `${reason ? `${reason}<br>` : ''}最終戰術積分（${PVP_WIN_SCORE}分勝）：<strong>我方 ${pvpState.scores.player} ： ${pvpState.scores.enemy} 敵陣</strong>（共 ${turnNumber} 大回合）` +
     (isFirst ? `<br><strong style="color:#ecd29b;">✨ 首次破關！天道之塔進度：${saveData.towerCleared.length} / 10</strong>` : '');
   document.getElementById('endOverlay').classList.add('show');
 }

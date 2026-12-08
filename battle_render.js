@@ -1592,7 +1592,7 @@ function renderBattleTop() {
       }
       if (scEl) {
         scEl.style.display = 'inline-flex';
-        scEl.innerHTML = `<span class="sc-me">我 ${mySc}</span><span class="sc-sep">:</span><span class="sc-foe">${foeSc} 敵</span>`;
+        scEl.innerHTML = `<span class="sc-me">我 ${mySc}</span><span class="sc-sep">/</span><span class="sc-foe">${foeSc} 敵</span><span class="sc-sep">(${PVP_WIN_SCORE})</span>`;
       }
       if (sEl) {
         const altarTxt = (turnNumber === 1) ? '🏛 T1佈陣' : `🏛 壇 ${myA}:${foeA}`;
