@@ -548,7 +548,7 @@ const TRIGRAM_NATAL_JADE_ID = {
 
 // v4.0 八大單卦主體卦陣（7×2 + 1 結構：乾 1 人即啟，其餘七卦同卦 2 人常駐啟動；天時同卦增幅 1.5×）
 const DATA_TRIGRAM_FORMATIONS = {
-  qian: { id: 'qian', req: 1, icon: '☀️', name: '乾陣・天行高爆', short: '全隊暴+15%/暴傷+25%/首暴穿防30%', color: '#ecd29b' },
+  qian: { id: 'qian', req: 1, icon: '☀️', name: '乾陣・天行高爆', short: '乾將或主帥暴+15%/暴傷+25%/首暴穿防30%', color: '#ecd29b' },
   li:   { id: 'li',   req: 2, icon: '🔥', name: '離陣・烈火燃燒', short: '離將攻必灼燒・每層灼燒增傷+8%',   color: '#f07167' },
   zhen: { id: 'zhen', req: 2, icon: '⚡', name: '震陣・驚雷突襲', short: '震將移+1・每移1格+10%傷・殺/暴撤退', color: '#f59e0b' },
   gen:  { id: 'gen',  req: 2, icon: '⛰️', name: '艮陣・鐵壁反傷', short: '艮將未移-25%傷・受擊/擋刀反彈40%防真傷', color: '#a8a29e' },

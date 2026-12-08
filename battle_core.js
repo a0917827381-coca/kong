@@ -3300,7 +3300,8 @@ function calcDamage(atk, def, isCrit, target, attacker = null) {
   const kunShieldCritImm = Boolean(target && target.shield > 0 && target.trigram === 'kun' && getFormationVal(target.team, 'kun', 1, 1) > 0);
   const motherCritImm = Boolean((target && target.shield > 0 && target.motherShieldActive) || kunShieldCritImm);
   if (isCrit && !motherCritImm) {
-    const qianCritDmg = attacker ? getFormationVal(attacker.team, 'qian', 0.25, 0.38) : 0;
+    const isQianScope = attacker && (attacker.trigram === 'qian' || getTeamCommander(attacker.team) === getHeroKey(attacker));
+    const qianCritDmg = isQianScope ? getFormationVal(attacker.team, 'qian', 0.25, 0.35) : 0;
     let critExtra = 0.5 + qianCritDmg;
     if (isPvpBattle() && target) {
       const antiCrit = Math.min(0.35, Math.floor(Math.max(0, effDef) / 10) * 0.05);
