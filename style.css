@@ -560,6 +560,8 @@
   }
   .syn-tag.on { display: inline-flex; align-items: center; background: #332410; border-color: #a8874e; color: var(--gold-bright); }
   .syn-tag.domain { display: inline-flex; align-items: center; background: #143022; border-color: var(--heal); color: #b5e6c8; }
+  .syn-tag.foe-cmd { display: inline-flex; align-items: center; background: #2d1414; border-color: #c85a53; color: #ffc6c2; }
+  .syn-tag.foe-form { display: inline-flex; align-items: center; background: #261622; border-color: #b878a8; color: #f2c9e8; }
   .syn-tag.taiji-ready { display: inline-flex; align-items: center; background: #15302e; border-color: var(--accent); color: #cdeae6; }
 
   .battle-top-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }

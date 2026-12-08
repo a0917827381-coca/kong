@@ -1639,29 +1639,63 @@ function renderBattleTop() {
   }
 
   const actT = getActiveControlTeam();
+  const myT = isPvpBattle() ? (isOnlinePvp() ? onlinePvp.myTeam : 'player') : 'player';
+  const foeT = (myT === 'player') ? 'enemy' : 'player';
   const cmdBtn = document.getElementById('synCommanderBtn');
   if (cmdBtn) {
     if (isPvpBattle()) {
-      const myT = isOnlinePvp() ? onlinePvp.myTeam : 'player';
       const myCmdId = getTeamCommander(myT);
       const myCmdName = DATA_UNITS[myCmdId]?.name || '主帥';
+      const myAura = DATA_COMMANDER_AURAS[myCmdId];
       cmdBtn.className = 'syn-tag on';
-      cmdBtn.textContent = `👑帥:${myCmdName}`;
+      cmdBtn.textContent = `👑我帥:${myCmdName}`;
+      cmdBtn.title = myAura ? `我方主帥【${myCmdName}・${myAura.name}】：${myAura.desc}` : `我方主帥：${myCmdName}`;
     } else {
       cmdBtn.className = 'syn-tag';
     }
   }
-  const syn = getActiveSynergies(actT);
+  const syn = getActiveSynergies(myT);
   const fTag = document.getElementById('synFormationsTag');
   if (fTag) {
-    const fList = getTeamActiveFormations(actT);
+    const fList = getTeamActiveFormations(myT);
     if (fList.length > 0) {
-      fTag.textContent = fList.map(f => `${f.icon}${f.name.slice(0,2)}${f.boosted ? '★' : ''}`).join('·');
+      fTag.textContent = `我陣:${fList.map(f => `${f.icon}${f.name.slice(0,2)}${f.boosted ? '★' : ''}`).join('·')}`;
       fTag.className = 'syn-tag on';
-      fTag.title = fList.map(f => `${f.icon}${f.name}${f.boosted ? '(天時×1.5)' : ''}：${f.short}`).join(' / ');
+      fTag.title = fList.map(f => `我方${f.icon}${f.name}${f.boosted ? '(天時×1.5)' : ''}：${f.short}`).join(' / ');
     } else {
       fTag.textContent = '';
       fTag.className = 'syn-tag';
+    }
+  }
+  const foeCmdTag = document.getElementById('synFoeCommanderTag');
+  if (foeCmdTag) {
+    if (isPvpBattle()) {
+      const foeCmdId = getTeamCommander(foeT);
+      const foeCmdName = DATA_UNITS[foeCmdId]?.name || '主帥';
+      const foeAura = DATA_COMMANDER_AURAS[foeCmdId];
+      foeCmdTag.textContent = `⚔敵帥:${foeCmdName}`;
+      foeCmdTag.className = 'syn-tag foe-cmd';
+      foeCmdTag.title = foeAura ? `敵方主帥【${foeCmdName}・${foeAura.name}】：${foeAura.desc}` : `敵方主帥：${foeCmdName}`;
+    } else {
+      foeCmdTag.textContent = '';
+      foeCmdTag.className = 'syn-tag';
+    }
+  }
+  const foeFormTag = document.getElementById('synFoeFormationsTag');
+  if (foeFormTag) {
+    if (isPvpBattle()) {
+      const foeFList = getTeamActiveFormations(foeT);
+      if (foeFList.length > 0) {
+        foeFormTag.textContent = `敵陣:${foeFList.map(f => `${f.icon}${f.name.slice(0,2)}${f.boosted ? '★' : ''}`).join('·')}`;
+        foeFormTag.className = 'syn-tag foe-form';
+        foeFormTag.title = foeFList.map(f => `敵方${f.icon}${f.name}${f.boosted ? '(天時×1.5)' : ''}：${f.short}`).join(' / ');
+      } else {
+        foeFormTag.textContent = '';
+        foeFormTag.className = 'syn-tag';
+      }
+    } else {
+      foeFormTag.textContent = '';
+      foeFormTag.className = 'syn-tag';
     }
   }
   const swf = document.getElementById('synWaterFire');
@@ -1934,26 +1968,26 @@ function renderUnits() {
     if (u.invincibleTurns > 0) flags.push('金身');
     if (u.lockHpTurns > 0) flags.push('鎖血');
     if (u.fatalShield) flags.push('齋');
-    if (u.burnTurns > 0) flags.push(`🔥×${Math.max(1, u.burnStacks || 1)}(${u.burnTurns})`);
-    if (u.internalBleedTurns > 0) flags.push(`🩸×${Math.max(1, u.bleedStacks || 1)}(${u.internalBleedTurns})`);
-    if (u.defBreakTurns > 0) flags.push(`破${u.defBreakTurns}`);
-    if (u.shakenTurns > 0) flags.push(`搖${u.shakenTurns}`);
-    if (u.atkDownTurns > 0) flags.push(`降${u.atkDownTurns}`);
-    if (u.vulnerableTurns > 0) flags.push(`易${u.vulnerableTurns}`);
-    if (u.stunned) flags.push('暈1');
-    if (u.delayedStun) flags.push('延暈1');
-    if (u.sleepTurns > 0) flags.push(`眠${u.sleepTurns}`);
-    if (u.frozenTurns > 0) flags.push(`凍${u.frozenTurns}`);
-    if (u.confusedTurns > 0) flags.push(`亂${u.confusedTurns}`);
-    if (u.silenceTurns > 0) flags.push(`默${u.silenceTurns}`);
-    if (u.doubtTurns > 0) flags.push(`疑${u.doubtTurns}`);
-    if (u.harshTaxTurns > 0) flags.push(`苛${u.harshTaxTurns}`);
-    if (u.thornsShield > 0) flags.push(`反${u.thornsShield}`);
-    if (u.shield > 0) flags.push(`盾${u.shield}`);
-    if (u.tauntTurns > 0) flags.push(`嘲${u.tauntTurns}`);
-    if (u.dodgeCounterTurns > 0) flags.push(`閃反${u.dodgeCounterTurns}`);
-    if (u.stealthTurns > 0) flags.push(`隱${u.stealthTurns}`);
-    if (u.buffTurns > 0 || u.hasteBuffTurns > 0) flags.push(`增${Math.max(u.buffTurns || 0, u.hasteBuffTurns || 0)}`);
+    if (u.burnTurns > 0) { const bs = Math.max(1, u.burnStacks || 1); flags.push(bs > 1 ? `灼燒${bs}層·${u.burnTurns}回` : `灼燒·${u.burnTurns}回`); }
+    if (u.internalBleedTurns > 0) { const bl = Math.max(1, u.bleedStacks || 1); flags.push(bl > 1 ? `內傷${bl}層·${u.internalBleedTurns}回` : `內傷·${u.internalBleedTurns}回`); }
+    if (u.defBreakTurns > 0) flags.push(`破防·${u.defBreakTurns}回`);
+    if (u.shakenTurns > 0) flags.push(`動搖·${u.shakenTurns}回`);
+    if (u.atkDownTurns > 0) flags.push(`降攻·${u.atkDownTurns}回`);
+    if (u.vulnerableTurns > 0) flags.push(`易傷·${u.vulnerableTurns}回`);
+    if (u.stunned) flags.push('暈眩·1回');
+    if (u.delayedStun) flags.push('延暈·1回');
+    if (u.sleepTurns > 0) flags.push(`睡眠·${u.sleepTurns}回`);
+    if (u.frozenTurns > 0) flags.push(`凍結·${u.frozenTurns}回`);
+    if (u.confusedTurns > 0) flags.push(`混亂·${u.confusedTurns}回`);
+    if (u.silenceTurns > 0) flags.push(`沉默·${u.silenceTurns}回`);
+    if (u.doubtTurns > 0) flags.push(`懷疑·${u.doubtTurns}回`);
+    if (u.harshTaxTurns > 0) flags.push(`苛政·${u.harshTaxTurns}回`);
+    if (u.thornsShield > 0) flags.push(`反傷盾${u.thornsShield}`);
+    if (u.shield > 0) flags.push(`護盾${u.shield}`);
+    if (u.tauntTurns > 0) flags.push(`嘲諷·${u.tauntTurns}回`);
+    if (u.dodgeCounterTurns > 0) flags.push(`閃反·${u.dodgeCounterTurns}回`);
+    if (u.stealthTurns > 0) flags.push(`隱身·${u.stealthTurns}回`);
+    if (u.buffTurns > 0 || u.hasteBuffTurns > 0) flags.push(`增益·${Math.max(u.buffTurns || 0, u.hasteBuffTurns || 0)}回`);
     const effYY = getEffectiveYinYang(u);
     const yyShort = u.isNeutral ? '靈獸' : (effYY === '陽/陰' ? '陰陽' : effYY);
 
@@ -2110,8 +2144,8 @@ function renderBottomCapsule() {
       </div>
       ${(() => {
         const chips = [];
-        if (u.burnTurns > 0) chips.push(`<span class="st-chip bad">🔥灼×${Math.max(1, u.burnStacks || 1)}·${u.burnTurns}回</span>`);
-        if (u.internalBleedTurns > 0) chips.push(`<span class="st-chip bad">🩸內×${Math.max(1, u.bleedStacks || 1)}·${u.internalBleedTurns}回</span>`);
+        if (u.burnTurns > 0) chips.push(`<span class="st-chip bad">🔥灼燒${Math.max(1, u.burnStacks || 1)}層·剩${u.burnTurns}回</span>`);
+        if (u.internalBleedTurns > 0) chips.push(`<span class="st-chip bad">🩸內傷${Math.max(1, u.bleedStacks || 1)}層·剩${u.internalBleedTurns}回</span>`);
         if (u.defBreakTurns > 0) chips.push(`<span class="st-chip bad">💔破防·${u.defBreakTurns}回</span>`);
         if (u.shakenTurns > 0) chips.push(`<span class="st-chip bad">🌀動搖·${u.shakenTurns}回</span>`);
         if (u.atkDownTurns > 0) chips.push(`<span class="st-chip bad">⬇降攻·${u.atkDownTurns}回</span>`);
