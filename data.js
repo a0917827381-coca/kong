@@ -209,7 +209,7 @@ const DATA_HEXAGRAMS = [
   { id: 'qian', name: '乾卦', opposite: 'kun',  desc: '天行健：攻擊+25%、暴擊+30%',       warcryDesc: '戰吼：全軍戰意 +1 階並攻防+20%(1回合)', atkMult: 1.25, defMult: 1.0, moveMod: 0,  critRate: 0.30, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
   { id: 'kun',  name: '坤卦', opposite: 'qian', desc: '厚德載物：防禦+50%、移動-1',       warcryDesc: '戰吼：全軍獲得 +45 護盾並淨化負面狀態',    atkMult: 1.0,  defMult: 1.5, moveMod: -1, critRate: 0.05, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
   { id: 'kan',  name: '坎卦', opposite: 'li',   desc: '習坎重險：場地積水(耗2)、陰招+25%', warcryDesc: '戰吼：澤水困敵，隨機凍結 1 敵（優先未動，已動延至下回合）',     atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: true,  yangBoost: 1.0,  yinBoost: 1.25, rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
-  { id: 'li',   name: '離卦', opposite: 'kan',  desc: '麗乎明：陽招+25%、普攻附灼燒',     warcryDesc: '戰吼：天火附刃，全軍 2 回合攻擊附灼燒且穿防 20%', atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.15, waterMap: false, yangBoost: 1.25, yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, burnOnHit: true },
+  { id: 'li',   name: '離卦', opposite: 'kan',  desc: '麗乎明：陽招+15%、攻擊附灼燒',     warcryDesc: '戰吼：天火附刃，全軍 2 回合攻擊附灼燒且穿防 20%', atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.15, waterMap: false, yangBoost: 1.15, yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, burnOnHit: true, burnAllAttacks: true },
   { id: 'zhen', name: '震卦', opposite: 'xun',  desc: '驚雷百里：移動+1、攻擊+15%',       warcryDesc: '戰吼：全軍移+2暴+20%，隨機震暈 1 敵（優先未動，已動延暈）', atkMult: 1.15, defMult: 1.0, moveMod: 1,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0 },
   { id: 'xun',  name: '巽卦', opposite: 'zhen', desc: '隨風無孔：射程+1、暴擊+10%',       warcryDesc: '戰吼：清風鼓舞，全軍戰意 +1 階且絕招 CD -1',   atkMult: 1.0,  defMult: 1.0, moveMod: 0,  critRate: 0.10, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 1, healMult: 1.0, taijiBonus: 0 },
   { id: 'gen',  name: '艮卦', opposite: 'dui',  desc: '止如山嶽：未移動減傷30%、防禦+20%', warcryDesc: '戰吼：全軍防禦姿態(減傷25%)＋獲得 35 護盾', atkMult: 1.0,  defMult: 1.2, moveMod: 0,  critRate: 0.05, waterMap: false, yangBoost: 1.0,  yinBoost: 1.0,  rangeMod: 0, healMult: 1.0, taijiBonus: 0, stillDmgRed: 0.30 },
@@ -512,15 +512,15 @@ const DATA_JADE_SLIPS = {
   },
   jade_shashen: {
     id: 'jade_shashen', name: '殺身成仁', trigram: 'li', stageId: 'qi_jiagu', sourceLabel: '離卦本命天賦（子夏、泰山婦人）',
-    shortBase: '殘血加攻穿防・附灼燒・開大減CD',
-    baseDesc: '每損失 10% 血攻 +5%（血 <40% 穿防 30%）；普攻與絕招附 2 回合灼燒，施放大絕後全技能 CD -1。',
+    shortBase: '殘血加攻穿防・攻技附灼燒・開大減CD',
+    baseDesc: '每損失 10% 血攻 +5%（血 <40% 穿防 30%）；本命天賦自帶普攻與絕招命中附 2 回合【灼燒】（不需掛離陣），施放大絕後全技能 CD -1。',
     awakenDesc: '【䷝ 離為火・合一】打負面／灼燒穿防 25% 且傷 +15%｜【䷾ 水火既濟・相濟】遇坎涉水不滯且本回合視為陽/陰雙全。'
   },
   jade_leili: {
     id: 'jade_leili', name: '雷厲風行', trigram: 'zhen', stageId: 'song_huan', sourceLabel: '震卦本命天賦（子路、冉有）',
     shortBase: '移動增傷・移≥3格破盾',
-    baseDesc: '本回合每移動 1 格下次傷害 +8%（上限 +40%）；移動 ≥3 格後出招直接無視護盾。',
-    awakenDesc: '【䷲ 震為雷・合一】本回合每移1格傷+8%（上限+32%）、箭塔攻+20%｜【䷩ 風雷益・相濟】遇巽遠程每超1格暴擊+10%（上限+30%）。'
+    baseDesc: '移動後每移動 1 格累積下次主動攻擊傷害 +8%（上限 +40%，命中後消耗並跨大回合／再動保留）；移動 ≥3 格後出招直接無視護盾。',
+    awakenDesc: '【䷲ 震為雷・合一】移動後每移1格累積下次主動攻擊傷害 +8%（上限 +32%，命中後消耗）、箭塔攻+20%｜【䷩ 風雷益・相濟】遇巽遠程每超1格暴擊+10%（上限+30%）。'
   },
   jade_minxing: {
     id: 'jade_minxing', name: '敏於行', trigram: 'xun', stageId: 'wei_xihe', sourceLabel: '巽卦本命天賦（宰我、阿谷處女）',

@@ -71,7 +71,7 @@ function awardPvpCappedScore(team, catKey, label, pts = 1, r = null, c = null) {
   if (catKey !== 'shieldReflect') {
     setBattleTicker(
       '得分',
-      `${getPvpTeamLabel(team)}觸發【${label}】（本大回合 ${rEarned}/${PVP_ROUND_SCORE_CAP}，單項限1分）`,
+      `${getPvpTeamLabel(team)}觸發【${label}】（本大回合 ${rEarned}/${rCap}，單項限1分）`,
       `+${pts}分`,
       'score'
     );
@@ -83,8 +83,9 @@ function awardPvpBeastScore(team, beastKind, label, pts, r = null, c = null) {
   if (!isPvpBattle() || gameState === STATE.GAME_OVER) return 0;
   if (team !== 'player' && team !== 'enemy') return 0;
   ensurePvpScoreLedger();
-  if (getPvpRoundEarned(team, turnNumber) + pts > PVP_ROUND_SCORE_CAP) {
-    setBattleTicker('靈獸', `${getPvpTeamLabel(team)}${label}尾刀，但本大回合已達 ${PVP_ROUND_SCORE_CAP} 分上限未額外加分`, '已封頂', 'score');
+  const rCapBeast = getPvpRoundCap(turnNumber);
+  if (getPvpRoundEarned(team, turnNumber) + pts > rCapBeast) {
+    setBattleTicker('靈獸', `${getPvpTeamLabel(team)}${label}尾刀，但本大回合已達 ${rCapBeast} 分上限未額外加分`, '已封頂', 'score');
     return 0;
   }
   addPvpRoundEarned(team, pts, turnNumber);
@@ -96,7 +97,7 @@ function awardPvpBeastScore(team, beastKind, label, pts, r = null, c = null) {
   addLog(`🦄 【${getPvpTeamLabel(team)}】${label} +${pts} 分（目前 ${pvpState.scores[team]}/${PVP_WIN_SCORE} 分）`, 'taiji');
   setBattleTicker(
     '靈獸',
-    `${getPvpTeamLabel(team)}尾刀【${label}】（本大回合 ${getPvpRoundEarned(team, turnNumber)}/${PVP_ROUND_SCORE_CAP}）`,
+    `${getPvpTeamLabel(team)}尾刀【${label}】（本大回合 ${getPvpRoundEarned(team, turnNumber)}/${rCapBeast}）`,
     `+${pts}分`,
     'score'
   );
@@ -659,7 +660,7 @@ function undoPendingMove() {
     }
     renderHexSeals();
   }
-  u.moved = false; u.moveDistThisTurn = 0; u.ap = pendingMove.prevAp; pendingMove = null;
+  u.moved = false; u.moveDistThisTurn = 0; u.pendingMoveDist = pendingMove.prevPendingMoveDist || 0; u.pendingMoveTiles = pendingMove.prevPendingMoveTiles || 0; u.ap = pendingMove.prevAp; pendingMove = null;
   pendingAction = null; showCmdPopover = false;
   selectedUnitId = u.id; actionMode = 'move'; targetableTiles.clear(); reachableTiles = computeReachable(u);
   AudioManager.play('undo'); spawnFloatText(u.r, u.c, '↩ 悔步歸位', 'info');
@@ -1370,7 +1371,7 @@ function doWait(forceAi = false) {
 async function moveUnitSmooth(unit, path, isPlayer) {
   setState(STATE.ANIMATION_BUSY);
   showCmdPopover = false; pendingAction = null;
-  if (isPlayer && !onlinePvp.isReplaying && !unit.postMoveOnly) pendingMove = { unitId: unit.id, origR: unit.r, origC: unit.c, origFacingLeft: unit.facingLeft, prevAp: unit.ap, path: path.map(p => ({ r: p.r, c: p.c })) };
+  if (isPlayer && !onlinePvp.isReplaying && !unit.postMoveOnly) pendingMove = { unitId: unit.id, origR: unit.r, origC: unit.c, origFacingLeft: unit.facingLeft, prevAp: unit.ap, prevPendingMoveDist: unit.pendingMoveDist || 0, prevPendingMoveTiles: unit.pendingMoveTiles || 0, path: path.map(p => ({ r: p.r, c: p.c })) };
   reachableTiles.clear(); targetableTiles.clear();
   renderGrid(); renderFloatingUi(); renderPreviewBanner();
   const STEP_DUR = 0.165;
@@ -1410,6 +1411,9 @@ async function moveUnitSmooth(unit, path, isPlayer) {
   VfxEngine.clearMovePathPreview();
   unit.animState = 'idle'; unit.animFrame = 0; updateUnitVisualFrame(unit);
   renderUnits();
+  if (stepsWalked > 0) {
+    addPendingMoveSteps(unit, stepsWalked);
+  }
   if (stepsWalked > 0 && unit.hp > 0) {
     if (tryPickupHexSealAt(unit, unit.r, unit.c, isPlayer && !unit.postMoveOnly)) {
       renderUnits();
@@ -3078,6 +3082,9 @@ async function executePlayerAction(unit, mode, tr, tc) {
     grantPostMove = true;
     unit._leiliKillTrigger = false;
   }
+  if (actionLockBusy && getPendingMoveSteps(unit) > 0 && primaryEnemy && primaryEnemy.hp !== undefined && primaryEnemy.team !== allyT) {
+    consumePendingMoveBonus(unit);
+  }
   clearUnitTempSealBuffs(unit);
   unit.hasActedThisTurn = true;
   unit.ap = Math.max(0, unit.ap - 1);
@@ -3296,6 +3303,22 @@ let activeUltOrCombo = false;
 let ultAlertPendingIds = new Set();
 let reinforcementWaveIdx = 0;
 
+function addPendingMoveSteps(u, steps) {
+  if (!u || !steps || steps <= 0 || u.isTower || u.isSummon || u.isNeutral) return;
+  u.pendingMoveDist = Math.min(12, (u.pendingMoveDist || 0) + steps);
+  u.pendingMoveTiles = (u.pendingMoveTiles || 0) + steps;
+}
+function getPendingMoveSteps(u) {
+  if (!u) return 0;
+  return Math.max(u.pendingMoveDist || 0, 0);
+}
+function consumePendingMoveBonus(u) {
+  if (!u) return;
+  u.pendingMoveDist = 0;
+  u.pendingMoveTiles = 0;
+  u.moveDistThisTurn = 0;
+}
+
 
 function calcDamage(atk, def, isCrit, target, attacker = null) {
   let effDef = (activeSkillPen40 && target && target.team === 'enemy') ? def * 0.5 : def;
@@ -3406,28 +3429,29 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   let finalDmg = dmg, woke = false;
   if (target.sleepTurns > 0) { target.sleepTurns = 0; finalDmg = Math.round(dmg * 1.5); woke = true; }
   const targetHadDebuffs = countUnitDebuffs(target) > 0;
-  // v3.2 天人合一重卦與單一本命天賦：攻防倍率結算（甲乙雙方對稱生效）
+  // v3.2 天人合一重卦與單一本命天賦：攻防倍率結算（甲乙雙方對稱生效；移動增傷綁定「下次主動攻擊」並跨大回合／再動保留）
+  const pendingMoveSteps = attacker ? getPendingMoveSteps(attacker) : 0;
   if (attacker && isHumanControlledTeam(attacker.team)) {
     let jadeDmgMult = 1.0;
     const ajb = getUnitJadeSlotBonuses(attacker);
     if (ajb.dmgPct > 0) jadeDmgMult += ajb.dmgPct;
     const atkHexK = getUnitHexKey(attacker);
     if (atkHexK === 'li_li' && (targetHadDebuffs || target.burnTurns > 0)) jadeDmgMult += 0.15;
-    if (atkHexK === 'zhen_zhen' && (attacker.moveDistThisTurn || 0) > 0) {
-      jadeDmgMult += Math.min(0.32, (attacker.moveDistThisTurn || 0) * 0.08);
+    if (atkHexK === 'zhen_zhen' && pendingMoveSteps > 0) {
+      jadeDmgMult += Math.min(0.32, pendingMoveSteps * 0.08);
     }
     if (hasJade(attacker, 'jade_buqi') && targetHadDebuffs) jadeDmgMult += 0.20;
-    if (hasJade(attacker, 'jade_leili') && (attacker.moveDistThisTurn || 0) > 0) {
-      jadeDmgMult += Math.min(0.40, (attacker.moveDistThisTurn || 0) * 0.08);
+    if (hasJade(attacker, 'jade_leili') && pendingMoveSteps > 0) {
+      jadeDmgMult += Math.min(0.40, pendingMoveSteps * 0.08);
     }
     if (hasJade(attacker, 'jade_budong') && !attacker.moved) jadeDmgMult += 0.20;
     if (attacker.trigram === 'li' && target.burnTurns > 0) {
       const liPerStack = getFormationVal(attacker.team, 'li', 0.08, 0.12);
       if (liPerStack > 0) jadeDmgMult += Math.min(5, Math.max(1, target.burnStacks || 1)) * liPerStack;
     }
-    if (attacker.trigram === 'zhen' && (attacker.moveDistThisTurn || 0) > 0) {
+    if (attacker.trigram === 'zhen' && pendingMoveSteps > 0) {
       const zhenPerTile = getFormationVal(attacker.team, 'zhen', 0.10, 0.15);
-      if (zhenPerTile > 0) jadeDmgMult += Math.min(4, attacker.moveDistThisTurn || 0) * zhenPerTile;
+      if (zhenPerTile > 0) jadeDmgMult += Math.min(4, pendingMoveSteps) * zhenPerTile;
     }
     if (attacker.trigram === 'dui' && targetHadDebuffs) {
       const duiDebB = getFormationVal(attacker.team, 'dui', 0.20, 0.30);
@@ -3598,7 +3622,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
     spawnFloatText(attacker.r, attacker.c, `山澤損竊盾+${stolenS}`, 'taiji');
   }
   // 《先難後獲》本命震覺醒：移動 ≥ 3 格後出招直接無視護盾
-  const isLeiliBypass = Boolean(attacker && isHumanControlledTeam(attacker.team) && hasJade(attacker, 'jade_leili') && (attacker.moveDistThisTurn || 0) >= 3);
+  const isLeiliBypass = Boolean(attacker && isHumanControlledTeam(attacker.team) && hasJade(attacker, 'jade_leili') && pendingMoveSteps >= 3);
   const bypassShield = Boolean(isLeiliBypass || target._isBurnHit || target._isBleedHit);
   if (isLeiliBypass && target.shield > 0) spawnFloatText(target.r, target.c, '雷厲破盾！', 'taiji');
   const hadShieldBefore = (target.shield || 0) > 0;
@@ -3633,7 +3657,8 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
       const refDmg = Math.max(10, Math.round(absorbedForThorns * 0.7));
       spawnFloatText(attacker.r, attacker.c, `反傷-${refDmg}`, 'crit');
       const alreadyRef = Boolean(pvpState.scoreRoundCap?.[target.team]?.[`${turnNumber}_shieldReflect`]);
-      const refNote = (isPvpBattle() && turnNumber >= 2 && !alreadyRef && getPvpRoundEarned(target.team, turnNumber) < PVP_ROUND_SCORE_CAP) ? '・護盾反傷+1分' : '';
+      const rCapRef = getPvpRoundCap(turnNumber);
+      const refNote = (isPvpBattle() && turnNumber >= 2 && !alreadyRef && getPvpRoundEarned(target.team, turnNumber) < rCapRef) ? '・護盾反傷+1分' : '';
       setBattleTicker('反傷', `${target.name} 反彈 ${attacker.name} ${refDmg} 點傷害${refNote}`, refNote ? '+1分' : `-${refDmg}血`, 'reflect');
       awardPvpCappedScore(target.team, 'shieldReflect', `反傷${refDmg}`, 1, target.r, target.c);
       attacker.hp = Math.max(0, attacker.hp - refDmg);
@@ -3782,7 +3807,7 @@ async function applyDamage(target, dmg, isCrit, isTrue = false, attacker = null)
   // v1.27 玉簡命中附加狀態（《君子不器》《殺身成仁》《和而不同》，演武甲乙對稱）
   if (target.hp > 0 && attacker && isHumanControlledTeam(attacker.team) && target.team !== attacker.team) {
     if (!isTrue) {
-      const canBurnHex = Boolean(getHex().burnOnHit && activeActionMode === 'basic');
+      const canBurnHex = Boolean(getHex().burnOnHit && actionLockBusy && ['basic', 'skill', 'ult', 'combo'].includes(activeActionMode));
       const canBurnJade = Boolean((activeActionMode === 'basic' || activeActionMode === 'skill') && hasJade(attacker, 'jade_shashen'));
       const canBurnSeal = Boolean(attacker.sealBurnOnHit);
       const canBurnWarcry = Boolean(attacker.liWarcryTurns > 0);

@@ -2408,6 +2408,10 @@ async function considerAiBloodHexFlip() {
 
 async function executeAiPvpPostMove(u) {
   if (!u || u.hp <= 0 || !u.postMoveOnly) return;
+  focusCameraOn(u.r, u.c);
+  spawnFloatText(u.r, u.c, `✦ ${u.name} 蓄勢…`, 'info');
+  await sleep(500);
+  if (gameState === STATE.GAME_OVER || u.hp <= 0 || !u.postMoveOnly) return;
   const reach = computeReachable(u);
   const foes = units.filter(e => e.team === 'player' && e.hp > 0 && !e.isTower);
   const threatMap = estimateAiIncomingThreatMap(foes);
@@ -2846,7 +2850,9 @@ async function runAiPvpSingleTurn() {
 
     const u = bestPlan.unit;
     focusCameraOn(u.r, u.c);
-    await sleep(110);
+    spawnFloatText(u.r, u.c, `✦ ${u.name} 蓄勢…`, 'info');
+    await sleep(500);
+    if (!isAiPvpBattle() || gameState === STATE.GAME_OVER || pvpState.activeTeam !== 'enemy' || u.hp <= 0) return;
     if (bestPlan.path && bestPlan.path.length > 0) {
       await moveUnitSmooth(u, bestPlan.path, false);
       if (gameState === STATE.GAME_OVER || u.hp <= 0) return;

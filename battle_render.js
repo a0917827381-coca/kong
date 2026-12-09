@@ -1563,7 +1563,7 @@ function renderBattleTop() {
 
   if (awaitingOpeningDivination) {
     document.getElementById('hexTitle').textContent = '待卜天時';
-    document.getElementById('hexDesc').textContent = '請擲卦決定先手與開局八純卦…';
+    document.getElementById('hexDesc').textContent = '請擲卦決定先手與開局八純卦（離卦：陽招+15%、攻擊附灼燒）…';
   } else {
     const lockedNow = (typeof isHexDestinyLocked === 'function' && isHexDestinyLocked());
     document.getElementById('hexTitle').textContent = `${lockedNow ? '🔒' : ''}${hex.name}・${hexLockedByStage ? '鎖' : (lockedNow ? '天命鎖' : `剩${hexCountdown}`)}`;
