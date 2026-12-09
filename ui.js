@@ -1576,6 +1576,35 @@ function makeFloorRng(seed) {
   };
 }
 
+let twinMapImgLoaded = false;
+function loadTwinMapImage() {
+  const img = document.getElementById('twinMapBgImg');
+  if (!img || twinMapImgLoaded) return;
+  const candidates = [
+    'assets/sprites/map_twin_towers.png',
+    'assets/sprites/map_twin_towers.jpg',
+    'assets/map_twin_towers.png',
+    'assets/map_twin_towers.jpg',
+    'map_twin_towers.png',
+    'map_twin_towers.jpg'
+  ];
+  let idx = 0;
+  const tryNext = () => {
+    if (idx >= candidates.length) {
+      img.style.display = 'none';
+      return;
+    }
+    const src = candidates[idx++];
+    img.onload = () => {
+      twinMapImgLoaded = true;
+      img.style.display = 'block';
+    };
+    img.onerror = tryNext;
+    img.src = src;
+  };
+  tryNext();
+}
+
 let towerEdificeLoaded = false;
 let towerHasScrolledToBase = false;
 let chamberActiveFloor = 1;
@@ -2063,6 +2092,7 @@ function initGameOrBlockInAppBrowser() {
 
   const shellInit = document.querySelector('.mobile-shell');
   if (shellInit) shellInit.classList.add('in-map');
+  loadTwinMapImage();
   preloadFolderSprites();
   updateGlobalNav();
   setTimeout(() => checkPendingOnlineReconnect(), 350);

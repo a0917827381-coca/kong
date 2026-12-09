@@ -5861,3 +5861,150 @@ html, body {
   .chamber-btn-fight {
     min-height: 40px;
   }
+
+  /* ==================== v4.3.1 春秋雙塔輿圖（自繪底圖＋動態互動熱區） ==================== */
+  .twin-map-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #1d1a16 0%, #090b0d 100%);
+  }
+  .twin-map-bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 48%;
+    display: block;
+    user-select: none;
+    pointer-events: none;
+  }
+  .twin-map-canvas-wrap::before,
+  .twin-map-canvas-wrap::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .twin-map-canvas-wrap::before {
+    top: 0;
+    height: 68px;
+    background: linear-gradient(180deg, rgba(6, 8, 10, 0.72) 0%, transparent 100%);
+  }
+  .twin-map-canvas-wrap::after {
+    bottom: 0;
+    height: 44px;
+    background: linear-gradient(0deg, rgba(6, 8, 10, 0.68) 0%, transparent 100%);
+  }
+
+  .twin-map-hotspot {
+    appearance: none;
+    -webkit-appearance: none;
+    position: absolute;
+    z-index: 6;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    transform: translateX(-50%);
+    transition: transform 0.14s ease, filter 0.16s ease;
+  }
+  .twin-map-hotspot.tiandao {
+    left: 58%;
+    top: 14%;
+    width: 54%;
+    height: 31%;
+  }
+  .twin-map-hotspot.yanwu {
+    left: 40%;
+    top: 55%;
+    width: 56%;
+    height: 31%;
+  }
+  .twin-map-hotspot:hover {
+    filter: brightness(1.12);
+  }
+  .twin-map-hotspot:active {
+    transform: translateX(-50%) scale(0.96);
+  }
+
+  .tm-hit-aura {
+    position: absolute;
+    top: 6%;
+    left: 50%;
+    width: 124px;
+    height: 124px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .twin-map-hotspot.tiandao .tm-hit-aura {
+    background: radial-gradient(circle, rgba(110, 168, 161, 0.34) 0%, transparent 72%);
+  }
+  .twin-map-hotspot.yanwu .tm-hit-aura {
+    background: radial-gradient(circle, rgba(236, 175, 106, 0.34) 0%, transparent 72%);
+  }
+  .twin-map-hotspot:hover .tm-hit-aura,
+  .twin-map-hotspot:active .tm-hit-aura {
+    opacity: 1;
+  }
+
+  .tm-plaque {
+    position: relative;
+    z-index: 3;
+    min-width: 158px;
+    max-width: 100%;
+    padding: 6px 12px 7px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    text-align: center;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.82), inset 0 0 12px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .tm-plaque.tiandao {
+    background: linear-gradient(180deg, rgba(16, 40, 42, 0.94) 0%, rgba(10, 22, 24, 0.96) 100%);
+    border: 1.5px solid #6ea8a1;
+  }
+  .twin-map-hotspot.tiandao:hover .tm-plaque.tiandao {
+    border-color: #a8e4dc;
+    box-shadow: 0 0 18px rgba(110, 168, 161, 0.45), 0 8px 22px rgba(0, 0, 0, 0.85);
+  }
+  .tm-plaque.yanwu {
+    background: linear-gradient(180deg, rgba(58, 22, 18, 0.95) 0%, rgba(28, 12, 11, 0.97) 100%);
+    border: 1.5px solid #d4af6a;
+  }
+  .twin-map-hotspot.yanwu:hover .tm-plaque.yanwu {
+    border-color: #ffe3a3;
+    box-shadow: 0 0 18px rgba(212, 175, 106, 0.45), 0 8px 22px rgba(0, 0, 0, 0.85);
+  }
+  .tm-plaque-title {
+    font-family: var(--font-serif);
+    font-size: 0.92rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    line-height: 1.2;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
+  }
+  .tm-plaque.tiandao .tm-plaque-title { color: #c4f5ef; }
+  .tm-plaque.yanwu .tm-plaque-title { color: #fff3d6; }
+  .tm-plaque-sub {
+    font-size: 0.66rem;
+    font-weight: 800;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .tm-plaque.tiandao .tm-plaque-sub { color: #ecd29b; }
+  .tm-plaque.yanwu .tm-plaque-sub { color: #ffbdb8; }

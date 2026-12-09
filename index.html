@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4.3.0">
+<link rel="stylesheet" href="style.css?v=4.3.1">
 </head>
 <body>
 
@@ -43,164 +43,37 @@
     </div>
   </div>
 
-  <!-- ==================== 場景 1：春秋雙塔輿圖（一屏全景・上天道塔／下演武塔） ==================== -->
+  <!-- ==================== 場景 1：春秋雙塔輿圖（自繪水墨實景底圖＋動態雙塔題牌） ==================== -->
   <div class="scene active" id="sceneMap">
     <div class="map-scene-wrap">
-      <div class="map-frame twin-tower-frame">
+      <div class="map-frame twin-tower-frame" id="twinMapFrame">
         <div class="twin-map-header">
           <div class="map-watermark">春秋雙塔輿圖</div>
           <span class="twin-map-sub">點擊高塔直接開戰</span>
         </div>
 
-        <svg class="twin-china-svg" viewBox="0 0 460 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <radialGradient id="parchmentBg" cx="46%" cy="50%" r="68%">
-              <stop offset="0%" stop-color="#2c2720"/>
-              <stop offset="58%" stop-color="#1b1814"/>
-              <stop offset="100%" stop-color="#0d0e10"/>
-            </radialGradient>
-            <linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#0d171b"/>
-              <stop offset="100%" stop-color="#05080a"/>
-            </linearGradient>
-            <radialGradient id="tiandaoAura" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#6ea8a1" stop-opacity="0.34"/>
-              <stop offset="60%" stop-color="#3b6e6c" stop-opacity="0.10"/>
-              <stop offset="100%" stop-color="#0c0d0e" stop-opacity="0"/>
-            </radialGradient>
-            <radialGradient id="yanwuAura" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#d4af6a" stop-opacity="0.32"/>
-              <stop offset="55%" stop-color="#a8322c" stop-opacity="0.12"/>
-              <stop offset="100%" stop-color="#0c0d0e" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="edgeFadeTop" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#07080a" stop-opacity="0.78"/>
-              <stop offset="100%" stop-color="#07080a" stop-opacity="0"/>
-            </linearGradient>
-            <linearGradient id="edgeFadeBot" x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0%" stop-color="#07080a" stop-opacity="0.82"/>
-              <stop offset="100%" stop-color="#07080a" stop-opacity="0"/>
-            </linearGradient>
-          </defs>
+        <!-- 自繪國潮水墨雙塔輿圖底圖（自動容錯載入 map_twin_towers.png / .jpg） -->
+        <div class="twin-map-canvas-wrap" id="twinMapCanvasWrap">
+          <img id="twinMapBgImg" class="twin-map-bg-img" alt="春秋雙塔輿圖">
 
-          <!-- 海域底色與海波 -->
-          <rect x="0" y="0" width="460" height="720" fill="url(#seaGrad)"/>
-          <g stroke="#1b2d34" stroke-width="1.4" fill="none" opacity="0.55">
-            <path d="M 365,120 Q 390,113 415,120 T 455,120"/>
-            <path d="M 380,275 Q 405,268 430,275 T 460,275"/>
-            <path d="M 372,440 Q 397,433 422,440 T 458,440"/>
-            <path d="M 325,585 Q 350,578 375,585 T 425,585"/>
-          </g>
+          <!-- 上方熱區：天道之塔（點塔身或題牌皆可登塔） -->
+          <button type="button" class="twin-map-hotspot tiandao" id="hotspotTiandao" onclick="openTowerEntry()" aria-label="進入天道之塔">
+            <span class="tm-hit-aura" aria-hidden="true"></span>
+            <span class="tm-plaque tiandao">
+              <span class="tm-plaque-title">🗼 天道之塔</span>
+              <span class="tm-plaque-sub" id="mapTowerBadge">十重卦陣練手・0/10 已破</span>
+            </span>
+          </button>
 
-          <!-- 華夏版圖輪廓 -->
-          <path d="M -10,-10 L 420,-10 L 395,88 L 368,142 L 332,162 L 310,185 L 348,215 L 408,220 L 430,248 L 398,282 L 368,312 L 385,368 L 415,432 L 382,476 L 352,542 L 298,618 L 222,688 L 168,735 L -10,735 Z"
-                fill="url(#parchmentBg)"/>
-          <path d="M 420,-10 L 395,88 L 368,142 L 332,162 L 310,185 L 348,215 L 408,220 L 430,248 L 398,282 L 368,312 L 385,368 L 415,432 L 382,476 L 352,542 L 298,618 L 222,688 L 168,735"
-                fill="none" stroke="#756142" stroke-width="2.4" stroke-linejoin="round"/>
-
-          <!-- 水墨山脈（太行・泰山・嵩山・五嶺） -->
-          <g stroke="#5e5443" stroke-width="1.7" fill="rgba(18,16,13,0.52)" opacity="0.82">
-            <path d="M 78,198 L 106,158 L 134,198 M 110,202 L 136,166 L 162,202"/>
-            <path d="M 248,248 L 284,202 L 320,248 M 292,250 L 322,212 L 352,250"/>
-            <path d="M 88,435 L 118,396 L 148,435 M 122,438 L 150,404 L 178,438"/>
-            <path d="M 105,605 L 138,564 L 172,605 M 146,608 L 176,572 L 206,608"/>
-          </g>
-
-          <!-- 黃河與長江水系 -->
-          <path d="M -5,338 Q 85,332 162,320 T 275,260 Q 304,230 324,192" fill="none" stroke="#53858a" stroke-width="4.5" opacity="0.62" stroke-linecap="round"/>
-          <path d="M -5,512 Q 112,530 226,514 T 396,456" fill="none" stroke="#45777f" stroke-width="5.5" opacity="0.62" stroke-linecap="round"/>
-
-          <!-- 淡墨疆域字印 -->
-          <g fill="#594e3b" font-family="Noto Serif TC, KaiTi, serif" font-size="22" font-weight="900" opacity="0.22" letter-spacing="4">
-            <text x="64" y="268">晉</text>
-            <text x="342" y="258">齊</text>
-            <text x="62" y="555">楚</text>
-            <text x="344" y="492">吳</text>
-          </g>
-          <text x="292" y="270" fill="#8f8168" font-family="Noto Serif TC, KaiTi, serif" font-size="11.5" font-weight="800" opacity="0.82">東嶽泰山</text>
-          <text x="115" y="346" fill="#7cb0b8" font-family="Noto Serif TC, KaiTi, serif" font-size="11.5" font-weight="800" opacity="0.82">黃河</text>
-          <text x="242" y="534" fill="#7cb0b8" font-family="Noto Serif TC, KaiTi, serif" font-size="11.5" font-weight="800" opacity="0.82">長江</text>
-          <text x="392" y="352" fill="#476a70" font-family="Noto Serif TC, KaiTi, serif" font-size="13" font-weight="900" letter-spacing="3">東海</text>
-
-          <!-- 雙塔雲氣連脈 -->
-          <path d="M 272,228 Q 238,332 204,442" fill="none" stroke="#d4af6a" stroke-width="1.8" stroke-dasharray="6,6" opacity="0.45"/>
-
-          <!-- 上下水墨羽化 -->
-          <rect x="0" y="0" width="460" height="84" fill="url(#edgeFadeTop)" pointer-events="none"/>
-          <rect x="0" y="636" width="460" height="84" fill="url(#edgeFadeBot)" pointer-events="none"/>
-
-          <!-- ==================== 上方（泰山）：天道之塔（十重卦陣試煉） ==================== -->
-          <g class="tower-hotspot tiandao" id="hotspotTiandao" transform="translate(272, 206)" onclick="openTowerEntry()">
-            <circle cx="0" cy="-6" r="88" fill="url(#tiandaoAura)"/>
-            <circle cx="0" cy="-12" r="56" fill="none" stroke="#6ea8a1" stroke-width="1.2" stroke-dasharray="6,5" opacity="0.58" class="tower-ring-spin"/>
-            <ellipse cx="0" cy="40" rx="52" ry="13" fill="rgba(7,12,14,0.78)" stroke="#5b968f" stroke-width="1.2"/>
-            <!-- 五層飛簷寶塔剪影（石青玄墨） -->
-            <g>
-              <!-- 塔基石壇 -->
-              <path d="M -38,38 L -32,26 L 32,26 L 38,38 Z" fill="#18272a" stroke="#7ab8b0" stroke-width="1.6"/>
-              <!-- 一層 -->
-              <rect x="-25" y="10" width="50" height="16" fill="#132226" stroke="#6ea8a1" stroke-width="1.4"/>
-              <path d="M -38,12 Q -24,6 -20,4 L 20,4 Q 24,6 38,12 L 28,13 L -28,13 Z" fill="#21464a" stroke="#9ad8d1" stroke-width="1.4"/>
-              <!-- 二層 -->
-              <rect x="-20" y="-8" width="40" height="13" fill="#132226" stroke="#6ea8a1" stroke-width="1.4"/>
-              <path d="M -32,-6 Q -18,-12 -15,-14 L 15,-14 Q 18,-12 32,-6 L 23,-5 L -23,-5 Z" fill="#21464a" stroke="#9ad8d1" stroke-width="1.4"/>
-              <!-- 三層 -->
-              <rect x="-15" y="-25" width="30" height="12" fill="#132226" stroke="#6ea8a1" stroke-width="1.4"/>
-              <path d="M -26,-23 Q -13,-29 -10,-31 L 10,-31 Q 13,-29 26,-23 L 18,-22 L -18,-22 Z" fill="#21464a" stroke="#9ad8d1" stroke-width="1.4"/>
-              <!-- 四層 -->
-              <rect x="-10" y="-40" width="20" height="10" fill="#132226" stroke="#6ea8a1" stroke-width="1.3"/>
-              <path d="M -19,-38 Q -8,-44 -6,-46 L 6,-46 Q 8,-44 19,-38 L 13,-37 L -13,-37 Z" fill="#21464a" stroke="#9ad8d1" stroke-width="1.3"/>
-              <!-- 塔剎寶頂 -->
-              <path d="M -9,-46 L 0,-60 L 9,-46 Z" fill="#2b5a5e" stroke="#ecd29b" stroke-width="1.4"/>
-              <line x1="0" y1="-60" x2="0" y2="-70" stroke="#ecd29b" stroke-width="2" stroke-linecap="round"/>
-              <circle cx="0" cy="-71" r="3.4" fill="#ffe7b3"/>
-              <!-- 門窗微光 -->
-              <rect x="-5" y="15" width="10" height="11" rx="4" fill="#ecd29b" opacity="0.88"/>
-              <rect x="-3" y="-4" width="6" height="7" rx="2" fill="#9ad8d1" opacity="0.75"/>
-              <rect x="-2.5" y="-21" width="5" height="6" rx="2" fill="#9ad8d1" opacity="0.75"/>
-            </g>
-            <!-- 題牌 -->
-            <g transform="translate(0, 56)">
-              <rect x="-74" y="-14" width="148" height="44" rx="7" fill="rgba(12, 22, 24, 0.94)" stroke="#6ea8a1" stroke-width="1.6"/>
-              <text x="0" y="3" text-anchor="middle" fill="#b7f2eb" font-family="Noto Serif TC, serif" font-size="14.5" font-weight="900" letter-spacing="2">🗼 天道之塔</text>
-              <text x="0" y="21" text-anchor="middle" fill="#ecd29b" font-family="Noto Sans TC, sans-serif" font-size="10.2" font-weight="800" id="mapTowerBadge">十重卦陣練手・0/10 已破</text>
-            </g>
-          </g>
-
-          <!-- ==================== 下方（中原）：演武之塔（5v5 跨機連線） ==================== -->
-          <g class="tower-hotspot yanwu" id="hotspotYanwu" transform="translate(192, 466)" onclick="openPvpSetupModal('online')">
-            <circle cx="0" cy="-4" r="92" fill="url(#yanwuAura)"/>
-            <circle cx="0" cy="-10" r="58" fill="none" stroke="#d4af6a" stroke-width="1.3" stroke-dasharray="8,5" opacity="0.62" class="tower-ring-spin reverse"/>
-            <ellipse cx="0" cy="40" rx="58" ry="14" fill="rgba(16,8,8,0.8)" stroke="#c59a4b" stroke-width="1.3"/>
-            <!-- 雙層重簷武閣高塔（硃砂泥金） -->
-            <g>
-              <!-- 杏壇高臺 -->
-              <path d="M -44,38 L -36,24 L 36,24 L 44,38 Z" fill="#291714" stroke="#d4af6a" stroke-width="1.6"/>
-              <!-- 下層主殿 -->
-              <rect x="-30" y="4" width="60" height="20" fill="#2e1413" stroke="#d4af6a" stroke-width="1.5"/>
-              <line x1="-18" y1="4" x2="-18" y2="24" stroke="#c84b44" stroke-width="2.2"/>
-              <line x1="18" y1="4" x2="18" y2="24" stroke="#c84b44" stroke-width="2.2"/>
-              <path d="M -46,6 Q -28,-2 -24,-6 L 24,-6 Q 28,-2 46,6 L 34,8 L -34,8 Z" fill="#6e1b17" stroke="#ecd29b" stroke-width="1.5"/>
-              <!-- 上層演武樓 -->
-              <rect x="-21" y="-22" width="42" height="16" fill="#2e1413" stroke="#d4af6a" stroke-width="1.5"/>
-              <path d="M -36,-20 Q -20,-28 -16,-32 L 16,-32 Q 20,-28 36,-20 L 25,-18 L -25,-18 Z" fill="#7d1f1a" stroke="#ecd29b" stroke-width="1.5"/>
-              <!-- 閣頂金脊與戰旗 -->
-              <path d="M -16,-32 L 0,-48 L 16,-32 Z" fill="#4f1411" stroke="#ecd29b" stroke-width="1.5"/>
-              <line x1="0" y1="-48" x2="0" y2="-66" stroke="#ecd29b" stroke-width="2.2"/>
-              <polygon points="0,-65 20,-59 0,-52" fill="#c83e37" stroke="#ecd29b" stroke-width="1.1"/>
-              <!-- 正門金光與「武」字牌匾 -->
-              <rect x="-8" y="10" width="16" height="14" rx="4" fill="#ffe7b3" opacity="0.92"/>
-              <rect x="-11" y="-17" width="22" height="11" rx="2" fill="#18120a" stroke="#ecd29b" stroke-width="1"/>
-              <text x="0" y="-8.5" text-anchor="middle" fill="#ffe7b3" font-family="Noto Serif TC, serif" font-size="8.5" font-weight="900">演武</text>
-            </g>
-            <!-- 題牌 -->
-            <g transform="translate(0, 56)">
-              <rect x="-76" y="-14" width="152" height="44" rx="7" fill="rgba(30, 14, 13, 0.95)" stroke="#ecd29b" stroke-width="1.7"/>
-              <text x="0" y="3" text-anchor="middle" fill="#fff3d6" font-family="Noto Serif TC, serif" font-size="14.5" font-weight="900" letter-spacing="2">⚔️ 演武之塔</text>
-              <text x="0" y="21" text-anchor="middle" fill="#ffb8b3" font-family="Noto Sans TC, sans-serif" font-size="10.2" font-weight="800">5v5 公平對決・4碼連線</text>
-            </g>
-          </g>
-        </svg>
+          <!-- 下方熱區：演武之塔（點塔身或題牌皆可開房／加入） -->
+          <button type="button" class="twin-map-hotspot yanwu" id="hotspotYanwu" onclick="openPvpSetupModal('online')" aria-label="進入演武之塔">
+            <span class="tm-hit-aura" aria-hidden="true"></span>
+            <span class="tm-plaque yanwu">
+              <span class="tm-plaque-title">⚔️ 演武之塔</span>
+              <span class="tm-plaque-sub">5v5 公平對決・4碼連線</span>
+            </span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -598,11 +471,11 @@
   </div>
 </div>
 
-<script src="data.js?v=4.3.0"></script>
-<script src="ui.js?v=4.3.0"></script>
-<script src="battle_core.js?v=4.3.0"></script>
-<script src="battle_pvp.js?v=4.3.0"></script>
-<script src="battle_render.js?v=4.3.0"></script>
+<script src="data.js?v=4.3.1"></script>
+<script src="ui.js?v=4.3.1"></script>
+<script src="battle_core.js?v=4.3.1"></script>
+<script src="battle_pvp.js?v=4.3.1"></script>
+<script src="battle_render.js?v=4.3.1"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>
