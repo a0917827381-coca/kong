@@ -6251,7 +6251,7 @@ html, body {
   .pvp-slot-item.pedestal-slot .pvp-slot-pos {
     position: absolute;
     left: 50%;
-    bottom: calc(25.5% + clamp(46px, 13vw, 58px));
+    bottom: calc(33% + clamp(46px, 13vw, 58px));
     transform: translateX(-50%);
     white-space: nowrap;
     font-family: var(--font-serif);
@@ -6276,7 +6276,7 @@ html, body {
   .pedestal-actor-wrap {
     position: absolute;
     left: 50%;
-    bottom: 25.5%;
+    bottom: 33%;
     transform: translateX(-50%);
     width: clamp(46px, 13vw, 58px);
     height: clamp(46px, 13vw, 58px);
@@ -6368,7 +6368,7 @@ html, body {
   .pedestal-empty-slot {
     position: absolute;
     left: 50%;
-    bottom: 25.5%;
+    bottom: 33%;
     transform: translateX(-50%);
     width: 42px;
     height: 42px;
