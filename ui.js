@@ -4,7 +4,6 @@
 // ============================================================================
 let autoLoadedSprites = {}; // 從 assets/sprites/*.png 自動載入的圖集
 let customSprites = {};     // 透過右上角 🎨 手動選檔覆蓋的圖集
-let spriteLoadStatus = {};  // 'loading' | 'loaded' | 'missing'
 
 function processChromaKeyToCanvas(img) {
   const cvs = document.createElement('canvas');
@@ -53,23 +52,7 @@ function processChromaKeyToCanvas(img) {
   }
 }
 
-function preloadFolderSprites() {
-  Object.entries(DATA_UNITS).forEach(([tplKey, tpl]) => {
-    if (!tpl.spriteSheetKey) return;
-    const img = new Image();
-    img.onload = () => {
-      autoLoadedSprites[tplKey] = processChromaKeyToCanvas(img);
-      if (currentScene === 'battle') { unitCanvasDirty = true; renderUnits(); renderBottomCapsule(); }
-      if (currentScene === 'camp') renderCampScene();
-      refreshAllSpriteCanvases();
-    };
-    img.onerror = () => {
-      // 找不到檔案時安靜退回白盒模式，絕不報錯當機
-      delete autoLoadedSprites[tplKey];
-    };
-    img.src = tpl.spriteSheetKey;
-  });
-}
+
 
 
 // ---- 全站精靈圖頭像提取器 & 營地 4 幀待機呼吸動畫引擎 ----
@@ -115,43 +98,17 @@ function refreshAllSpriteCanvases() {
 }
 
 setInterval(() => {
-  if (currentScene === 'battle' && !(typeof StoryEngine !== 'undefined' && StoryEngine.active)) return;
+  if (currentScene === 'battle') return;
   uiIdleFrame = (uiIdleFrame + 1) % 4;
-  const scope = (currentScene === 'battle') ? document.getElementById('storyOverlay') : document;
-  if (!scope) return;
-  scope.querySelectorAll('canvas.ui-sprite-cvs[data-anim="1"]').forEach(cvs => {
+  document.querySelectorAll('canvas.ui-sprite-cvs[data-anim="1"]').forEach(cvs => {
     drawSpriteFrameToCanvas(cvs, cvs.dataset.tpl, uiIdleFrame);
   });
-}, 170); // ~6fps，戰鬥中自動休眠，僅於營地或劇情演出時更新
+}, 170); // ~6fps，戰鬥中自動休眠，僅於名將圖鑑待機動畫更新
 
 // ============================================================================
 // 三、 存檔與裝備庫存管理
 // ============================================================================
-function makeRosterEntry(lv = 1) {
-  return {
-    lv, exp: 0, liuyiPts: Math.max(2, lv + 1), wudaoPts: Math.max(1, lv),
-    equip: { weapon: 'none', ritual: 'none', book: 'none' },
-    inner: { li: 0, yue: 0, she: 0, yu: 0, shu: 0, num: 0 },
-    jadeSlots: ['none', 'none', 'none'],
-    jadeSlotLvs: [0, 0, 0]
-  };
-}
 
-function getAverageRosterLv() {
-  const vals = Object.values(saveData.roster || {});
-  if (!vals.length) return 1;
-  return Math.max(1, Math.round(vals.reduce((s, r) => s + (r.lv || 1), 0) / vals.length));
-}
-
-function recruitUnitToRoster(uid) {
-  if (!DATA_UNITS[uid] || saveData.roster[uid]) return false;
-  const avgLv = getAverageRosterLv();
-  saveData.roster[uid] = makeRosterEntry(avgLv);
-  if (saveData.deployedIds.length < 6 && !saveData.deployedIds.includes(uid)) {
-    saveData.deployedIds.push(uid);
-  }
-  return true;
-}
 
 const DEFAULT_PVP_PRESETS = [
   { name: '陣一', picks: ['p_kong', 'p_lu', 'p_hui', 'p_zhonggong', 'p_zixia'], commander: 'p_kong' },
@@ -663,20 +620,7 @@ function getEquipStatBonus(equipObj) {
   });
   return { atk, crit, qi };
 }
-function getTierBadgeHtml(eq) {
-  if (!eq) return '';
-  if (eq.tier === 'transcend') return '<span class="tier-badge transcend">天道超越</span>';
-  if (eq.tier === 'exclusive') return '<span class="tier-badge exclusive">專屬神兵</span>';
-  return '<span class="tier-badge base">基礎/通用</span>';
-}
-
-// ---- v1.18 全站水墨風 SVG 圖示庫與中央彈窗詳解引擎 ----
-const DATA_SHOP_ITEMS = {
-  yarrow: { key: 'yarrow', name: '蓍草',     short: '卜卦重骰', price: 150, seal: '卜', desc: '首次使用可預告未來 4 回合天時卦象；再次使用則消耗 1 束立即重骰當前天時！' },
-  potion: { key: 'potion', name: '一般傷藥', short: '+40 HP',   price: 100, seal: '藥', desc: '為選定的我方武將回復 40 點生命值。（陳蔡絕糧等禁補環境下無法使用）' },
-  bento:  { key: 'bento',  name: '簞食瓢飲', short: '+50血/+1戰意', price: 220, seal: '簞', desc: '為選定的我方武將回復 50 點生命值與 +1 階浩然戰意，且完全豁免【陳蔡絕糧】禁補規則！' },
-  suxiu:  { key: 'suxiu',  name: '束脩',     short: '羈絆送禮', price: 250, seal: '脩', desc: '古代拜師敬禮。可於【孔門營地 → 束脩羈絆】贈送提升羈絆等級，達 Lv.2 即解鎖《論語》合體奧義！' }
-};
+// ---- 全站水墨風 SVG 圖示庫與中央彈窗詳解引擎 ----
 
 function getEquipIconKind(eqId) {
   const map = {
@@ -2200,6 +2144,26 @@ async function runStrictAssetPreloader() {
         } else if (el) {
           el.style.display = 'none';
           if (wrap) wrap.classList.remove('has-stage-img');
+        }
+      }
+    },
+    {
+      label: '八純卦戰場地磚圖集',
+      run: async () => {
+        const res = await loadImageWithCandidates([
+          'assets/sprites/hex_tiles.jpg',
+          'assets/sprites/hex_tiles.png',
+          'assets/hex_tiles.jpg',
+          'assets/hex_tiles.png',
+          'hex_tiles.jpg',
+          'hex_tiles.png'
+        ]);
+        const vp = document.getElementById('boardViewport');
+        if (res.ok) {
+          document.documentElement.style.setProperty('--hex-tile-img', `url("${res.src}")`);
+          if (vp) vp.classList.add('has-hex-tiles');
+        } else if (vp) {
+          vp.classList.remove('has-hex-tiles');
         }
       }
     },

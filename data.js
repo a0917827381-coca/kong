@@ -17,66 +17,7 @@ const ANIM_DEFS = {
   die:    { start: 26, count: 2, loop: false, fps: 8 }
 };
 
-const SLOT_LABELS = { weapon: '兵器', ritual: '禮器', book: '典籍' };
 const DATA_EQUIPS = {
-  // ---- 一階・基礎兵器胚體 (4件，市集 180 兩無限購，鍛造專武用) ----
-  base_sword: {
-    id: 'base_sword', slot: 'weapon', tier: 'base', name: '青銅長劍', atkBonus: 5,
-    shortDesc: '【基礎胚體】攻擊 +5（可鍛造統帥／近戰專屬兵器）',
-    fullDesc: '【一階・基礎兵器胚體】攻擊力 +5。可於【孔門營地 → 器作鍛造】搭配關卡專屬素材合成二階專屬神兵。',
-    sourceType: 'shop', price: 180, sourceLabel: '列國市集 180 兩購買'
-  },
-  base_halberd: {
-    id: 'base_halberd', slot: 'weapon', tier: 'base', name: '玄鐵長戟', atkBonus: 6,
-    shortDesc: '【基礎胚體】攻擊 +6（可鍛造先鋒／重裝專屬兵器）',
-    fullDesc: '【一階・基礎兵器胚體】攻擊力 +6。可於【孔門營地 → 器作鍛造】搭配關卡專屬素材合成二階專屬神兵。',
-    sourceType: 'shop', price: 180, sourceLabel: '列國市集 180 兩購買'
-  },
-  base_slip: {
-    id: 'base_slip', slot: 'weapon', tier: 'base', name: '素面竹簡', atkBonus: 4, startQiBonus: 10,
-    shortDesc: '【基礎胚體】攻擊 +4、開局氣 +10（法師／輔助胚體）',
-    fullDesc: '【一階・基礎兵器胚體】攻擊力 +4。可於【孔門營地 → 器作鍛造】搭配關卡素材合成二階專屬神兵。',
-    sourceType: 'shop', price: 180, sourceLabel: '列國市集 180 兩購買'
-  },
-  base_bow: {
-    id: 'base_bow', slot: 'weapon', tier: 'base', name: '柘木長弓', atkBonus: 4, critBonus: 0.08,
-    shortDesc: '【基礎胚體】攻擊 +4、暴擊 +8%（遠程／暗殺胚體）',
-    fullDesc: '【一階・基礎兵器胚體】攻擊力 +4、暴擊率 +8%。可於【孔門營地 → 器作鍛造】搭配關卡素材合成二階專屬神兵。',
-    sourceType: 'shop', price: 180, sourceLabel: '列國市集 180 兩購買'
-  },
-
-  // ---- 通用戰術神兵與禮器／典籍 ----
-  rooster_halberd: {
-    id: 'rooster_halberd', slot: 'weapon', tier: 'base', name: '雄雞冠戟', atkBonus: 8,
-    shortDesc: '攻+8｜子路普攻貫穿後對周圍1格敵軍橫掃(55%攻)',
-    fullDesc: '【通用戰術兵器】攻擊 +8。裝備者施展貫穿型普攻穿過敵人後，對落點周圍 1 格所有敵軍造成 55% 攻擊力的橫掃傷害。',
-    sourceType: 'shop', price: 450, sourceLabel: '列國市集 450 兩購買'
-  },
-  bamboo_slip: {
-    id: 'bamboo_slip', slot: 'weapon', tier: 'base', name: '陋巷竹簡', atkBonus: 7,
-    shortDesc: '攻+7｜普攻命中時擴散破防(-30%防,2回合)至周圍1格',
-    fullDesc: '【通用戰術兵器】攻擊 +7。普攻命中目標時，對目標及周圍 1 格內所有敵軍附加「破防」狀態（防禦 -30%，持續 2 回合）。',
-    sourceType: 'shop', price: 400, sourceLabel: '列國市集 400 兩購買'
-  },
-  zhou_jade: {
-    id: 'zhou_jade', slot: 'ritual', tier: 'base', name: '周公玉圭',
-    shortDesc: '與孔子相鄰時全屬性+15%且免疫控制',
-    fullDesc: '【規則改寫・禮器】當裝備者與【孔子】相鄰（距離 1 格）時，攻擊與防禦即時 +15%，並免疫暈眩與睡眠控制效果。',
-    sourceType: 'shop', price: 500, sourceLabel: '列國市集 500 兩購買'
-  },
-  qian_zaodu: {
-    id: 'qian_zaodu', slot: 'book', tier: 'base', name: '《周易·乾鑿度》',
-    shortDesc: '豁免坤卦移動-1與坎卦積水額外消耗',
-    fullDesc: '【規則改寫・典籍】無視「坤卦」全場移動力 -1 的減速懲罰，且行經「坎卦」積水地形時移動消耗仍維持 1 點。',
-    sourceType: 'stage', stageId: 'wei_nanzi', sourceLabel: '首通城池【衛・帝丘】獲得'
-  },
-  lianshan: {
-    id: 'lianshan', slot: 'book', tier: 'base', name: '《連山易》',
-    shortDesc: '陰陽轉為「陽/陰雙全」，任意湊太極合擊',
-    fullDesc: '【規則改寫・典籍】改寫裝備者的陰陽屬性為「陽/陰雙全」，讓純陰輔助（如顏回）也能與任意隊友互相觸發【太極合擊】。',
-    sourceType: 'stage', stageId: 'song_huan', sourceLabel: '首通城池【宋・商丘】獲得'
-  },
-
   // ---- 二階・15 位武將專屬兵器（基礎胚體 + 關卡素材 + 300兩鍛造） ----
   ex_kong: {
     id: 'ex_kong', slot: 'weapon', tier: 'exclusive', exclusiveFor: 'p_kong', name: '承影儒劍', atkBonus: 15, critBonus: 0.08,
@@ -184,25 +125,6 @@ const DATA_EQUIPS = {
     sourceType: 'forge', sourceLabel: '器作鍛造（素面竹簡＋三都古玉）'
   },
 
-  // ---- 三階・天道之塔超越神兵（全員通用・全面凌駕專屬兵器） ----
-  chunqiu_pen: {
-    id: 'chunqiu_pen', slot: 'weapon', tier: 'transcend', name: '春秋筆・真', atkBonus: 24, critBonus: 0.12,
-    shortDesc: '【天道超越】攻+24 暴+12%｜絕招/大絕穿防50%+負面；擊殺+1戰意並再動',
-    fullDesc: '【三階・天道超越兵器】全員通用。攻擊 +24、暴擊 +12%。絕招與大絕無視 50% 防禦並追加隨機負面狀態；每回合首次擊殺敵軍時立刻 +1 階戰意並獲得 1 次再動！',
-    sourceType: 'tower', sourceLabel: '首通【天道之塔・第 10 層】獲得'
-  },
-  xingtan_guqin: {
-    id: 'xingtan_guqin', slot: 'ritual', tier: 'transcend', name: '杏壇古琴・真',
-    shortDesc: '【天道超越】每回合開始周圍2格友軍+1戰意並回血10%',
-    fullDesc: '【三階・天道超越禮器】全員通用，不佔兵器槽。每逢我方回合開始，自動為裝備者及周圍 2 格內所有友軍 +1 階戰意並回復 10% 最大生命！',
-    sourceType: 'tower', sourceLabel: '首通【天道之塔・第 15 層】獲得'
-  },
-  tai_chu_sword: {
-    id: 'tai_chu_sword', slot: 'weapon', tier: 'transcend', name: '太初・獲麟神劍', atkBonus: 32, critBonus: 0.25,
-    shortDesc: '【天道終極】攻+32 暴+25%｜追擊35%真傷＋陽陰雙全＋1次免死滿戰意',
-    fullDesc: '【三階・天道終極兵器】全員通用。攻擊 +32、暴擊 +25%、轉化為「陽/陰雙全」；所有攻擊額外追加 35% 無視防禦真傷；每場戰鬥自帶 1 次「免疫致命傷並瞬間滿戰意（5 階）」！',
-    sourceType: 'tower', sourceLabel: '首通【天道之塔・第 20 層】獲得'
-  }
 };
 
 const DATA_HEXAGRAMS = [
@@ -432,13 +354,7 @@ const DATA_UNITS = {
 
   // ---- 召喚單位與敵軍 ----
   chariot:     { id: 'chariot', char: '車', name: '僱傭戰車', role: '召喚單位・近戰衝撞', team: 'player', color: '#b45309', yinYang: '陽', trigram: 'zhen', maxHp: 115, baseAtk: 38, baseDef: 16, baseMove: 4, basicId: 'kong_basic', skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/chariot.png' },
-  arrow_tower: { id: 'arrow_tower', char: '塔', name: '瞭望箭塔', role: '工兵建築・自動射擊', team: 'player', isTower: true, color: '#92400e', yinYang: '無', trigram: 'gen', maxHp: 90, baseAtk: 30, baseDef: 18, baseMove: 0, range: 3, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/tower.png' },
-  soldier:     { char: '兵', name: '近戰盾兵', role: '敵方前排・近戰1格', team: 'enemy', enemyType: 'soldier',    color: '#9e2a24', yinYang: '無', trigram: 'gen', maxHp: 105, baseAtk: 29, baseDef: 15, baseMove: 3, range: 1, spriteSheetKey: 'assets/sprites/soldier.png' },
-  archer:      { char: '弓', name: '遠程弓手', role: '敵方狙擊・遠程3格', team: 'enemy', enemyType: 'archer',     color: '#8f3068', yinYang: '無', trigram: 'xun', maxHp: 74,  baseAtk: 31, baseDef: 7,  baseMove: 3, range: 3, spriteSheetKey: 'assets/sprites/archer.png' },
-  strategist:  { char: '策', name: '敵軍策士', role: '敵方輔助・治癒破防', team: 'enemy', enemyType: 'strategist', color: '#3b6e6c', yinYang: '陰', trigram: 'kan', maxHp: 78,  baseAtk: 28, baseDef: 8,  baseMove: 3, range: 3, spriteSheetKey: 'assets/sprites/strategist.png' },
-  cavalry:     { char: '騎', name: '敵軍輕騎', role: '敵方突襲・5格切後排', team: 'enemy', enemyType: 'cavalry',    color: '#b85322', yinYang: '陽', trigram: 'zhen',maxHp: 88,  baseAtk: 35, baseDef: 10, baseMove: 5, range: 1, spriteSheetKey: 'assets/sprites/cavalry.png' },
-  elite:       { char: '將', name: '敵方校尉', role: '菁英將領・2回合戰技', team: 'enemy', enemyType: 'elite',      color: '#7a1c1c', yinYang: '陽', trigram: 'li',  maxHp: 168, baseAtk: 37, baseDef: 17, baseMove: 3, range: 1, spriteSheetKey: 'assets/sprites/elite.png' },
-  boss:        { char: '魔', name: '首領·心魔', role: '首領・範圍噬魂二階段', team: 'enemy', enemyType: 'boss',       color: '#4c1d6b', yinYang: '魔', trigram: 'kan', maxHp: 310, baseAtk: 40, baseDef: 18, baseMove: 3, range: 2, spriteSheetKey: 'assets/sprites/boss.png' }
+  arrow_tower: { id: 'arrow_tower', char: '塔', name: '瞭望箭塔', role: '工兵建築・自動射擊', team: 'player', isTower: true, color: '#92400e', yinYang: '無', trigram: 'gen', maxHp: 90, baseAtk: 30, baseDef: 18, baseMove: 0, range: 3, basicId: null, skillId: null, ultId: null, spriteSheetKey: 'assets/sprites/tower.png' }
 };
 
 const ALL_PLAYER_IDS = [
@@ -609,13 +525,7 @@ function getActiveFormationsForPicks(picks) {
   }
   return active;
 }
-const TALENTS_OUTER = [];
-const DATA_ENEMY_TRAITS = {
-  cicada:         { id: 'cicada',         badge: '蟬', name: '金蟬護體', desc: '每回合免疫首次單體傷害（強制降至1點）' },
-  counter_master: { id: 'counter_master', badge: '反', name: '以逸待勞', desc: '反擊傷害+45%且反擊附帶2回合破防' },
-  vengeful:       { id: 'vengeful',       badge: '仇', name: '同仇敵愾', desc: '2格內友軍陣亡時攻+15%並得20%護盾' }
-};
-let bossTelegraphs = []; // [{ bossId, tiles: [{r, c}] }]
+
 
 // ---- v2.5 八純卦戰場卦印系統 ----
 let hexSeals = [];
@@ -828,12 +738,7 @@ function openHexSealDetail(seal) {
   });
 }
 
-function gainEnemyShaQi(u, amt) {
-  if (!u || u.team !== 'enemy' || u.hp <= 0 || amt <= 0) return 0;
-  const before = u.qi || 0;
-  u.qi = Math.min(100, before + amt);
-  return u.qi - before;
-}
+
 function hasExclusiveActive(u, eqId) {
   if (!u || !u.equip || u.equip.weapon !== eqId) return false;
   if (isHumanControlledTeam(u.team)) return (u.qi || 0) >= 2;
@@ -884,31 +789,15 @@ function loseMorale(u, amt = 1, label = '挫銳') {
   return real;
 }
 function drainEnemyShaQi(u, amt, label = '') {
-  if (!u || u.hp <= 0 || amt <= 0) return 0;
-  if (isHumanControlledTeam(u.team)) {
-    const drop = amt >= 999 ? 99 : (amt >= 45 ? 2 : 1);
-    return loseMorale(u, drop, label ? label.replace(/化煞|化氣/g, '挫銳') : '挫銳');
-  }
-  if (!isPvpBattle() && u.team !== 'enemy') return 0;
-  const before = u.qi || 0;
-  if (before <= 0) return 0;
-  const real = amt >= 999 ? before : Math.min(before, amt);
-  u.qi = Math.max(0, before - real);
-  if (real > 0) {
-    spawnFloatText(u.r, u.c, label ? `${label}-${real}煞` : (amt >= 999 ? '煞氣歸零！' : `煞氣-${real}`), 'info');
-  }
-  return real;
+  if (!u || u.hp <= 0 || amt <= 0 || !isHumanControlledTeam(u.team)) return 0;
+  const drop = amt >= 999 ? 99 : (amt >= 45 ? 2 : 1);
+  return loseMorale(u, drop, label ? label.replace(/化煞|化氣/g, '挫銳') : '挫銳');
 }
 function isYanPurifyBoost(target) {
-  if (!target) return false;
-  if (isHumanControlledTeam(target.team)) {
-    return Boolean((target.qi || 0) >= 3);
-  }
-  return target.enemyType === 'boss';
+  return Boolean(target && isHumanControlledTeam(target.team) && (target.qi || 0) >= 3);
 }
 function getYanPurifyMult(target) {
-  if (!isYanPurifyBoost(target)) return 1.0;
-  return isPvpBattle() ? 1.35 : 2.0;
+  return isYanPurifyBoost(target) ? 1.35 : 1.0;
 }
 function getJadePvpCopy(j) {
   if (!j) return { baseDesc: '', awakenDesc: '' };
@@ -1198,9 +1087,7 @@ function openPvpUnitDetail(unitId) {
     actions: [{ label: '關閉', cls: 'primary' }]
   });
 }
-function hasEnemyTrait(u, tid) {
-  return Boolean(u && u.team === 'enemy' && Array.isArray(u.enemyTraits) && u.enemyTraits.includes(tid));
-}
+
 function applyHealAmount(u, rawAmt, caster = null) {
   if (!u || u.hp <= 0 || rawAmt <= 0) return 0;
   const yanCmdM = (isPvpBattle() && getTeamCommander(u.team) === 'p_yanzhengzai') ? 1.20 : 1.0;
@@ -1233,4 +1120,3 @@ const BOND_PAIRS = [
   { id: 'agu_yanzhengzai',  name: '阿谷處女 × 顏徵在',    comboName: '清流聖庇', unlockLv: 2, desc: '距離≤2戰意≥4：全軍大幅回血淨化，並賦予全隊1回合80%高閃避反擊與反傷護盾' }
 ];
 
-const DATA_STAGES = [];

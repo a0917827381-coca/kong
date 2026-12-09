@@ -633,6 +633,34 @@
   .tile.plain.alt {
     background: linear-gradient(145deg, #23221f 0%, #1a1917 100%);
   }
+  /* v4.4 八純卦天時實景地磚圖集（4×2：乾坤坎離／震巽艮兌） */
+  .board-viewport.has-hex-tiles .tile.plain {
+    background-color: #161513;
+    background-image: var(--hex-tile-img);
+    background-size: 400% 200%;
+    background-repeat: no-repeat;
+    border: 1px solid rgba(212, 175, 106, 0.16);
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.28);
+  }
+  .board-viewport.has-hex-tiles .tile.plain.alt {
+    box-shadow: inset 0 0 0 128px rgba(0, 0, 0, 0.15), inset 0 0 10px rgba(0, 0, 0, 0.28);
+  }
+  .board-viewport.has-hex-tiles[data-hex="qian"] .tile.plain { background-position: 0% 0%; }
+  .board-viewport.has-hex-tiles[data-hex="kun"]  .tile.plain { background-position: 33.3333% 0%; }
+  .board-viewport.has-hex-tiles[data-hex="kan"]  .tile.plain { background-position: 66.6667% 0%; }
+  .board-viewport.has-hex-tiles[data-hex="li"]   .tile.plain { background-position: 100% 0%; }
+  .board-viewport.has-hex-tiles[data-hex="zhen"] .tile.plain { background-position: 0% 100%; }
+  .board-viewport.has-hex-tiles[data-hex="xun"]  .tile.plain { background-position: 33.3333% 100%; }
+  .board-viewport.has-hex-tiles[data-hex="gen"]  .tile.plain { background-position: 66.6667% 100%; }
+  .board-viewport.has-hex-tiles[data-hex="dui"]  .tile.plain { background-position: 100% 100%; }
+  .board-viewport.has-hex-tiles .tile.plain.altar-tile {
+    background-image: var(--hex-tile-img);
+    box-shadow: inset 0 0 0 3px rgba(236, 210, 155, 0.85), inset 0 0 28px rgba(212, 175, 106, 0.36);
+  }
+  .board-viewport.has-hex-tiles .tile.plain.altar-tile.altar-inactive {
+    background-image: var(--hex-tile-img);
+    box-shadow: inset 0 0 0 2px rgba(200, 192, 176, 0.45), inset 0 0 18px rgba(0, 0, 0, 0.28);
+  }
   /* 障礙：暗墨泰山石碑 */
   .tile.wall {
     background: linear-gradient(160deg, #1b1d20 0%, #101113 60%, #08090a 100%);
@@ -707,58 +735,6 @@
     content: ""; position: absolute; inset: 6px;
     background: rgba(212, 175, 106, 0.32);
     border: 3px solid #d4af6a; border-radius: 6px;
-  }
-  /* v1.22 空間攔截：重盾 ZOC 阻滯格 & 弓手張弓警戒區 */
-  .tile.zoc-tile {
-    box-shadow: inset 0 0 0 2px rgba(212, 175, 106, 0.42);
-  }
-  .tile.zoc-tile::after {
-    content: "阻";
-    position: absolute; left: 8px; top: 6px;
-    font-family: var(--font-serif); font-size: 18px; font-weight: 900;
-    color: rgba(236, 210, 155, 0.72);
-    background: rgba(92, 25, 23, 0.78); border: 1px solid rgba(212, 175, 106, 0.55);
-    border-radius: 3px; padding: 0 4px; line-height: 1.25;
-  }
-  .tile.overwatch-zone {
-    background-image: repeating-linear-gradient(
-      -45deg,
-      rgba(200, 62, 55, 0.16) 0px,
-      rgba(200, 62, 55, 0.16) 8px,
-      transparent 8px,
-      transparent 18px
-    );
-    box-shadow: inset 0 0 0 2px rgba(232, 90, 84, 0.55);
-  }
-  .tile.overwatch-zone::after {
-    content: "戒";
-    position: absolute; right: 8px; top: 6px;
-    font-family: var(--font-serif); font-size: 18px; font-weight: 900;
-    color: #ffd9d6;
-    background: rgba(145, 28, 24, 0.88); border: 1px solid #f09c97;
-    border-radius: 3px; padding: 0 4px; line-height: 1.25;
-  }
-  /* v1.28 首領【赤紅死域】預警蓄力格 */
-  .tile.boss-danger-zone {
-    background-image: repeating-linear-gradient(
-      45deg,
-      rgba(200, 32, 32, 0.34) 0px,
-      rgba(200, 32, 32, 0.34) 10px,
-      rgba(74, 12, 12, 0.42) 10px,
-      rgba(74, 12, 12, 0.42) 20px
-    );
-    box-shadow: inset 0 0 0 4px #ff4d4f, inset 0 0 26px rgba(220, 38, 38, 0.65);
-    animation: targetPulse 0.75s infinite ease-in-out;
-  }
-  .tile.boss-danger-zone::after {
-    content: "死域";
-    position: absolute; inset: 22px;
-    border: 2px dashed rgba(255, 168, 168, 0.92);
-    border-radius: 6px;
-    display: flex; align-items: center; justify-content: center;
-    font-family: var(--font-serif); font-size: 24px; font-weight: 900;
-    color: #ffe3e3; text-shadow: 0 2px 8px #000;
-    background: rgba(120, 14, 14, 0.45);
   }
   .tile.selected-tile { box-shadow: inset 0 0 0 5px var(--gold); }
   .tile.preview-target {
@@ -1955,190 +1931,6 @@
   }
 
 
-  /* ==================== v1.5 暗黑水墨劇情對話系統 ==================== */
-  .story-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(4, 5, 6, 0.76);
-    display: none;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-    z-index: 310;
-    padding-bottom: env(safe-area-inset-bottom);
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  .story-overlay.show { display: flex; }
-  .story-stage {
-    width: 100%;
-    max-width: 480px;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-  }
-  .story-portraits {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    padding: 0 18px;
-    height: 106px;
-    pointer-events: none;
-  }
-  .story-actor {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    transition: transform 0.22s ease, opacity 0.22s ease;
-    opacity: 0;
-    transform: translateY(10px) scale(0.9);
-  }
-  .story-actor.visible { opacity: 0.45; transform: translateY(4px) scale(0.92); }
-  .story-actor.speaking { opacity: 1; transform: translateY(-6px) scale(1.04); }
-  .story-actor.fx-shake { animation: storyShake 0.28s linear; }
-  .story-actor.fx-lunge-left { transform: translate(14px, -6px) scale(1.06) !important; }
-  .story-actor.fx-lunge-right { transform: translate(-14px, -6px) scale(1.06) !important; }
-  .story-actor.fx-fadein { animation: storyFadeIn 0.55s ease-out; }
-  @keyframes storyShake {
-    0%, 100% { transform: translate(0, -6px) scale(1.04); }
-    25% { transform: translate(-7px, -6px) scale(1.04); }
-    50% { transform: translate(7px, -6px) scale(1.04); }
-    75% { transform: translate(-4px, -6px) scale(1.04); }
-  }
-  @keyframes storyFadeIn {
-    0% { opacity: 0; transform: translateY(14px) scale(0.88); }
-    100% { opacity: 1; transform: translateY(-6px) scale(1.04); }
-  }
-  .story-portrait-frame {
-    width: 84px;
-    height: 84px;
-    border-radius: 8px;
-    background: radial-gradient(circle at 50% 45%, #342c20 0%, #161513 72%, #0a0b0c 100%);
-    border: 2px solid #594a32;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.85);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-  .story-actor.speaking .story-portrait-frame {
-    border-color: var(--gold-bright);
-    box-shadow: 0 0 18px rgba(212, 175, 106, 0.45), 0 8px 20px rgba(0, 0, 0, 0.9);
-  }
-  .story-portrait-frame canvas {
-    width: 84px;
-    height: 84px;
-    image-rendering: pixelated;
-    display: block;
-  }
-  .story-actor.right .story-portrait-frame canvas { transform: scaleX(-1); }
-  .story-portrait-fallback {
-    font-family: var(--font-serif);
-    font-size: 2.1rem;
-    font-weight: 900;
-    color: #fdf6ec;
-  }
-  .story-box {
-    background: linear-gradient(180deg, rgba(28, 25, 21, 0.98) 0%, rgba(13, 13, 14, 0.99) 100%);
-    border-top: 2px solid var(--gold);
-    border-left: 1px solid #4a3f2f;
-    border-right: 1px solid #4a3f2f;
-    padding: 12px 15px 14px;
-    min-height: 158px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    position: relative;
-    box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.92);
-    cursor: pointer;
-  }
-  .story-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    border-bottom: 1px solid rgba(212, 175, 106, 0.25);
-    padding-bottom: 6px;
-  }
-  .story-speaker-wrap {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .story-seal {
-    width: 26px;
-    height: 26px;
-    border-radius: 4px;
-    background: linear-gradient(135deg, #9e2a24, #6b1713);
-    border: 1.5px solid #ecd29b;
-    color: #fdf4e3;
-    font-family: var(--font-serif);
-    font-size: 0.82rem;
-    font-weight: 900;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transform: rotate(-3deg);
-  }
-  .story-seal.enemy {
-    background: linear-gradient(135deg, #4b1d52, #2b1030);
-    border-color: #c792d4;
-  }
-  .story-name {
-    font-family: var(--font-serif);
-    font-size: 0.95rem;
-    font-weight: 900;
-    color: var(--gold-bright);
-    letter-spacing: 1.5px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .story-skip-btn {
-    background: #1b1a18;
-    border: 1px solid #594c38;
-    color: #cfc7b8;
-    border-radius: 4px;
-    padding: 3px 9px;
-    font-size: 0.72rem;
-    font-weight: 800;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .story-skip-btn:active { transform: scale(0.95); }
-  .story-text {
-    font-family: var(--font-serif);
-    font-size: 0.9rem;
-    line-height: 1.65;
-    color: #efe8da;
-    min-height: 66px;
-    letter-spacing: 0.4px;
-  }
-  .story-foot {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.7rem;
-    color: #9a9284;
-  }
-  .story-next-hint {
-    color: var(--gold-bright);
-    font-weight: 800;
-    animation: storyBlink 1.1s infinite ease-in-out;
-  }
-  @keyframes storyBlink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.35; }
-  }
-  .briefing-actions-v15 {
-    display: grid;
-    grid-template-columns: auto 1fr 1.35fr;
-    gap: 6px;
-  }
-
-
   /* ==================== v1.8 天道之塔 20 層與萬世師表稱號 ==================== */
   .title-seal-badge {
     display: none;
@@ -2245,127 +2037,6 @@
   }
   .syn-tag.tower-btn.on { display: inline-flex; }
 
-
-  /* ==================== v1.9 器作鍛造與專屬兵器階層標籤 ==================== */
-  .tier-badge {
-    font-size: 0.62rem; font-weight: 900; padding: 1px 6px; border-radius: 3px;
-    font-family: var(--font-serif); letter-spacing: 0.5px; display: inline-flex; align-items: center;
-  }
-  .tier-badge.base { background: #1c1d1f; border: 1px solid #59554d; color: #cfc7b8; }
-  .tier-badge.exclusive { background: #2e2010; border: 1px solid #d4af6a; color: #ffe7b3; }
-  .tier-badge.transcend { background: linear-gradient(135deg, #4b1526, #2b0c18); border: 1px solid #f0a45d; color: #fff2d6; }
-  .forge-card {
-    background: linear-gradient(180deg, #1b1a18 0%, #121213 100%);
-    border: 1.5px solid #453c2e; border-radius: 7px; padding: 10px;
-    display: flex; flex-direction: column; gap: 6px;
-  }
-  .forge-card.crafted { border-color: #4c8260; background: linear-gradient(180deg, #132119 0%, #0d1510 100%); }
-  .forge-card.ready { border-color: var(--gold); box-shadow: 0 0 12px rgba(212, 175, 106, 0.2); }
-  .forge-recipe-row {
-    display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.7rem;
-  }
-  .forge-ing {
-    background: #121314; border: 1px solid #3c372f; border-radius: 4px;
-    padding: 2px 6px; color: #bdb5a6;
-  }
-  .forge-ing.ok { border-color: #4c8260; color: #9ed4b2; background: #102116; }
-  .forge-ing.miss { border-color: #7a2621; color: #e89c97; background: #24100f; }
-
-
-  /* ==================== v1.27 八卦玉簡星盤樣式 ==================== */
-  .jade-slot-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-  }
-  .jade-slot-card {
-    position: relative;
-    background: radial-gradient(circle at 50% 28%, #262016 0%, #131314 78%, #0d0e0f 100%);
-    border: 1.5px solid #594b34;
-    border-radius: 8px;
-    padding: 8px 5px 6px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    text-align: center;
-    box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.55);
-  }
-  .jade-slot-card.locked {
-    opacity: 0.55;
-    border-style: dashed;
-    background: #101112;
-  }
-  .jade-slot-card.awakened {
-    border-color: #ecd29b;
-    background: radial-gradient(circle at 50% 28%, #3b2a12 0%, #19140c 78%, #0f0d0a 100%);
-    box-shadow: inset 0 0 18px rgba(236, 210, 155, 0.25), 0 0 12px rgba(212, 175, 106, 0.28);
-  }
-  .jade-slot-card.glow-lv {
-    box-shadow: inset 0 0 14px rgba(110, 168, 161, 0.22), 0 0 8px rgba(212, 175, 106, 0.22);
-  }
-  .jade-slot-tap {
-    width: 100%;
-    background: transparent;
-    border: none;
-    color: inherit;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    cursor: pointer;
-  }
-  .jade-slot-tap:disabled { cursor: not-allowed; }
-  .jade-trigram-orb {
-    width: 34px;
-    height: 34px;
-    border-radius: 999px;
-    border: 1.5px solid #8c6d3b;
-    background: radial-gradient(circle at 38% 34%, #382c1a 0%, #141210 85%);
-    color: var(--gold-bright);
-    font-family: var(--font-serif);
-    font-size: 0.98rem;
-    font-weight: 900;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
-  }
-  .jade-slot-card.awakened .jade-trigram-orb {
-    background: linear-gradient(135deg, #a82822, #5e1410);
-    border-color: #fff0cc;
-    color: #fff6e0;
-  }
-  .jade-slot-name {
-    font-family: var(--font-serif);
-    font-size: 0.72rem;
-    font-weight: 900;
-    color: var(--text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-  }
-  .jade-slot-sub {
-    font-size: 0.6rem;
-    color: #9dd4cc;
-    line-height: 1.2;
-  }
-  .jade-slot-upbtn {
-    width: 100%;
-    margin-top: 2px;
-    padding: 3px 4px;
-    min-height: 24px;
-    font-size: 0.63rem;
-    font-weight: 900;
-    border-radius: 4px;
-    border: 1px solid #8c6d3b;
-    background: linear-gradient(180deg, #473317 0%, #2b1e0d 100%);
-    color: var(--gold-bright);
-    cursor: pointer;
-  }
-  .jade-slot-upbtn:disabled { opacity: 0.35; cursor: not-allowed; }
 
   /* ==================== v1.18 水墨圖示格系統（去報表化・點擊中央彈窗詳解） ==================== */
   .stat-ribbon {

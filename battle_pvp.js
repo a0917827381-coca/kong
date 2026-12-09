@@ -93,7 +93,6 @@ function combatRandom() {
   return onlineCombatRng ? onlineCombatRng() : Math.random();
 }
 
-let pvpLobbyMode = 'local'; // 'local' | 'online'
 const ONLINE_SESSION_KEY = 'lunyu_online_pvp_session_v1';
 let onlinePvp = {
   enabled: false,
@@ -555,7 +554,6 @@ async function reconnectOnlinePvpRoom(code, myTeam, roomVal) {
   };
 
   activeStage = pvpStage;
-  resetBattleGoalState();
   document.getElementById('endOverlay').classList.remove('show');
   switchScene('battle');
   camZoomMode = 'closeup';
@@ -616,8 +614,6 @@ function closePvpSetupModal() {
   if (onlinePvp.waitingRef) cancelOnlinePvpRoom();
   closeModal('pvpSetupModal');
 }
-
-function switchPvpLobbyMode() { renderPvpSetupModal(); }
 
 function copyOnlineRoomCode() {
   if (!onlinePvp.roomCode) return;
@@ -895,32 +891,25 @@ function getTeamUnitByHero(team, heroId) {
   return units.find(u => u.team === team && u.hp > 0 && (u.baseHeroId || u.id) === heroId) || null;
 }
 function getTeamGold(team) {
-  return isPvpBattle() ? (pvpState.gold[team] || 0) : saveData.gold;
+  return pvpState.gold[team] || 0;
 }
 function addTeamGold(team, delta) {
-  if (isPvpBattle()) {
-    pvpState.gold[team] = Math.max(0, (pvpState.gold[team] || 0) + delta);
-  } else {
-    saveData.gold = Math.max(0, saveData.gold + delta);
-    persistSave();
-  }
+  pvpState.gold[team] = Math.max(0, (pvpState.gold[team] || 0) + delta);
 }
-function getTeamBondLv(team, bondId) {
-  if (isPvpBattle()) return 2;
-  return saveData.bonds[bondId] || 1;
+function getTeamBondLv() {
+  return 2;
 }
 function getTeamHexFlipRemaining(team) {
-  return isPvpBattle() ? (pvpState.hexFlipRemaining[team] || 0) : hexFlipRemaining;
+  return pvpState.hexFlipRemaining[team] || 0;
 }
 function isTeamHexFlipUsed(team) {
-  return isPvpBattle() ? Boolean(pvpState.hexFlipUsedThisTurn[team]) : hexFlipUsedThisTurn;
+  return Boolean(pvpState.hexFlipUsedThisTurn[team]);
 }
 function getTeamLastAction(team) {
-  return isPvpBattle() ? pvpState.lastActionByTeam[team] : lastPlayerAction;
+  return pvpState.lastActionByTeam[team];
 }
 function setTeamLastAction(team, rec) {
-  if (isPvpBattle()) pvpState.lastActionByTeam[team] = rec;
-  else lastPlayerAction = rec;
+  pvpState.lastActionByTeam[team] = rec;
 }
 function canTriggerTaiji(yy1, yy2) {
   if (!yy1 || !yy2) return false;
@@ -1177,10 +1166,6 @@ function promotePvpCommander(slotIdx) {
 }
 
 function setPvpCommanderById(heroId) {
-  if (pvpModalContext === 'campaign' && !saveData.roster[heroId]) {
-    AudioManager.play('bell');
-    return;
-  }
   const lim = getCurrentPvpPickLimit();
   const idx = pvpState.p1Picks.indexOf(heroId);
   if (idx >= 0) {
@@ -1208,7 +1193,7 @@ function openAllCommanderAurasDialog() {
     const aura = DATA_COMMANDER_AURAS[hid];
     if (!tpl || !aura) return '';
     const isCur = (hid === curCmd);
-    const locked = (pvpModalContext === 'campaign' && !saveData.roster[hid]);
+    const locked = false;
     return `
       <div class="pvp-aura-row${isCur ? ' active' : ''}${locked ? ' locked' : ''}">
         ${buildAvatarHtml(hid, 'sm', false)}
@@ -1347,15 +1332,7 @@ function startNextTowerFloor() {
   openPvpSetupModal('tower10', nextF);
 }
 
-function switchPvpPickSide(side) {
-  pvpState.pickingSide = side;
-  renderPvpSetupModal();
-}
 function togglePvpHeroPick(heroId) {
-  if (pvpModalContext === 'campaign' && !saveData.roster[heroId]) {
-    AudioManager.play('bell');
-    return;
-  }
   const arr = pvpState.pickingSide === 'player' ? pvpState.p1Picks : pvpState.p2Picks;
   const lim = getCurrentPvpPickLimit();
   const idx = arr.indexOf(heroId);
@@ -1378,9 +1355,7 @@ function togglePvpHeroPick(heroId) {
 }
 function randomizePvpSide() {
   const lim = getCurrentPvpPickLimit();
-  const pool = pvpModalContext === 'campaign'
-    ? ALL_PLAYER_IDS.filter(id => saveData.roster[id])
-    : [...ALL_PLAYER_IDS];
+  const pool = [...ALL_PLAYER_IDS];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -1581,30 +1556,8 @@ function renderPvpSetupModal() {
   refreshAllSpriteCanvases();
 }
 
-function startPvpMatch() {
-  if (pvpState.p1Picks.length !== 5 || pvpState.p2Picks.length !== 5) return;
-  cleanupOnlinePvpListeners(false);
-  closeModal('pvpSetupModal');
-  const pvpStage = {
-    id: 'pvp_xingtan',
-    isPvp: true,
-    randomStartHex: true,
-    cityLabel: '杏壇演武',
-    region: '公平競技・5v5 交替對決',
-    name: '杏壇演武（同機雙人）',
-    enemyScale: 1.0,
-    startHex: null,
-    victoryType: 'pvp',
-    obstacles: [[2, 2], [2, 6], [6, 2], [6, 6]],
-    modifiers: { lockHexagram: null, starvationPct: 0, banNormalHeal: false },
-    playerSlots: [[7, 2], [7, 3], [7, 4], [7, 5], [7, 6]],
-    enemySpawns: []
-  };
-  launchPvpStage(pvpStage);
-}
 function launchPvpStage(stageObj, presetDiv = null) {
   activeStage = stageObj;
-  resetBattleGoalState();
   document.getElementById('endOverlay').classList.remove('show');
   switchScene('battle');
   turnNumber = 1;
@@ -1621,7 +1574,6 @@ function launchPvpStage(stageObj, presetDiv = null) {
   }
   hexLockedByStage = false; hexCountdown = 2;
   const maxFlips = (pvpState.p1Picks.length <= 3) ? 1 : 2;
-  hexFlipRemaining = maxFlips; hexFlipUsedThisTurn = false; forecastVisible = false; xinzhaiDomainTurns = 0;
   pvpState.scores = { player: 0, enemy: 0 };
   if (typeof resetPvpScoreLedger === 'function') resetPvpScoreLedger();
   const p1CmdId = (pvpState.p1Commander && pvpState.p1Picks.includes(pvpState.p1Commander)) ? pvpState.p1Commander : (pvpState.p1Picks[0] || 'p_kong');
@@ -1648,8 +1600,8 @@ function launchPvpStage(stageObj, presetDiv = null) {
   pvpState.huiTaijiBoostUsed = { player: false, enemy: false };
   aiPvpThinking = false;
   selectedUnitId = null; actionMode = 'move'; activeComboDef = null; pendingMove = null;
-  activeSkillPen40 = false; activeUltOrCombo = false; ultAlertPendingIds.clear(); reinforcementWaveIdx = 0; bossTelegraphs = [];
-  reachableTiles.clear(); targetableTiles.clear(); lastPlayerAction = null;
+  activeUltOrCombo = false;
+  reachableTiles.clear(); targetableTiles.clear();
 
   grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
   (activeStage.obstacles || []).forEach(([r, c]) => { grid[r][c] = 1; });
@@ -2893,230 +2845,18 @@ async function runAiPvpSingleTurn() {
 }
 
 
-// v4.1 已全面轉為雙塔 5v5 公平演武模式（保留空安全佔位避免誤呼叫）
-function hasPendingReinforcements() { return false; }
-function getPendingReinforcementWaveCount() { return 0; }
-function getPendingReinforcementCount() { return 0; }
-async function checkAndSpawnReinforcements() { return false; }
-function shouldBossHexSteal() { return false; }
-async function bossFlipHexagram() {}
-
 async function endPlayerTurn() {
   if (actionLockBusy || gameState !== STATE.PLAYER_TURN) return;
-  if (isPvpBattle()) {
-    const actT = pvpState.activeTeam;
-    const sel = getUnitById(selectedUnitId);
-    const targetU = (sel && sel.team === actT && sel.ap > 0 && !sel.acted && !sel.stunned && sel.sleepTurns <= 0)
-      ? sel
-      : getTeamActionableUnits(actT)[0];
-    if (targetU) {
-      selectedUnitId = targetU.id;
-      doWait();
-    } else {
-      await advancePvpTurnAfterAction(null);
-    }
-    return;
-  }
-  actionLockBusy = true;
-  pendingMove = null; pendingAction = null; showCmdPopover = false; selectedUnitId = null; reachableTiles.clear(); targetableTiles.clear(); actionMode = 'move'; renderAll();
-
-  try {
-
-  // v1.24 結束回合自動調息（含再動剩餘 AP）：未移動 -> 原地調息(+40氣)；已移動 -> 待機調息(+20氣)
-  const autoRestUnits = units.filter(u =>
-    u.team === 'player' && u.hp > 0 && !u.isTower &&
-    !u.stunned && u.sleepTurns <= 0 &&
-    !u.acted && u.ap > 0
-  );
-  if (autoRestUnits.length > 0) {
-    const bonusQi = getHex().bonusQi || 0;
-    AudioManager.play('guqin');
-    const restLogs = [];
-    autoRestUnits.forEach(u => {
-      u.ap = 0; u.moved = true; u.acted = true; u.hasActedThisTurn = true; u.postMoveOnly = false;
-      const rh = applyHealAmount(u, Math.max(12, Math.round(u.maxHp * 0.10)));
-      spawnFloatText(u.r, u.c, `調息+${rh}血`, 'heal');
-      restLogs.push(`${u.name}(+${rh}血)`);
-    });
-    renderUnits();
-    addLog(`自動調息：${restLogs.join('、')}。`, 'player');
-    await sleep(320);
-  }
-
-  // 《厚德載物》：我方回合結束時為周圍 2 格友軍賦予 25 點護盾
-  units.filter(p => p.team === 'player' && p.hp > 0 && !p.isTower && hasJade(p, 'jade_houde')).forEach(holder => {
-    units.filter(a => a.team === 'player' && a.hp > 0 && !a.isTower && manhattan(holder.r, holder.c, a.r, a.c) <= 2).forEach(a => {
-      a.shield = (a.shield || 0) + 25;
-      spawnFloatText(a.r, a.c, '厚德+25盾', 'heal');
-    });
-  });
-  // 冉有【瞭望箭塔】於玩家回合結束自動射擊 3 格內敵軍
-  for (const tower of units.filter(u => u.team === 'player' && u.isTower && u.hp > 0)) {
-    const twRange = tower.range || 3;
-    const nearE = units.filter(e => e.team === 'enemy' && e.hp > 0 && manhattan(tower.r, tower.c, e.r, e.c) <= twRange).sort((a, b) => a.hp - b.hp)[0];
-    if (nearE) {
-      focusCameraOn(tower.r, tower.c);
-      await sleep(160);
-      await playAttackVfx(tower, nearE);
-      const dmg = calcDamage(getEffectiveStats(tower).atk, getEffectiveStats(nearE).def, false, nearE);
-      await applyDamage(nearE, dmg, false, false, tower);
-      addLog(`瞭望箭塔自動射擊 ${nearE.name} 造成 ${dmg} 傷。`, 'player');
-      await checkAndSpawnReinforcements(false);
-      if (checkVictoryOrDefeat()) return;
-    }
-  }
-
-  const skipEmptyEnemyTurn = await runEnemyTurnPhase(battleEnemyFirst ? turnNumber + 1 : turnNumber, false);
-  if (gameState === STATE.GAME_OVER) return;
-
-  setState(STATE.TURN_END_CHECK);
-  const pveDotUnits = units.filter(x => x.hp > 0 && (x.burnTurns > 0 || x.internalBleedTurns > 0));
-  if (pveDotUnits.length > 0) {
-    await showBigRoundEndBanner(turnNumber, '回合末灼燒・內傷結算');
-  }
-  for (const u of pveDotUnits) {
-    if (u.hp <= 0) continue;
-    focusCameraOn(u.r, u.c);
-    await sleep(420);
-    if (u.burnTurns > 0) {
-      const bStacks = Math.max(1, u.burnStacks || 1);
-      u.burnTurns--;
-      if (u.burnTurns <= 0) u.burnStacks = 0;
-      const isLiKan = (getUnitHexKey(u) === 'li_kan');
-      const oppBurnT = (u.team === 'player') ? 'enemy' : 'player';
-      const tsBurnM = (isPvpBattle() && getTeamCommander(oppBurnT) === 'p_taishan') ? 1.25 : 1.0;
-      const baseBurn = Math.max(12 * bStacks, Math.round(u.maxHp * 0.08 * bStacks * tsBurnM));
-      const burnDmg = isLiKan ? Math.max(1, Math.round(baseBurn * 0.5)) : baseBurn;
-      VfxEngine.spawnRipple(u.r, u.c, '#f07167', 3, false);
-      VfxEngine.spawnHitSparks(u.r, u.c, bStacks >= 3);
-      triggerCameraShake(bStacks >= 3 ? 6 : 4, 180);
-      spawnFloatText(u.r, u.c, isLiKan ? `🔥未濟減半×${bStacks} -${burnDmg}` : (bStacks > 1 ? `🔥灼燒×${bStacks} -${burnDmg}` : `🔥灼燒-${burnDmg}`), bStacks >= 3 ? 'crit' : 'dmg');
-      u._isBurnHit = true;
-      await applyDamage(u, burnDmg, false, true, null);
-      u._isBurnHit = false;
-      await sleep(640);
-    }
-    if (u.hp > 0 && u.internalBleedTurns > 0) {
-      const blStacks = Math.max(1, u.bleedStacks || 1);
-      u.internalBleedTurns--;
-      if (u.internalBleedTurns <= 0) u.bleedStacks = 0;
-      const bleedDmg = Math.max(8 * blStacks, Math.round(u.maxHp * 0.05 * blStacks));
-      VfxEngine.spawnRipple(u.r, u.c, '#c83e37', 2, false);
-      triggerCameraShake(blStacks >= 3 ? 5 : 3, 160);
-      spawnFloatText(u.r, u.c, blStacks > 1 ? `🩸內傷×${blStacks} -${bleedDmg}` : `🩸內傷-${bleedDmg}`, blStacks >= 3 ? 'crit' : 'dmg');
-      u._isBleedHit = true;
-      await applyDamage(u, bleedDmg, false, true, null);
-      u._isBleedHit = false;
-      await sleep(640);
-    }
-  }
-  await checkAndSpawnReinforcements(false);
-  if (checkVictoryOrDefeat()) return;
-
-  turnNumber++; hexFlipUsedThisTurn = false; if (xinzhaiDomainTurns > 0) xinzhaiDomainTurns--;
-  if (activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit' && turnNumber > getEffectiveTurnLimit()) {
-    battleGoalState.failedReason = `【${activeStage.primaryGoal.title}】失敗：已超過 ${getEffectiveTurnLimit()} 回合仍未全滅敵軍！`;
-    checkVictoryOrDefeat();
-    return;
-  }
-  if (activeStage.victoryType === 'survive' && turnNumber > activeStage.surviveTurns) { triggerBattleVictory(); return; }
-
-  if (!hexLockedByStage) {
-    hexCountdown--;
-    if (hexCountdown <= 0) {
-      hexIndex = (hexIndex + 1) % DATA_HEXAGRAMS.length;
-      hexCountdown = hasActiveAffix('time_flows') ? 1 : 2;
-      applyHexagramTerrain(); AudioManager.play('bell');
-      addLog(`⚡ 天時變卦為【${getHex().name}】${hasActiveAffix('time_flows') ? '（逝者如斯）' : ''}`, 'hex');
-      spawnHexSealsForHex(getHex().id, Math.random);
-    }
-  }
-  lastPlayerAction = null;
-  units.forEach(u => {
-    if (u.hp <= 0) return;
-    u.ap = u.isTower ? 0 : u.maxAp; u.moved = false; u.acted = false; u.hasActedThisTurn = false; u.chunqiuPendingExtra = false; u.postMoveOnly = false; u.moveDistThisTurn = 0; u.chunqiuExtraUsed = false; u.ultAlert = false; u.minShareQiThisRound = false; u.kejiQiUsedThisRound = false; u.ultUsedThisRound = false; u.secondActionThisRound = false; if (u.skillCd > 0) u.skillCd--; if (u.ultCd > 0) u.ultCd--; if (u.retortCd > 0) u.retortCd--; if (u.liWarcryTurns > 0) u.liWarcryTurns--;
-    if (u.team === 'enemy' && hasEnemyTrait(u, 'cicada')) u.cicadaReady = true;
-    ['buffTurns','hasteBuffTurns','defBreakTurns','invincibleTurns','lockHpTurns','vulnerableTurns','frozenTurns','silenceTurns','harshTaxTurns','shakenTurns','doubtTurns','grievousTurns','slowMoveTurns','reflectTurns','defStanceTurns','fortressTurns','armorBrokenTurns','tauntTurns','dodgeTurns','dodgeCounterTurns','stealthTurns','linkTurns','sealDmgRedTurns'].forEach(k => {
-      if (u[k] > 0) u[k]--;
-    });
-    if (u.linkTurns <= 0) u.linkGuardianId = null;
-    if (u.buffTurns <= 0) u.yaAtkBonus = 0;
-    if (u.shield <= 0) u.thornsShield = 0;
-  });
-  if (activeStage.modifiers && activeStage.modifiers.starvationPct > 0) {
-    units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower).forEach(u => {
-      const loss = Math.round(u.maxHp * activeStage.modifiers.starvationPct);
-      u.hp = Math.max(1, u.hp - loss); spawnFloatText(u.r, u.c, `飢餓-${loss}`, 'dmg');
-    });
-    updateGoalProgress();
-    if (checkVictoryOrDefeat()) return;
-  }
-  // 【食無求飽】每回合我方損失 8% 最大生命
-  if (hasActiveAffix('no_full_belly')) {
-    units.filter(u => u.team === 'player' && u.hp > 0 && !u.isTower).forEach(u => {
-      const loss = Math.max(5, Math.round(u.maxHp * 0.08));
-      u.hp = Math.max(1, u.hp - loss); spawnFloatText(u.r, u.c, `食無求飽-${loss}`, 'dmg');
-    });
-  }
-  // 【色厲內荏】每回合開始敵軍獲得 30 護盾
-  if (hasActiveAffix('hollow_fierce')) {
-    units.filter(e => e.team === 'enemy' && e.hp > 0).forEach(e => {
-      e.shield = (e.shield || 0) + 30;
-      spawnFloatText(e.r, e.c, '色厲+30盾', 'info');
-    });
-  }
-  // 【杏壇古琴・真】每回合開始為自身與周圍 2 格我方回復 +20 氣與 10% HP
-  units.filter(p => p.team === 'player' && p.hp > 0 && !p.isTower && p.equip && p.equip.ritual === 'xingtan_guqin').forEach(holder => {
-    units.filter(a => a.team === 'player' && a.hp > 0 && !a.isTower && manhattan(holder.r, holder.c, a.r, a.c) <= 2).forEach(a => {
-      const hh = Math.min(a.maxHp - a.hp, Math.round(a.maxHp * 0.10));
-      a.hp += hh;
-      gainMorale(a, 1);
-      spawnFloatText(a.r, a.c, `古琴+${hh}HP/+1戰意`, 'heal');
-    });
-  });
-  // 【南面玄鐵重劍】仲弓宗廟之器狀態每回合回血 15%
-  units.filter(p => p.team === 'player' && p.hp > 0 && p.fortressTurns > 0 && p.equip && p.equip.weapon === 'ex_zhonggong').forEach(zg => {
-    const hh = Math.min(zg.maxHp - zg.hp, Math.round(zg.maxHp * 0.15));
-    if (hh > 0) { zg.hp += hh; spawnFloatText(zg.r, zg.c, `重劍回血+${hh}`, 'heal'); }
-  });
-  // v1.27 玉簡每回合開始觸發（《厚德載物》《克己復禮》）
-  units.filter(p => p.team === 'player' && p.hp > 0 && !p.isTower).forEach(p => {
-    p.leiliDodgeBoost = false;
-    p.pureAspectQiUsedThisRound = false; p.dotBurstCountThisRound = 0;
-    if (hasJade(p, 'jade_houde')) {
-      const sh = Math.round(p.maxHp * 0.15);
-      p.shield = (p.shield || 0) + sh;
-      spawnFloatText(p.r, p.c, `厚德+${sh}盾`, 'heal');
-    }
-  });
-  const firstP = units.find(u => u.team === 'player' && u.hp > 0 && !u.isTower);
-  if (firstP) focusCameraOn(firstP.r, firstP.c);
-  const turnStory = DATA_STORIES[activeStage?.id]?.midBattle?.[`turn${turnNumber}`];
-  if (turnStory) {
-    await StoryEngine.play(turnStory, `${activeStage.id}_turn${turnNumber}`, false);
-  }
-  if (gameState !== STATE.GAME_OVER) {
-    setState(STATE.PLAYER_TURN); renderAll();
-    if (!skipEmptyEnemyTurn) showTurnBanner('player', turnNumber);
-  }
-  } catch (err) {
-    console.error('endPlayerTurn error:', err);
-    addLog(`⚠ 回合切換異常已自動恢復：${err?.message || err}`, 'enemy');
-  } finally {
-    actionLockBusy = false;
-    setUltSpotlight(false);
-    if (counterResolveFn) {
-      const fn = counterResolveFn;
-      counterResolveFn = null;
-      fn('defend');
-    }
-    closeModal('counterModal');
-    if (gameState !== STATE.GAME_OVER && currentScene === 'battle') {
-      if (!checkVictoryOrDefeat()) {
-        setState(STATE.PLAYER_TURN);
-        renderAll();
-      }
-    }
+  const actT = pvpState.activeTeam;
+  const sel = getUnitById(selectedUnitId);
+  const targetU = (sel && sel.team === actT && sel.ap > 0 && !sel.acted && !sel.stunned && sel.sleepTurns <= 0)
+    ? sel
+    : getTeamActionableUnits(actT)[0];
+  if (targetU) {
+    selectedUnitId = targetU.id;
+    doWait();
+  } else {
+    await advancePvpTurnAfterAction(null);
   }
 }
 
@@ -3133,22 +2873,17 @@ function renderBattleSummaryCard(isVictory, stampChar = '勝', isDefeatStyle = f
   const foeT = (myT === 'player') ? 'enemy' : 'player';
 
   if (scoreEl) {
-    if (isPvpBattle()) {
-      ensurePvpScoreLedger();
-      const b = pvpState.scoreBreakdown[myT] || {};
-      const altarPts = b.altar || 0;
-      const combatPts = (b.kill || 0) + (b.crit || 0) + (b.dodge || 0) + (b.beast || 0);
-      const hexTaijiPts = (b.hexShift || 0) + (b.taijiCombo || 0) + (b.status || 0);
-      const tankPts = (b.guard || 0) + (b.shieldReflect || 0) + (b.lowHpTank || 0) + (b.adversity || 0);
-      const mySc = pvpState.scores[myT] || 0;
-      const foeSc = pvpState.scores[foeT] || 0;
-      scoreEl.innerHTML = `
-        <div class="summary-sec-title">📊 戰術得分拆解（共 ${turnNumber} 大回合・我 ${mySc} : ${foeSc} 敵）</div>
-        <div>杏壇佔領 <strong>+${altarPts}</strong>｜斬將/暴閃/靈獸 <strong>+${combatPts}</strong>｜卦象/太極/狀態 <strong>+${hexTaijiPts}</strong>｜擋傷/護盾/逆境 <strong>+${tankPts}</strong></div>`;
-    } else {
-      const eLeft = units.filter(u => u.team === 'enemy' && u.hp > 0).length;
-      scoreEl.innerHTML = `<div class="summary-sec-title">📊 試煉進度（第 ${turnNumber} 回合）</div><div>剩餘敵軍：<strong>${eLeft}</strong>｜太極合擊次數：<strong>${battleGoalState.taijiCount || 0}</strong></div>`;
-    }
+    ensurePvpScoreLedger();
+    const b = pvpState.scoreBreakdown[myT] || {};
+    const altarPts = b.altar || 0;
+    const combatPts = (b.kill || 0) + (b.crit || 0) + (b.dodge || 0) + (b.beast || 0);
+    const hexTaijiPts = (b.hexShift || 0) + (b.taijiCombo || 0) + (b.status || 0);
+    const tankPts = (b.guard || 0) + (b.shieldReflect || 0) + (b.lowHpTank || 0) + (b.adversity || 0);
+    const mySc = pvpState.scores[myT] || 0;
+    const foeSc = pvpState.scores[foeT] || 0;
+    scoreEl.innerHTML = `
+      <div class="summary-sec-title">📊 戰術得分拆解（共 ${turnNumber} 大回合・我 ${mySc} : ${foeSc} 敵）</div>
+      <div>杏壇佔領 <strong>+${altarPts}</strong>｜斬將/暴閃/靈獸 <strong>+${combatPts}</strong>｜卦象/太極/狀態 <strong>+${hexTaijiPts}</strong>｜擋傷/護盾/逆境 <strong>+${tankPts}</strong></div>`;
   }
 
   if (hiEl) {

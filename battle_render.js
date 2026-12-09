@@ -257,7 +257,6 @@ function toggleHexDescToast() {
 function playYinYangDivination(opts = {}) {
   const rollHex = Boolean(opts && opts.rollHex);
   return new Promise(resolve => {
-    const hasTurnLim = Boolean(activeStage && activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit');
     const sLayer = document.getElementById('screenVfxLayer');
     if (!sLayer) {
       const fbSide = Math.random() < 0.5 ? 'yang' : 'yin';
@@ -274,10 +273,7 @@ function playYinYangDivination(opts = {}) {
       <div style="font-family:var(--font-serif); font-size:0.84rem; color:#d4af6a; letter-spacing:3px;">${rollHex ? '杏壇演武・開局卜陰陽定天時' : (isPvp ? '杏壇演武・開局卜陰陽' : '開局卜陰陽・親手定先手')}</div>
       <div class="yinyang-coin idle" id="yyCoinEl" title="點擊擲卦"><div class="yinyang-coin-glyph" id="yyGlyphEl">☯</div></div>
       <div class="yinyang-div-title" id="yyTitleEl">${rollHex ? '請親手擲卦・卜陰陽定天時' : '請親手擲卦・卜陰陽'}</div>
-      <div class="yinyang-div-sub" id="yySubEl">${isPvp
-        ? `<strong style="color:#9dd4cc;">【陽象】</strong>甲方(南軍)先動第 1 隻・搶佔先機<br><strong style="color:#ffb3c4;">【陰象】</strong>乙方(北軍)先動第 1 隻・甲方握尾動權（純粹互補制）${rollHex ? '<br><span style="color:#ecd29b;">☯ 同時隨機卜出本場【開局八純卦】天時！</span>' : ''}`
-        : `<strong style="color:#ecd29b;">【陽象】</strong>我方先攻，搶佔先機<br><strong style="color:#ffb3c4;">【陰象】</strong>敵軍先攻（獲<strong>前 2 回合減傷 30%</strong>${hasTurnLim ? ' ＋ <strong>回合上限 +1</strong>' : ''}）`
-      }</div>
+      <div class="yinyang-div-sub" id="yySubEl"><strong style="color:#9dd4cc;">【陽象】</strong>甲方(南軍)先動第 1 隻・搶佔先機<br><strong style="color:#ffb3c4;">【陰象】</strong>乙方(北軍)先動第 1 隻・甲方握尾動權（純粹互補制）${rollHex ? '<br><span style="color:#ecd29b;">☯ 同時隨機卜出本場【開局八純卦】天時！</span>' : ''}</div>
       <button class="btn primary yinyang-div-btn" id="yyActionBtn">${rollHex ? '☯ 擲卦定先手與天時' : '☯ 擲卦定先手'}</button>`;
 
     let phase = 'ready'; // 'ready' | 'spinning' | 'done'
@@ -337,28 +333,18 @@ function playYinYangDivination(opts = {}) {
           renderBattleTop();
           renderGrid();
         }
-        if (isPvp) {
-          const h = (rollHex && finalHexIdx !== null) ? DATA_HEXAGRAMS[finalHexIdx] : null;
-          titleEl.textContent = isYang ? '卜得【陽象】・甲方先動！' : '卜得【陰象】・乙方先動！';
-          const orderTxt = isYang
-            ? '甲方(南軍)搶先動第 1 隻；乙方(北軍)握有大回合尾動權！'
-            : '乙方(北軍)搶先動第 1 隻；甲方(南軍)握有大回合尾動權！';
-          const hexBox = h
-            ? `<div style="margin-top:8px; padding:6px 10px; border-radius:6px; background:rgba(28,22,14,0.92); border:1px solid #d4af6a;"><div style="color:#ffd98a; font-weight:900; font-size:0.86rem;">☯ 開局天時：【${h.name}】</div><div style="color:#d6cebf; font-size:0.74rem; margin-top:2px;">${h.desc}</div></div>`
-            : '';
-          subEl.innerHTML = orderTxt + hexBox;
-          btnEl.disabled = false;
-          btnEl.className = 'btn ' + (isYang ? 'gold' : 'primary') + ' yinyang-div-btn';
-          btnEl.textContent = '⚔ 開始演武';
-        } else {
-          titleEl.textContent = isYang ? '卜得【陽象】・我方先攻！' : '卜得【陰象】・敵軍先攻！';
-          subEl.innerHTML = isYang
-            ? '乾陽啟泰，孔門弟子搶佔先機！'
-            : `後發制人補償：<strong>前 2 回合全軍減傷 30%</strong>${hasTurnLim ? ' ＋ <strong>回合上限 +1</strong>' : ''}`;
-          btnEl.disabled = false;
-          btnEl.className = 'btn ' + (isYang ? 'gold' : 'primary') + ' yinyang-div-btn';
-          btnEl.textContent = isYang ? '⚔ 搶先出擊' : '🛡 迎敵開戰';
-        }
+        const h = (rollHex && finalHexIdx !== null) ? DATA_HEXAGRAMS[finalHexIdx] : null;
+        titleEl.textContent = isYang ? '卜得【陽象】・甲方先動！' : '卜得【陰象】・乙方先動！';
+        const orderTxt = isYang
+          ? '甲方(南軍)搶先動第 1 隻；乙方(北軍)握有大回合尾動權！'
+          : '乙方(北軍)搶先動第 1 隻；甲方(南軍)握有大回合尾動權！';
+        const hexBox = h
+          ? `<div style="margin-top:8px; padding:6px 10px; border-radius:6px; background:rgba(28,22,14,0.92); border:1px solid #d4af6a;"><div style="color:#ffd98a; font-weight:900; font-size:0.86rem;">☯ 開局天時：【${h.name}】</div><div style="color:#d6cebf; font-size:0.74rem; margin-top:2px;">${h.desc}</div></div>`
+          : '';
+        subEl.innerHTML = orderTxt + hexBox;
+        btnEl.disabled = false;
+        btnEl.className = 'btn ' + (isYang ? 'gold' : 'primary') + ' yinyang-div-btn';
+        btnEl.textContent = '⚔ 開始演武';
       }, 650);
     };
 
@@ -1506,7 +1492,6 @@ function showTurnBanner(side, turn) {
   });
 }
 
-function toggleArtGuides() { showGuides = !showGuides; const vp = document.getElementById('boardViewport'); if (vp) vp.classList.toggle('show-guides', showGuides); const bg = document.getElementById('btnToggleGuides'); if (bg) bg.textContent = `格子基準框：${showGuides ? '開' : '關'}`; }
 function openBattleToolsModal() { syncVfxQualityBtn(); document.getElementById('battleToolsModal').classList.add('show'); }
 
 
@@ -1569,8 +1554,7 @@ function renderBattleTop() {
     document.getElementById('hexTitle').textContent = `${lockedNow ? '🔒' : ''}${hex.name}・${hexLockedByStage ? '鎖' : (lockedNow ? '天命鎖' : `剩${hexCountdown}`)}`;
     document.getElementById('hexDesc').textContent = lockedNow ? `【🔒天命鎖定中・禁止改卦】${hex.desc}` : hex.desc;
   }
-  const maxT = (activeStage.primaryGoal && activeStage.primaryGoal.type === 'turn_limit') ? getEffectiveTurnLimit() : (activeStage.victoryType === 'survive' ? activeStage.surviveTurns : null);
-  document.getElementById('turnBadge').textContent = maxT ? `T${turnNumber}/${maxT}` : `T${turnNumber}`;
+  document.getElementById('turnBadge').textContent = `T${turnNumber}`;
   const stBadge = document.getElementById('stateBadge');
   if (stBadge) stBadge.style.display = isPvpBattle() ? 'none' : '';
   const gStrip = document.getElementById('battleGoalStrip');
@@ -1616,21 +1600,6 @@ function renderBattleTop() {
           sEl.className = 'goal-pill secondary';
           sEl.textContent = altarTxt;
         }
-      }
-    } else {
-      gStrip.classList.remove('pvp-my-turn', 'pvp-foe-turn');
-      if (bStage) bStage.classList.remove('pvp-turn-mine', 'pvp-turn-foe');
-      if (scEl) scEl.style.display = 'none';
-      const gView = getPrimaryGoalStatusView();
-      if (gView) {
-        gStrip.classList.add('show');
-        const eAlive = units.filter(u => u.team === 'enemy' && u.hp > 0).length;
-        if (pEl) { pEl.className = 'goal-pill ' + gView.cls; pEl.textContent = gView.text; }
-        const pendReinf = getPendingReinforcementCount();
-        const allCleared = (eAlive === 0 && pendReinf === 0);
-        if (sEl) { sEl.className = 'goal-pill secondary ' + (allCleared ? 'done' : ''); sEl.textContent = `${allCleared ? '☑' : '☐'} 全滅(剩${eAlive}${pendReinf ? `+伏${pendReinf}` : ''})`; }
-      } else {
-        gStrip.classList.remove('show');
       }
     }
     if (wasShown !== gStrip.classList.contains('show')) {
@@ -1703,7 +1672,7 @@ function renderBattleTop() {
   const ses = document.getElementById('synEarthSky');
   ses.textContent = '地天泰'; ses.className = 'syn-tag' + (syn.earthSky ? ' on' : '');
   const sxz = document.getElementById('synXinzhai');
-  const xzT = isPvpBattle() ? (pvpState.xinzhaiTurns[actT] || 0) : xinzhaiDomainTurns;
+  const xzT = pvpState.xinzhaiTurns[actT] || 0;
   sxz.textContent = `心齋(${xzT})`; sxz.className = 'syn-tag' + (xzT > 0 ? ' domain' : '');
   const cTag = document.getElementById('comboHintTag');
   const pureAspTop = getTeamPureAspect(actT);
@@ -1749,20 +1718,11 @@ function renderGrid() {
   ensureGridPool();
   if (!tileDomPool) return;
   const sel = getUnitById(selectedUnitId);
-  const activeShields = units.filter(e => e.team === 'enemy' && e.hp > 0 && e.enemyType === 'soldier' && !e.stunned && e.sleepTurns <= 0 && e.frozenTurns <= 0);
-  const owArchers = getActiveOverwatchArchers().map(a => ({ r: a.r, c: a.c, rng: getEffectiveStats(a).range }));
-  const dangerSet = new Set();
-  bossTelegraphs.forEach(bt => bt.tiles.forEach(pt => dangerSet.add(keyOf(pt.r, pt.c))));
   for (let vr = 0; vr < GRID_SIZE; vr++) {
     for (let vc = 0; vc < GRID_SIZE; vc++) {
       const lp = fromViewPos(vr, vc), r = lp.r, c = lp.c;
       const t = tileDomPool[vr][vc], k = keyOf(r, c);
       let cls = 'tile ' + (grid[r][c] === 1 ? 'wall' : grid[r][c] === 3 ? 'fence' : grid[r][c] === 2 ? 'water' : ((r + c) % 2 === 0 ? 'plain' : 'plain alt'));
-      if (grid[r][c] !== 1 && grid[r][c] !== 3) {
-        if (activeShields.some(s => manhattan(r, c, s.r, s.c) === 1)) cls += ' zoc-tile';
-        if (owArchers.some(a => manhattan(r, c, a.r, a.c) <= a.rng && !(a.r === r && a.c === c))) cls += ' overwatch-zone';
-        if (dangerSet.has(k)) cls += ' boss-danger-zone';
-      }
       if (sel && sel.r === r && sel.c === c) cls += ' selected-tile';
       if (actionMode === 'move' && reachableTiles.has(k)) cls += ' move-range';
       if (actionMode === 'basic' && targetableTiles.has(k)) cls += ' attack-range';
@@ -1770,12 +1730,9 @@ function renderGrid() {
         const selHk = sel ? getHeroKey(sel) : '';
         cls += (sel && ((actionMode === 'skill' && ['p_kong', 'p_hui', 'p_min', 'p_ranyou', 'p_yanzhengzai'].includes(selHk)) || (actionMode === 'ult' && selHk === 'p_gong'))) ? ' heal-range' : ' special-range';
       }
-      if (isPvpBattle() && PVP_ALTAR_SET.has(k)) {
+      if (PVP_ALTAR_SET.has(k)) {
         cls += (r === 4 && c === 4) ? ' altar-tile altar-center' : ' altar-tile';
         if (turnNumber === 1) cls += ' altar-inactive';
-      }
-      if (activeStage && activeStage.primaryGoal && activeStage.primaryGoal.type === 'reach_tile' && activeStage.primaryGoal.r === r && activeStage.primaryGoal.c === c) {
-        cls += battleGoalState.tileReached ? ' goal-tile reached' : ' goal-tile';
       }
       if (pendingAction && pendingAction.r === r && pendingAction.c === c) cls += ' preview-target';
       if (t.className !== cls) t.className = cls;
@@ -1950,18 +1907,8 @@ function renderUnits() {
     const hpPct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
     const qiPct = Math.max(0, Math.round((u.qi / u.maxQi) * 100));
     const flags = [];
-    const isShaFull = Boolean(!isPvpBattle() && u.team === 'enemy' && u.qi >= 100 && u.silenceTurns <= 0 && u.doubtTurns <= 0);
-    if (isShaFull) flags.push('煞滿');
-    if (u.team === 'enemy' && bossTelegraphs.some(bt => bt.bossId === u.id)) flags.push('蓄');
-    if (u.team === 'player' && u.firstTurnGuardTurns > 0) flags.push('護' + u.firstTurnGuardTurns);
-    if (u.reflectTurns > 0) flags.push('壁');
+    const isShaFull = false;
     if (u.slowMoveTurns > 0) flags.push('釘');
-    if (u.cicadaReady) flags.push('蟬');
-    if (hasEnemyTrait(u, 'counter_master')) flags.push('反');
-    if (hasEnemyTrait(u, 'vengeful')) flags.push('仇');
-    if (u.overwatch && !u.stunned && u.sleepTurns <= 0 && u.frozenTurns <= 0) flags.push('戒');
-    if (u.ambushGuard) flags.push('襲');
-    if (u.ultAlert) flags.push('警');
     if (u.grievousTurns > 0) flags.push('傷');
     if (u.hasTigerPen) flags.push('🐯');
     if (u.hasTurtleShell) flags.push('🐢');
@@ -2003,13 +1950,6 @@ function renderUnits() {
       } else {
         eH.hexBadge.style.display = 'none';
       }
-    }
-    if (eH.goalMark) {
-      const showFirstKillMark = Boolean(
-        activeStage && activeStage.primaryGoal && activeStage.primaryGoal.type === 'first_kill' &&
-        !battleGoalState.firstKillChecked && u.team === 'enemy' && u.name === activeStage.primaryGoal.targetName
-      );
-      eH.goalMark.style.display = showFirstKillMark ? '' : 'none';
     }
     const flagTxt = flags.slice(0, 2).join('·');
     if (flagTxt) {
@@ -2062,14 +2002,6 @@ function renderUnits() {
 
 function updateUnitVisualFrame(u, ancEl = null) {
   const anc = ancEl || unitAncMap.get(u.id);
-  if (anc && showGuides && anc._pill) {
-    const def = ANIM_DEFS[u.animState] || ANIM_DEFS.idle;
-    const isHit = (u.animState === 'attack' && u.animFrame === def.hitOffset);
-    const pillTxt = `${u.animState}:${u.animFrame + 1}${isHit ? '*HIT' : ''}`;
-    if (anc._pill.textContent !== pillTxt) anc._pill.textContent = pillTxt;
-    anc._pill.classList.toggle('hit', isHit);
-  }
-
   const sheet = customSprites[u.tplKey] || customSprites[u.id] || autoLoadedSprites[u.tplKey] || autoLoadedSprites[u.id];
   if (sheet) {
     if (anc && anc._box && anc._box.style.display !== 'none') anc._box.style.display = 'none';
@@ -2115,9 +2047,7 @@ function renderBottomCapsule() {
         ? `<button class="btn sm ${u.team === 'enemy' ? 'danger' : ''}" style="min-height:26px; padding:2px 7px; font-size:0.68rem;" onclick="openPvpUnitDetail('${u.id}')">狀態詳情</button>`
         : '');
   const beastIcons = `${u.hasTurtleShell ? '🐢' : ''}${u.hasTigerPen ? '🐯' : ''}`;
-  const traitTagHtml = (u.team === 'enemy' && Array.isArray(u.enemyTraits) && u.enemyTraits.length)
-    ? `<span style="font-size:0.65rem; color:#f0a45d; font-weight:800;">${u.enemyTraits.map(tid => `【${DATA_ENEMY_TRAITS[tid]?.name || tid}】`).join('')}</span>`
-    : '';
+  const traitTagHtml = '';
   const qiMeterHtml = u.isNeutral
     ? `<span style="color:#f0c25d; font-weight:800;">中立靈獸</span>`
     : (isHumanControlledTeam(u.team)
@@ -2250,14 +2180,9 @@ function renderFloatingUi() {
     }
 
     if (canAct && cb) {
-      const mcGoal = (activeStage && activeStage.primaryGoal && activeStage.primaryGoal.type === 'max_combo') ? activeStage.primaryGoal : null;
-      const mcWarn = mcGoal && battleGoalState.comboUses >= mcGoal.maxUses;
-      const mcSub = mcWarn
-        ? `<span style="color:#ff8a84;">⚠ 已達本關上限 ${battleGoalState.comboUses}/${mcGoal.maxUses}，再放將判敗！</span>`
-        : (mcGoal ? `本關限用 ${battleGoalState.comboUses}/${mcGoal.maxUses}｜${cb.desc.slice(0, 12)}…` : `${cb.desc.slice(0, 18)}…`);
       htmlStr += `<button class="cmd-btn combo" onclick="selectMode('combo')">
         <div class="cmd-btn-top"><span>★ 合體・${cb.name}</span><span style="font-size:0.68rem;">奧義</span></div>
-        <div class="cmd-btn-sub">${mcSub}</div>
+        <div class="cmd-btn-sub">${cb.desc.slice(0, 18)}…</div>
       </button>`;
     }
     if (canAct) {
