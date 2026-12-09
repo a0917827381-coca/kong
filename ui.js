@@ -2180,6 +2180,29 @@ async function runStrictAssetPreloader() {
         }
       }
     },
+    {
+      label: '演武點將台石階',
+      run: async () => {
+        const res = await loadImageWithCandidates([
+          'assets/sprites/pvp_stage_bg.png',
+          'assets/sprites/pvp_stage_bg.jpg',
+          'assets/pvp_stage_bg.png',
+          'assets/pvp_stage_bg.jpg',
+          'pvp_stage_bg.png',
+          'pvp_stage_bg.jpg'
+        ]);
+        const el = document.getElementById('pvpStageBgImg');
+        const wrap = document.getElementById('pvpFormationWrap');
+        if (res.ok && el) {
+          el.src = res.src;
+          el.style.display = 'block';
+          if (wrap) wrap.classList.add('has-stage-img');
+        } else if (el) {
+          el.style.display = 'none';
+          if (wrap) wrap.classList.remove('has-stage-img');
+        }
+      }
+    },
     ...spriteKeys.map(tplKey => ({
       label: `${DATA_UNITS[tplKey].name}精靈圖`,
       run: async () => {

@@ -1470,16 +1470,16 @@ function renderPvpSetupModal() {
   if (hintEl) {
     if (pvpSwapSourceIdx !== null && arr[pvpSwapSourceIdx]) {
       const sTpl = DATA_UNITS[arr[pvpSwapSourceIdx]];
-      hintEl.textContent = `⇄ 已選【${sTpl?.name || ''}・${layout.labels[pvpSwapSourceIdx]}】→ 點另一將互換位置（再點自己取消）`;
+      hintEl.textContent = `⇄ 已選【${sTpl?.name || ''}・${layout.labels[pvpSwapSourceIdx]}】→ 點另一將互換位置`;
       hintEl.classList.add('swapping');
     } else {
-      hintEl.textContent = '⚔ 陣前站位（與棋盤左右一致）｜點兩將換位・點 ☆ 獨立設帥';
+      hintEl.textContent = '⚔ 點兩將換位・點下方名牌設為主帥';
       hintEl.classList.remove('swapping');
     }
   }
   const formEl = document.getElementById('pvpFormationSlots');
   if (formEl) {
-    formEl.className = 'pvp-formation-bar';
+    formEl.className = 'pvp-formation-bar stage-pedestal-row';
     let fHtml = '';
     layout.visualOrder.forEach(i => {
       const hid = arr[i];
@@ -1489,31 +1489,28 @@ function renderPvpSetupModal() {
       const isCmd = Boolean(hid && hid === cmdId);
       const isSwapSrc = (pvpSwapSourceIdx === i);
       const isSwapTgt = (pvpSwapSourceIdx !== null && pvpSwapSourceIdx !== i && Boolean(tpl));
-      const itemCls = `pvp-slot-item${tpl ? '' : ' empty'}${isCmd ? ' is-cmd' : ''}${isCenter ? ' is-center' : ''}${isSwapSrc ? ' swap-src' : ''}${isSwapTgt ? ' swap-target' : ''}`;
+      const itemCls = `pvp-slot-item pedestal-slot${tpl ? '' : ' empty'}${isCmd ? ' is-cmd' : ''}${isCenter ? ' is-center' : ''}${isSwapSrc ? ' swap-src' : ''}${isSwapTgt ? ' swap-target' : ''}`;
       if (tpl) {
         const ym = getYyMeta(tpl);
         fHtml += `
           <div class="${itemCls}" draggable="true" ondragstart="onPvpSlotDragStart(event,${i})" ondragover="onPvpSlotDragOver(event,${i})" ondragleave="onPvpSlotDragLeave(event)" ondrop="onPvpSlotDrop(event,${i})" ondragend="onPvpSlotDragEnd()">
-            <span class="pvp-slot-pos">${isCenter ? '◆' : ''}${posLbl}</span>
-            <div class="pvp-slot-circle-wrap">
-              <button type="button" class="pvp-slot-circle filled" onclick="onPvpSlotClick(${i})" title="點擊選取並與其他名將互換位置（可拖曳）">
-                ${isCmd ? '<span class="pvp-slot-crown">★</span>' : `<span class="pvp-slot-idx">#${i + 1}</span>`}
-                ${buildAvatarHtml(hid, 'sm', false)}
-                <span class="pvp-slot-yy ${ym.cls}">${ym.short}</span>
+            <span class="pvp-slot-pos">${posLbl}</span>
+            <div class="pvp-slot-circle-wrap pedestal-actor-wrap">
+              ${isCmd ? '<span class="pvp-cmd-plaque" title="目前主帥">主帥</span>' : ''}
+              <button type="button" class="pvp-slot-circle filled pedestal-actor-btn" onclick="onPvpSlotClick(${i})" title="點擊換位（可拖曳）">
+                ${buildAvatarHtml(hid, 'md', false)}
+                <span class="pvp-slot-yy ${ym.cls}">${ym.short === '雙' ? '☯' : ym.short}</span>
               </button>
-              <button type="button" class="pvp-slot-remove" onclick="event.stopPropagation(); removePvpHeroAt(${i})" title="移出陣容">×</button>
+              <button type="button" class="pvp-slot-remove pedestal-rm-btn" onclick="event.stopPropagation(); removePvpHeroAt(${i})" title="移出陣容">×</button>
             </div>
-            <div class="pvp-slot-foot">
-              <span class="pvp-slot-name">${tpl.name}</span>
-              <button type="button" class="pvp-star-btn${isCmd ? ' active' : ''}" onclick="event.stopPropagation(); promotePvpCommander(${i})" title="設為主帥（不影響站位）">${isCmd ? '★主帥' : '☆設帥'}</button>
-            </div>
+            <button type="button" class="pvp-pedestal-nameplate${isCmd ? ' is-cmd' : ''}" onclick="event.stopPropagation(); promotePvpCommander(${i})" title="點擊設為主帥">${tpl.name}</button>
           </div>`;
       } else {
         fHtml += `
           <div class="${itemCls}">
-            <span class="pvp-slot-pos">${isCenter ? '◆' : ''}${posLbl}</span>
-            <div class="pvp-slot-circle empty"><span>#${i + 1}</span></div>
-            <div class="pvp-slot-foot"><span class="pvp-slot-name muted">${posLbl}</span></div>
+            <span class="pvp-slot-pos">${posLbl}</span>
+            <div class="pvp-slot-circle empty pedestal-empty-slot"><span>空席</span></div>
+            <span class="pvp-pedestal-nameplate muted">待點將</span>
           </div>`;
       }
     });
@@ -1575,6 +1572,7 @@ function renderPvpSetupModal() {
     card.innerHTML = `
       ${isPicked ? `<span class="pvp-pick-num">${isCardCmd ? '★' : ''}${posShort}</span>` : `<span class="pvp-pick-rng ${isRanged ? 'ranged' : 'melee'}">${isRanged ? '遠' : '近'}</span>`}
       <span class="pvp-yy-badge ${ym.cls}">${ym.label}</span>
+      ${isPicked ? '<span class="pvp-picked-seal" aria-hidden="true">陣</span>' : ''}
       ${buildAvatarHtml(hid, 'sm', false)}
       <button type="button" class="pvp-info-btn" title="查看滿配履歷" onclick="event.stopPropagation(); openPvpHeroPreview('${hid}')">i</button>
       <div class="pvp-pick-name">${tpl.name}</div>`;

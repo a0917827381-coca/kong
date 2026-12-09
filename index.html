@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4.3.2">
+<link rel="stylesheet" href="style.css?v=4.3.3">
 </head>
 <body>
 
@@ -48,7 +48,7 @@
       </div>
       <div class="boot-progress-meta">
         <span id="bootProgressLabel">正在展開輿圖與名將卷軸…</span>
-        <span class="boot-progress-nums"><strong id="bootProgressPct">0%</strong>（<span id="bootProgressCount">0/22</span>）</span>
+        <span class="boot-progress-nums"><strong id="bootProgressPct">0%</strong>（<span id="bootProgressCount">0/23</span>）</span>
       </div>
     </div>
     <div class="boot-slow-box" id="bootSlowBox" style="display:none;">
@@ -315,9 +315,10 @@
       </div>
     </div>
 
-    <!-- 5 席位橫排出戰陣容 -->
-    <div class="pvp-formation-wrap">
-      <div class="pvp-formation-hint" id="pvpFormationHint">⚔ 陣前站位（與棋盤左右一致）｜點兩將換位・點 ☆ 獨立設帥</div>
+    <!-- 5 席位水墨石階點將台（切片底圖 pvp_stage_bg ＋ 5 座石陣眼站位） -->
+    <div class="pvp-formation-wrap stage-v2" id="pvpFormationWrap">
+      <img id="pvpStageBgImg" class="pvp-stage-bg-img" alt="點將台石階背景">
+      <div class="pvp-formation-hint" id="pvpFormationHint">⚔ 點兩將換位・點名牌設帥</div>
       <div class="pvp-formation-bar" id="pvpFormationSlots"></div>
     </div>
 
@@ -496,11 +497,11 @@
   </div>
 </div>
 
-<script src="data.js?v=4.3.2"></script>
-<script src="ui.js?v=4.3.2"></script>
-<script src="battle_core.js?v=4.3.2"></script>
-<script src="battle_pvp.js?v=4.3.2"></script>
-<script src="battle_render.js?v=4.3.2"></script>
+<script src="data.js?v=4.3.3"></script>
+<script src="ui.js?v=4.3.3"></script>
+<script src="battle_core.js?v=4.3.3"></script>
+<script src="battle_pvp.js?v=4.3.3"></script>
+<script src="battle_render.js?v=4.3.3"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>
