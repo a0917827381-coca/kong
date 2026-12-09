@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4.3.1">
+<link rel="stylesheet" href="style.css?v=4.3.2">
 </head>
 <body>
 
@@ -30,6 +30,31 @@
     </div>
     <div class="iab-copy-toast" id="iabCopyToast"></div>
     <div class="iab-url-box" id="iabUrlBox"></div>
+  </div>
+</div>
+
+<!-- 進場資源嚴格預載頁（方案 A：全 22 張核心圖檔載完才放行，絕不空白） -->
+<div class="boot-loader" id="bootLoader" role="status" aria-live="polite">
+  <div class="boot-loader-card">
+    <div class="boot-emblem" aria-hidden="true">
+      <div class="boot-emblem-ring"></div>
+      <div class="boot-emblem-core">☯</div>
+    </div>
+    <div class="boot-title">論語戰棋・墨韻</div>
+    <div class="boot-sub">雙塔演武・開卷展圖</div>
+    <div class="boot-progress-wrap">
+      <div class="boot-progress-track">
+        <div class="boot-progress-fill" id="bootProgressFill" style="width:0%;"></div>
+      </div>
+      <div class="boot-progress-meta">
+        <span id="bootProgressLabel">正在展開輿圖與名將卷軸…</span>
+        <span class="boot-progress-nums"><strong id="bootProgressPct">0%</strong>（<span id="bootProgressCount">0/22</span>）</span>
+      </div>
+    </div>
+    <div class="boot-slow-box" id="bootSlowBox" style="display:none;">
+      <div class="boot-slow-msg">⏳ 目前網路較慢，仍在等待完整圖檔載入（絕不以空白畫面進場）…</div>
+      <button type="button" class="btn sm gold" onclick="window.location.reload()">🔄 重新載入</button>
+    </div>
   </div>
 </div>
 
@@ -471,11 +496,11 @@
   </div>
 </div>
 
-<script src="data.js?v=4.3.1"></script>
-<script src="ui.js?v=4.3.1"></script>
-<script src="battle_core.js?v=4.3.1"></script>
-<script src="battle_pvp.js?v=4.3.1"></script>
-<script src="battle_render.js?v=4.3.1"></script>
+<script src="data.js?v=4.3.2"></script>
+<script src="ui.js?v=4.3.2"></script>
+<script src="battle_core.js?v=4.3.2"></script>
+<script src="battle_pvp.js?v=4.3.2"></script>
+<script src="battle_render.js?v=4.3.2"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>

@@ -2056,6 +2056,8 @@ function fallbackCopyText(text, cb) {
 function initGameOrBlockInAppBrowser() {
   detectedIabInfo = detectBlockedInAppBrowser();
   if (detectedIabInfo) {
+    const bootEl = document.getElementById('bootLoader');
+    if (bootEl) bootEl.style.display = 'none';
     if (detectedIabInfo.key === 'line') {
       try {
         const cur = new URL(window.location.href);
@@ -2092,8 +2094,141 @@ function initGameOrBlockInAppBrowser() {
 
   const shellInit = document.querySelector('.mobile-shell');
   if (shellInit) shellInit.classList.add('in-map');
-  loadTwinMapImage();
-  preloadFolderSprites();
   updateGlobalNav();
-  setTimeout(() => checkPendingOnlineReconnect(), 350);
+  runStrictAssetPreloader();
+}
+
+// ---- v4.3.2 方案 A：全 22 張核心圖檔嚴格預載引擎（全部就緒才放行進首頁） ----
+function loadImageWithCandidates(candidates) {
+  return new Promise(resolve => {
+    let idx = 0;
+    const tryNext = () => {
+      if (idx >= candidates.length) {
+        resolve({ ok: false, img: null, src: null });
+        return;
+      }
+      const src = candidates[idx++];
+      const img = new Image();
+      img.onload = () => {
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {}).finally(() => resolve({ ok: true, img, src }));
+        } else {
+          resolve({ ok: true, img, src });
+        }
+      };
+      img.onerror = tryNext;
+      img.src = src;
+    };
+    tryNext();
+  });
+}
+
+async function runStrictAssetPreloader() {
+  const loaderEl = document.getElementById('bootLoader');
+  const fillEl = document.getElementById('bootProgressFill');
+  const pctEl = document.getElementById('bootProgressPct');
+  const cntEl = document.getElementById('bootProgressCount');
+  const lblEl = document.getElementById('bootProgressLabel');
+  const slowEl = document.getElementById('bootSlowBox');
+
+  const spriteKeys = [
+    ...ALL_PLAYER_IDS,
+    'neutral_turtle', 'neutral_tiger', 'neutral_qilin',
+    'chariot', 'arrow_tower'
+  ].filter(k => DATA_UNITS[k] && DATA_UNITS[k].spriteSheetKey);
+
+  const tasks = [
+    {
+      label: '春秋雙塔輿圖',
+      run: async () => {
+        const res = await loadImageWithCandidates([
+          'assets/sprites/map_twin_towers.png',
+          'assets/sprites/map_twin_towers.jpg',
+          'assets/map_twin_towers.png',
+          'assets/map_twin_towers.jpg',
+          'map_twin_towers.png',
+          'map_twin_towers.jpg'
+        ]);
+        const el = document.getElementById('twinMapBgImg');
+        if (res.ok && el) {
+          twinMapImgLoaded = true;
+          el.src = res.src;
+          el.style.display = 'block';
+        } else if (el) {
+          el.style.display = 'none';
+        }
+      }
+    },
+    {
+      label: '天道十重寶塔',
+      run: async () => {
+        const res = await loadImageWithCandidates([
+          'assets/sprites/tower_10f.png',
+          'assets/tower_10f.png',
+          'tower_10f.png'
+        ]);
+        const el = document.getElementById('towerEdificeImg');
+        const st = document.getElementById('towerEdificeStage');
+        if (res.ok && el) {
+          towerEdificeLoaded = true;
+          el.src = res.src;
+          el.style.display = 'block';
+          if (st) st.classList.remove('img-missing');
+        } else if (el) {
+          el.style.display = 'none';
+          if (st) st.classList.add('img-missing');
+        }
+      }
+    },
+    ...spriteKeys.map(tplKey => ({
+      label: `${DATA_UNITS[tplKey].name}精靈圖`,
+      run: async () => {
+        const tpl = DATA_UNITS[tplKey];
+        const res = await loadImageWithCandidates([tpl.spriteSheetKey]);
+        if (res.ok && res.img) {
+          autoLoadedSprites[tplKey] = processChromaKeyToCanvas(res.img);
+        } else {
+          delete autoLoadedSprites[tplKey];
+        }
+      }
+    }))
+  ];
+
+  const total = tasks.length;
+  let done = 0;
+  const updateUi = (latestLabel) => {
+    const pct = total > 0 ? Math.round((done / total) * 100) : 100;
+    if (fillEl) fillEl.style.width = `${pct}%`;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (cntEl) cntEl.textContent = `${done}/${total}`;
+    if (lblEl && latestLabel) lblEl.textContent = done >= total ? '卷軸就緒・即刻開局！' : `已載入：${latestLabel}`;
+  };
+  updateUi('');
+
+  // 超過 12 秒仍未完成時顯示「重新載入」提示，但不強行放行空白畫面
+  const slowTimer = setTimeout(() => {
+    if (done < total && slowEl) slowEl.style.display = 'flex';
+  }, 12000);
+
+  await Promise.all(tasks.map(t =>
+    t.run()
+      .catch(() => {})
+      .finally(() => {
+        done++;
+        updateUi(t.label);
+      })
+  ));
+
+  clearTimeout(slowTimer);
+  if (slowEl) slowEl.style.display = 'none';
+  updateUi('全部完成');
+  refreshAllSpriteCanvases();
+
+  setTimeout(() => {
+    if (loaderEl) {
+      loaderEl.classList.add('hide');
+      setTimeout(() => { loaderEl.style.display = 'none'; }, 400);
+    }
+    setTimeout(() => checkPendingOnlineReconnect(), 300);
+  }, 240);
 }
