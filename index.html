@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4.2.9">
+<link rel="stylesheet" href="style.css?v=4.3.0">
 </head>
 <body>
 
@@ -231,19 +231,34 @@
     </div>
   </div>
 
-  <!-- ==================== 場景 3：天道之塔（10 層全開放・8卦陣＋純陰＋純陽練手） ==================== -->
+  <!-- ==================== 場景 3：天道之塔（10 重實景寶塔・1F 由下往上攀登） ==================== -->
   <div class="scene" id="sceneTower">
-    <div class="tower-wrap">
-      <div class="tower-banner">
-        <div class="row-between">
-          <div>
-            <div style="font-family:var(--font-serif); font-size:1.05rem; font-weight:900; color:var(--gold-bright); letter-spacing:2px;">🗼 天道之塔・十重卦陣試煉</div>
-            <div style="font-size:0.72rem; color:#bdb5a6;" id="towerProgressText">10 層全開放自由練手｜已破 0 / 10 層</div>
-          </div>
-          <button class="btn sm" onclick="switchScene('map')">↩ 雙塔</button>
+    <div class="tower-scene-shell">
+      <div class="tower-float-bar">
+        <div class="tower-float-title-wrap">
+          <div class="tower-float-title">🗼 天道之塔・十重卦陣</div>
+          <div class="tower-float-sub" id="towerProgressText">1F～10F 自由登塔｜已破 0 / 10 層</div>
         </div>
+        <button class="btn sm" onclick="switchScene('map')">↩ 雙塔</button>
       </div>
-      <div id="towerFloorList" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+      <div class="tower-sky-viewport" id="towerSkyViewport">
+        <div class="tower-sky-backdrop">
+          <div class="tower-moon-glow"></div>
+          <div class="tower-mist-band top"></div>
+          <div class="tower-mist-band mid"></div>
+          <div class="tower-mist-band bot"></div>
+        </div>
+
+        <div class="tower-climb-hint">▲ 向上仰望登頂 10F・點擊任一樓層推門入殿 ▲</div>
+
+        <div class="tower-edifice-stage" id="towerEdificeStage">
+          <img id="towerEdificeImg" class="tower-edifice-img" alt="天道之塔">
+          <div class="tower-hotspots-layer" id="towerFloorHotspots"></div>
+        </div>
+
+        <div class="tower-base-caption">石階起點・一重乾陣（全 10 層自由練手）</div>
+      </div>
     </div>
   </div>
 
@@ -500,6 +515,77 @@
   </div>
 </div>
 
+<!-- 彈窗：天道之塔內部大殿（天花板匾額＋左右柱聯＋青石板主帥巡邏） -->
+<div class="modal-backdrop center" id="towerChamberModal" onclick="if(event.target===this) closeTowerChamberModal()">
+  <div class="tower-chamber-sheet" id="towerChamberSheet">
+    <!-- 天花板藻井與橫樑匾額 -->
+    <div class="chamber-ceiling">
+      <div class="chamber-lantern left" aria-hidden="true"><span>燈</span></div>
+      <div class="chamber-plaque">
+        <div class="chamber-plaque-top">
+          <span class="chamber-floor-tag" id="chamberFloorTag">1F</span>
+          <span class="chamber-title" id="chamberTitle">一重・乾陣天行</span>
+          <span class="chamber-clear-seal" id="chamberClearSeal" style="display:none;">破</span>
+        </div>
+        <div class="chamber-hex-line" id="chamberHexLine">開局天時・乾卦</div>
+      </div>
+      <div class="chamber-lantern right" aria-hidden="true"><span>火</span></div>
+      <button type="button" class="chamber-close-btn" onclick="closeTowerChamberModal()" title="離開此層">✕</button>
+    </div>
+
+    <!-- 橫樑下懸掛攻略捲軸 -->
+    <div class="chamber-tip-scroll">
+      <span class="chamber-tip-icon">💡</span>
+      <span class="chamber-tip-text" id="chamberTipText">攻略提點載入中…</span>
+    </div>
+
+    <!-- 大殿中段：左柱 ＋ 後牆神龕（敵陣五將）＋ 右柱 -->
+    <div class="chamber-hall-mid">
+      <div class="chamber-pillar left">
+        <div class="pillar-cap"></div>
+        <div class="pillar-scroll" id="chamberLeftPillar">主帥・孔子</div>
+        <div class="pillar-base"></div>
+      </div>
+
+      <div class="chamber-back-wall">
+        <div class="chamber-wall-glow" id="chamberWallGlow"></div>
+        <div class="chamber-lattice" aria-hidden="true"></div>
+        <div class="chamber-shrine-label">守關五將（點擊頭像查履歷）</div>
+        <div class="chamber-roster-row" id="chamberRosterRow"></div>
+        <div class="chamber-aura-strip" id="chamberAuraStrip"></div>
+      </div>
+
+      <div class="chamber-pillar right">
+        <div class="pillar-cap"></div>
+        <div class="pillar-scroll" id="chamberRightPillar">高爆穿防</div>
+        <div class="pillar-base"></div>
+      </div>
+    </div>
+
+    <!-- 青石板地面與主帥巡邏舞台 -->
+    <div class="chamber-floor-stage">
+      <div class="chamber-stone-slabs" aria-hidden="true"></div>
+      <div class="chamber-patrol-area" id="chamberPatrolArea">
+        <div class="chamber-boss-actor" id="chamberBossActor" onclick="triggerChamberBossEmote()" title="點擊主帥互動">
+          <div class="chamber-boss-bubble" id="chamberBossBubble"></div>
+          <div class="chamber-boss-sprite-wrap">
+            <canvas id="chamberBossCanvas" width="128" height="128"></canvas>
+            <div class="chamber-boss-fallback" id="chamberBossFallback" style="display:none;">孔</div>
+          </div>
+          <div class="chamber-boss-shadow"></div>
+          <div class="chamber-boss-nameplate" id="chamberBossNameplate">👑 孔子</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部石階操作列 -->
+    <div class="chamber-footer">
+      <button type="button" class="btn chamber-btn-leave" onclick="closeTowerChamberModal()">↩ 離開此層</button>
+      <button type="button" class="btn primary chamber-btn-fight" id="chamberFightBtn" onclick="enterTowerChamberChallenge()">⚔ 點將挑戰</button>
+    </div>
+  </div>
+</div>
+
 <!-- 彈窗：暗黑水墨通用提示／詳解視窗 -->
 <div class="ink-dialog-backdrop" id="inkDialogModal" onclick="if(event.target===this) closeInkDialog()">
   <div class="ink-dialog-card">
@@ -512,11 +598,11 @@
   </div>
 </div>
 
-<script src="data.js?v=4.2.9"></script>
-<script src="ui.js?v=4.2.9"></script>
-<script src="battle_core.js?v=4.2.9"></script>
-<script src="battle_pvp.js?v=4.2.9"></script>
-<script src="battle_render.js?v=4.2.9"></script>
+<script src="data.js?v=4.3.0"></script>
+<script src="ui.js?v=4.3.0"></script>
+<script src="battle_core.js?v=4.3.0"></script>
+<script src="battle_pvp.js?v=4.3.0"></script>
+<script src="battle_render.js?v=4.3.0"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>

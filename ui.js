@@ -320,11 +320,15 @@ function switchScene(scene) {
     const el = document.getElementById('scene' + s.charAt(0).toUpperCase() + s.slice(1));
     if (el) el.classList.toggle('active', s === scene);
   });
+  if (scene !== 'tower' && typeof closeTowerChamberModal === 'function') {
+    closeTowerChamberModal();
+  }
   const shell = document.querySelector('.mobile-shell');
   if (shell) {
     shell.classList.toggle('in-battle', scene === 'battle');
     shell.classList.toggle('in-map', scene === 'map');
     shell.classList.toggle('in-camp', scene === 'camp');
+    shell.classList.toggle('in-tower', scene === 'tower');
   }
   const nav = document.getElementById('bottomNav');
   if (nav) nav.style.display = (scene === 'battle') ? 'none' : 'grid';
@@ -1572,50 +1576,325 @@ function makeFloorRng(seed) {
   };
 }
 
+let towerEdificeLoaded = false;
+let towerHasScrolledToBase = false;
+let chamberActiveFloor = 1;
+let chamberPatrolRaf = null;
+let chamberPatrolState = null;
+
+function loadTowerEdificeImage() {
+  const img = document.getElementById('towerEdificeImg');
+  const stage = document.getElementById('towerEdificeStage');
+  if (!img || towerEdificeLoaded) return;
+  const candidates = ['assets/sprites/tower_10f.png', 'assets/tower_10f.png', 'tower_10f.png'];
+  let idx = 0;
+  const tryNext = () => {
+    if (idx >= candidates.length) {
+      img.style.display = 'none';
+      if (stage) stage.classList.add('img-missing');
+      return;
+    }
+    const src = candidates[idx++];
+    img.onload = () => {
+      towerEdificeLoaded = true;
+      img.style.display = 'block';
+      if (stage) stage.classList.remove('img-missing');
+    };
+    img.onerror = tryNext;
+    img.src = src;
+  };
+  tryNext();
+}
+
 function openTowerEntry() {
   AudioManager.play('guqin');
+  towerHasScrolledToBase = false;
   switchScene('tower');
 }
 
 function renderTowerScene() {
+  loadTowerEdificeImage();
   const clearedSet = new Set(Array.isArray(saveData.towerCleared) ? saveData.towerCleared : []);
   const progEl = document.getElementById('towerProgressText');
-  if (progEl) progEl.textContent = `10 層全開放自由練手｜已破 ${clearedSet.size} / 10 層`;
+  if (progEl) progEl.textContent = `1F～10F 自由登塔｜已破 ${clearedSet.size} / 10 層`;
 
-  const list = document.getElementById('towerFloorList');
-  if (!list) return;
-  list.innerHTML = '';
+  const layer = document.getElementById('towerFloorHotspots');
+  if (!layer) return;
+  layer.innerHTML = '';
 
-  DATA_TOWER_10.forEach(fl => {
+  // 1F 在最下方 (85.2%)，10F 在最上方 (17.5%)，共 10 層對應 tower_10f.png 建築樓層
+  const top10Pct = 17.5;
+  const bot1Pct = 85.2;
+  const stepPct = (bot1Pct - top10Pct) / 9;
+
+  // 由 10F 到 1F 建立熱區
+  for (let f = 10; f >= 1; f--) {
+    const fl = DATA_TOWER_10.find(x => x.floor === f);
+    if (!fl) continue;
     const isCleared = clearedSet.has(fl.floor);
-    const hexObj = DATA_HEXAGRAMS.find(h => h.id === fl.startHex) || DATA_HEXAGRAMS[0];
-    const cmdName = DATA_UNITS[fl.enemyCommander]?.name || '';
-    const cmdAura = DATA_COMMANDER_AURAS[fl.enemyCommander]?.name || '';
-    const rosterHtml = fl.enemyPicks.map(id => {
-      const isCmd = (id === fl.enemyCommander);
-      const n = DATA_UNITS[id]?.name || id;
-      return isCmd ? `<strong style="color:#ffd98a;">👑${n}</strong>` : n;
-    }).join('、');
-    const card = document.createElement('div');
-    card.className = 'tower-floor-card' + (isCleared ? ' cleared' : '') + (fl.floor >= 9 ? ' boss-floor' : '');
-    card.innerHTML = `
-      <div class="row-between">
-        <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-          <span class="pill ${fl.floor >= 9 ? 'gold' : 'player'}" style="font-size:0.66rem; flex-shrink:0;">${fl.floor}F</span>
-          <strong style="font-family:var(--font-serif); font-size:0.94rem; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${fl.icon} ${fl.title}</strong>
-        </div>
-        <span style="font-size:0.7rem; color:${isCleared ? '#79c997' : '#ecd29b'}; font-weight:800; flex-shrink:0;">${isCleared ? '🚩 已破' : `開局・${hexObj.name}`}</span>
-      </div>
-      <div style="font-size:0.72rem; color:#d6cebf; line-height:1.45;">
-        <div>敵陣：${rosterHtml} <span style="color:#9a9284;">（主帥：${cmdName}・${cmdAura}）</span></div>
-        <div style="color:#9dd4cc; margin-top:2px;">💡 ${fl.tip}</div>
-      </div>
-      <div class="row-between" style="margin-top:2px;">
-        <span style="font-size:0.68rem; color:#9a9284;">${fl.sub}｜5v5 公平滿配</span>
-        <button class="btn sm primary" onclick="openPvpSetupModal('tower10', ${fl.floor})">${isCleared ? '⚔ 再次練手' : '⚔ 點將挑戰'}</button>
-      </div>`;
-    list.appendChild(card);
-  });
+    const shortName = fl.title.replace(/^.+?・/, '');
+    const topPos = top10Pct + (10 - fl.floor) * stepPct;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tower-floor-hotspot' + (isCleared ? ' cleared' : '') + (fl.floor >= 9 ? ' boss-tier' : '');
+    btn.style.top = `${topPos.toFixed(2)}%`;
+    btn.onclick = () => openTowerChamberModal(fl.floor);
+    btn.innerHTML = `
+      <span class="tf-left-tag">
+        <span class="tf-num">${fl.floor}F</span>
+        <span class="tf-icon">${fl.icon}</span>
+        <span class="tf-name">${shortName}</span>
+      </span>
+      <span class="tf-right-tag${isCleared ? ' cleared' : ''}">
+        <span class="tf-lantern-dot"></span>
+        <span>${isCleared ? '破' : '入殿'}</span>
+      </span>`;
+    layer.appendChild(btn);
+  }
+
+  // 首次進塔自動捲動至最底層 1F，營造由下往上攀登感
+  if (!towerHasScrolledToBase) {
+    towerHasScrolledToBase = true;
+    requestAnimationFrame(() => {
+      const vp = document.getElementById('towerSkyViewport');
+      if (vp) vp.scrollTop = vp.scrollHeight;
+    });
+  }
+}
+
+function openTowerChamberModal(floorNum) {
+  const fl = DATA_TOWER_10.find(x => x.floor === floorNum) || DATA_TOWER_10[0];
+  if (!fl) return;
+  chamberActiveFloor = fl.floor;
+  activeTower10Floor = fl.floor;
+  AudioManager.play('guqin');
+
+  const clearedSet = new Set(Array.isArray(saveData.towerCleared) ? saveData.towerCleared : []);
+  const isCleared = clearedSet.has(fl.floor);
+  const hexObj = DATA_HEXAGRAMS.find(h => h.id === fl.startHex) || DATA_HEXAGRAMS[0];
+  const cmdId = fl.enemyCommander || fl.enemyPicks[0];
+  const cmdTpl = DATA_UNITS[cmdId] || DATA_UNITS.p_kong;
+  const cmdAura = DATA_COMMANDER_AURAS[cmdId];
+
+  const flTag = document.getElementById('chamberFloorTag');
+  const titEl = document.getElementById('chamberTitle');
+  const clrSeal = document.getElementById('chamberClearSeal');
+  const hexLine = document.getElementById('chamberHexLine');
+  const tipEl = document.getElementById('chamberTipText');
+  const leftPil = document.getElementById('chamberLeftPillar');
+  const rightPil = document.getElementById('chamberRightPillar');
+  const wallGlow = document.getElementById('chamberWallGlow');
+  const rosterRow = document.getElementById('chamberRosterRow');
+  const auraStrip = document.getElementById('chamberAuraStrip');
+  const namePlate = document.getElementById('chamberBossNameplate');
+  const fightBtn = document.getElementById('chamberFightBtn');
+
+  if (flTag) flTag.textContent = `${fl.floor}F`;
+  if (titEl) titEl.textContent = `${fl.icon} ${fl.title}`;
+  if (clrSeal) clrSeal.style.display = isCleared ? 'inline-flex' : 'none';
+  if (hexLine) hexLine.textContent = `開局天時・${hexObj.name}（${hexObj.desc}）`;
+  if (tipEl) tipEl.textContent = fl.tip;
+  if (leftPil) leftPil.textContent = `主帥${cmdTpl.name}・${cmdAura ? cmdAura.name : '鎮守'}`;
+  if (rightPil) rightPil.textContent = fl.sub.replace(/・/g, '｜');
+  if (wallGlow) wallGlow.style.background = `radial-gradient(circle at 50% 40%, ${fl.color || '#ecd29b'} 0%, transparent 72%)`;
+  if (auraStrip) auraStrip.innerHTML = cmdAura ? `👑 <strong>主帥光環【${cmdAura.name}】</strong>：${cmdAura.desc}` : '';
+  if (namePlate) namePlate.textContent = `👑 守關主帥・${cmdTpl.name}`;
+  if (fightBtn) fightBtn.textContent = isCleared ? '⚔ 再次點將練手' : '⚔ 點將挑戰此層';
+
+  if (rosterRow) {
+    rosterRow.innerHTML = fl.enemyPicks.map(hid => {
+      const t = DATA_UNITS[hid];
+      if (!t) return '';
+      const isBoss = (hid === cmdId);
+      return `
+        <button type="button" class="chamber-hero-token${isBoss ? ' is-boss' : ''}" onclick="openPvpHeroPreview('${hid}')" title="查看 ${t.name} 履歷">
+          ${isBoss ? '<span class="chamber-hero-crown">👑</span>' : ''}
+          ${buildAvatarHtml(hid, 'sm', false)}
+          <span class="chamber-hero-name">${t.name}</span>
+        </button>`;
+    }).join('');
+  }
+
+  const modal = document.getElementById('towerChamberModal');
+  if (modal) modal.classList.add('show');
+  refreshAllSpriteCanvases();
+  startChamberBossPatrol(cmdId, fl);
+}
+
+function closeTowerChamberModal() {
+  stopChamberBossPatrol();
+  const modal = document.getElementById('towerChamberModal');
+  if (modal) modal.classList.remove('show');
+}
+
+function enterTowerChamberChallenge() {
+  const f = chamberActiveFloor || activeTower10Floor || 1;
+  closeTowerChamberModal();
+  openPvpSetupModal('tower10', f);
+}
+
+function stopChamberBossPatrol() {
+  if (chamberPatrolRaf) {
+    cancelAnimationFrame(chamberPatrolRaf);
+    chamberPatrolRaf = null;
+  }
+  chamberPatrolState = null;
+}
+
+function drawChamberBossFrame(heroId, animName, frameIdx) {
+  const cvs = document.getElementById('chamberBossCanvas');
+  const fb = document.getElementById('chamberBossFallback');
+  if (!cvs) return;
+  const sheet = getSpriteSheetFor(heroId);
+  const tpl = DATA_UNITS[heroId] || DATA_UNITS.p_kong;
+  if (sheet) {
+    cvs.style.display = 'block';
+    if (fb) fb.style.display = 'none';
+    const def = ANIM_DEFS[animName] || ANIM_DEFS.idle;
+    const fIdx = def.start + (frameIdx % def.count);
+    const sx = (fIdx % 6) * 128;
+    const sy = Math.floor(fIdx / 6) * 128;
+    const ctx = cvs.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.drawImage(sheet, sx, sy, 128, 128, 0, 0, 128, 128);
+  } else {
+    cvs.style.display = 'none';
+    if (fb) {
+      fb.style.display = 'flex';
+      fb.style.backgroundColor = tpl.color || '#4a3518';
+      fb.textContent = tpl.char || '帥';
+    }
+  }
+}
+
+function showChamberBossBubble(text, durationMs = 1500) {
+  const bub = document.getElementById('chamberBossBubble');
+  if (!bub) return;
+  bub.textContent = text;
+  bub.classList.add('show');
+  if (chamberPatrolState) {
+    chamberPatrolState.bubbleUntil = performance.now() + durationMs;
+  }
+}
+
+function triggerChamberBossEmote() {
+  if (!chamberPatrolState) return;
+  const st = chamberPatrolState;
+  st.mode = 'emote';
+  st.animName = Math.random() < 0.5 ? 'attack' : 'cast';
+  st.animFrame = 0;
+  st.animTimer = 0;
+  st.emoteRemain = 0.72;
+  AudioManager.play(st.animName === 'attack' ? 'slash' : 'guqin');
+  const lines = [
+    `${st.shortTitle}，誰敢來戰！`,
+    `吾乃${st.bossName}，請賜教！`,
+    `${st.auraName}・嚴陣以待！`
+  ];
+  showChamberBossBubble(lines[Math.floor(Math.random() * lines.length)], 1600);
+}
+
+function startChamberBossPatrol(heroId, floorObj) {
+  stopChamberBossPatrol();
+  const area = document.getElementById('chamberPatrolArea');
+  const actor = document.getElementById('chamberBossActor');
+  const bub = document.getElementById('chamberBossBubble');
+  if (!area || !actor) return;
+  if (bub) bub.classList.remove('show');
+
+  const tpl = DATA_UNITS[heroId] || DATA_UNITS.p_kong;
+  const aura = DATA_COMMANDER_AURAS[heroId];
+  chamberPatrolState = {
+    heroId,
+    bossName: tpl.name,
+    auraName: aura ? aura.name : '鎮守大殿',
+    shortTitle: (floorObj.title || '').replace(/^.+?・/, ''),
+    x: 0,
+    dir: 1, // 1 = right, -1 = left
+    speed: 68, // px/sec
+    mode: 'walk', // 'walk' | 'idle' | 'emote'
+    idleRemain: 0,
+    emoteRemain: 0,
+    animName: 'walk',
+    animFrame: 0,
+    animTimer: 0,
+    bubbleUntil: 0,
+    lastTs: 0
+  };
+
+  const step = (ts) => {
+    const st = chamberPatrolState;
+    if (!st) return;
+    if (!st.lastTs) st.lastTs = ts;
+    const dt = Math.min(0.05, (ts - st.lastTs) / 1000);
+    st.lastTs = ts;
+
+    const areaW = area.clientWidth || 340;
+    const maxOffset = Math.max(48, Math.min(130, (areaW - 116) / 2));
+
+    if (st.mode === 'walk') {
+      st.animName = 'walk';
+      st.x += st.dir * st.speed * dt;
+      if (st.x >= maxOffset) {
+        st.x = maxOffset;
+        st.mode = 'idle';
+        st.idleRemain = 1.15;
+        st.animName = 'idle';
+        st.animFrame = 0;
+        st.animTimer = 0;
+        showChamberBossBubble(`${st.shortTitle}・恭候大駕`, 1100);
+      } else if (st.x <= -maxOffset) {
+        st.x = -maxOffset;
+        st.mode = 'idle';
+        st.idleRemain = 1.15;
+        st.animName = 'idle';
+        st.animFrame = 0;
+        st.animTimer = 0;
+        showChamberBossBubble(`${st.auraName}・蓄勢待發`, 1100);
+      }
+    } else if (st.mode === 'idle') {
+      st.animName = 'idle';
+      st.idleRemain -= dt;
+      if (st.idleRemain <= 0) {
+        st.dir = -st.dir;
+        st.mode = 'walk';
+        st.animName = 'walk';
+        st.animFrame = 0;
+        st.animTimer = 0;
+      }
+    } else if (st.mode === 'emote') {
+      st.emoteRemain -= dt;
+      if (st.emoteRemain <= 0) {
+        st.mode = 'walk';
+        st.animName = 'walk';
+        st.animFrame = 0;
+        st.animTimer = 0;
+      }
+    }
+
+    const def = ANIM_DEFS[st.animName] || ANIM_DEFS.idle;
+    st.animTimer += dt;
+    if (st.animTimer >= 1 / def.fps) {
+      st.animTimer -= 1 / def.fps;
+      st.animFrame = (st.animFrame + 1) % def.count;
+    }
+
+    const bobY = (st.mode === 'walk') ? Math.abs(Math.sin(ts * 0.012)) * -3 : 0;
+    actor.style.transform = `translate3d(${st.x.toFixed(1)}px, ${bobY.toFixed(1)}px, 0)`;
+    actor.classList.toggle('facing-left', st.dir < 0);
+    drawChamberBossFrame(st.heroId, st.animName, st.animFrame);
+
+    if (bub && st.bubbleUntil > 0 && ts >= st.bubbleUntil) {
+      bub.classList.remove('show');
+      st.bubbleUntil = 0;
+    }
+
+    chamberPatrolRaf = requestAnimationFrame(step);
+  };
+
+  chamberPatrolRaf = requestAnimationFrame(step);
 }
 
 // ============================================================================

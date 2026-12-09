@@ -5138,3 +5138,726 @@ html, body {
     text-overflow: ellipsis;
     letter-spacing: 0.3px;
   }
+
+  /* ==================== v4.3.0 天道之塔實景寶塔 ＋ 塔內大殿巡邏彈窗 ==================== */
+  .mobile-shell.in-tower {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  .mobile-shell.in-tower #sceneTower {
+    overflow: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .tower-scene-shell {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, #06090e 0%, #0d141c 38%, #161412 78%, #0b0a09 100%);
+    overflow: hidden;
+  }
+  .tower-float-bar {
+    position: relative;
+    z-index: 20;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: linear-gradient(180deg, rgba(16, 15, 13, 0.96) 0%, rgba(12, 14, 16, 0.88) 100%);
+    border-bottom: 1.5px solid rgba(140, 109, 59, 0.72);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.72);
+  }
+  .tower-float-title-wrap {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .tower-float-title {
+    font-family: var(--font-serif);
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: var(--gold-bright);
+    letter-spacing: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tower-float-sub {
+    font-size: 0.69rem;
+    color: #9dd4cc;
+    font-weight: 700;
+  }
+
+  .tower-sky-viewport {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px 8px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: #5c4b30 transparent;
+  }
+  .tower-sky-backdrop {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .tower-moon-glow {
+    position: absolute;
+    top: 84px;
+    right: 16%;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(236, 210, 155, 0.20) 0%, rgba(110, 168, 161, 0.08) 48%, transparent 74%);
+  }
+  .tower-mist-band {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    height: 120px;
+    background: radial-gradient(ellipse at 50% 50%, rgba(110, 168, 161, 0.12) 0%, transparent 72%);
+  }
+  .tower-mist-band.top { top: 14%; }
+  .tower-mist-band.mid { top: 48%; background: radial-gradient(ellipse at 50% 50%, rgba(212, 175, 106, 0.08) 0%, transparent 72%); }
+  .tower-mist-band.bot { bottom: 6%; height: 150px; background: radial-gradient(ellipse at 50% 60%, rgba(28, 36, 38, 0.55) 0%, transparent 75%); }
+
+  .tower-climb-hint {
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-serif);
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #cfc7b8;
+    background: rgba(14, 15, 17, 0.82);
+    border: 1px solid rgba(140, 109, 59, 0.55);
+    border-radius: 999px;
+    padding: 4px 12px;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  .tower-edifice-stage {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 444px;
+    min-height: 760px;
+    aspect-ratio: 3 / 4.25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.85));
+  }
+  .tower-edifice-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    user-select: none;
+    pointer-events: none;
+  }
+  .tower-edifice-stage.img-missing {
+    background:
+      linear-gradient(180deg, transparent 0%, rgba(34, 30, 24, 0.88) 12%, rgba(24, 21, 18, 0.96) 94%, transparent 100%);
+    border-radius: 12px;
+    border: 1px dashed #6e5938;
+  }
+
+  .tower-hotspots-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+  }
+  .tower-floor-hotspot {
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    height: 6.9%;
+    transform: translateY(-50%);
+    background: linear-gradient(90deg, rgba(12, 14, 16, 0.14) 0%, rgba(236, 210, 155, 0.04) 50%, rgba(12, 14, 16, 0.14) 100%);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    color: var(--text);
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
+  }
+  .tower-floor-hotspot:hover {
+    background: linear-gradient(90deg, rgba(20, 24, 26, 0.55) 0%, rgba(236, 210, 155, 0.18) 50%, rgba(20, 24, 26, 0.55) 100%);
+    border-color: rgba(236, 210, 155, 0.68);
+    box-shadow: 0 0 18px rgba(212, 175, 106, 0.34);
+  }
+  .tower-floor-hotspot:active {
+    transform: translateY(-50%) scale(0.985);
+  }
+  .tower-floor-hotspot.cleared {
+    background: linear-gradient(90deg, rgba(16, 38, 28, 0.20) 0%, rgba(236, 210, 155, 0.08) 50%, rgba(16, 38, 28, 0.20) 100%);
+  }
+  .tower-floor-hotspot.boss-tier:hover {
+    border-color: #f5b864;
+    box-shadow: 0 0 22px rgba(245, 158, 11, 0.42);
+  }
+
+  .tf-left-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(14, 14, 15, 0.90);
+    border: 1px solid rgba(140, 109, 59, 0.78);
+    border-radius: 6px;
+    padding: 3px 7px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.78);
+    max-width: 60%;
+  }
+  .tower-floor-hotspot.cleared .tf-left-tag {
+    border-color: #5e9c76;
+    background: rgba(13, 28, 21, 0.92);
+  }
+  .tower-floor-hotspot.boss-tier .tf-left-tag {
+    border-color: #d4af6a;
+    background: rgba(34, 20, 12, 0.94);
+  }
+  .tf-num {
+    font-family: var(--font-serif);
+    font-size: 0.72rem;
+    font-weight: 900;
+    color: var(--gold-bright);
+    flex-shrink: 0;
+  }
+  .tf-icon {
+    font-size: 0.78rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .tf-name {
+    font-family: var(--font-serif);
+    font-size: 0.72rem;
+    font-weight: 900;
+    color: #f7efe0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tf-right-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(14, 14, 15, 0.90);
+    border: 1px solid rgba(110, 92, 62, 0.65);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 0.64rem;
+    font-weight: 900;
+    color: #cfc7b8;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.78);
+    flex-shrink: 0;
+  }
+  .tf-right-tag.cleared {
+    background: linear-gradient(135deg, rgba(138, 34, 28, 0.94), rgba(84, 18, 15, 0.94));
+    border-color: #ecd29b;
+    color: #fff3d6;
+  }
+  .tf-lantern-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #6e6659;
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+  }
+  .tf-right-tag.cleared .tf-lantern-dot {
+    background: #ffe08a;
+    box-shadow: 0 0 8px #ffb84d;
+  }
+
+  .tower-base-caption {
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-serif);
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #9a9284;
+    letter-spacing: 1.5px;
+    padding-top: 2px;
+  }
+
+  /* ==================== 天道之塔內部大殿彈窗（天花板＋柱聯＋石板主帥巡邏） ==================== */
+  .tower-chamber-sheet {
+    position: relative;
+    width: 100%;
+    max-width: 452px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    border-radius: 10px;
+    border: 2px solid #b58d46;
+    background: #0f0e0d;
+    box-shadow: 0 24px 58px rgba(0, 0, 0, 0.95), inset 0 0 28px rgba(0, 0, 0, 0.78);
+    display: flex;
+    flex-direction: column;
+    animation: inkDialogPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* 1. 天花板藻井與橫樑匾額 */
+  .chamber-ceiling {
+    position: relative;
+    padding: 12px 36px 10px;
+    background:
+      repeating-linear-gradient(90deg, rgba(212, 175, 106, 0.08) 0px, rgba(212, 175, 106, 0.08) 2px, transparent 2px, transparent 28px),
+      linear-gradient(180deg, #2a1810 0%, #1c110c 68%, #130b08 100%);
+    border-bottom: 5px solid #4a2d1b;
+    box-shadow: inset 0 -4px 10px rgba(0, 0, 0, 0.75), 0 4px 12px rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .chamber-close-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid #8c6d3b;
+    background: rgba(18, 14, 11, 0.92);
+    color: #ecd29b;
+    font-size: 0.82rem;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+  }
+  .chamber-close-btn:active { transform: scale(0.92); }
+
+  .chamber-lantern {
+    position: absolute;
+    top: 4px;
+    width: 24px;
+    height: 34px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 45%, #ffcf70 0%, #c83e37 64%, #5c1410 100%);
+    border: 1.5px solid #ecd29b;
+    box-shadow: 0 0 16px rgba(240, 140, 60, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-serif);
+    font-size: 0.62rem;
+    font-weight: 900;
+    color: #fff6dc;
+    transform-origin: top center;
+    animation: chamberLanternSway 3.8s ease-in-out infinite;
+  }
+  .chamber-lantern.left { left: 10px; }
+  .chamber-lantern.right { right: 42px; animation-delay: -1.9s; }
+  @keyframes chamberLanternSway {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+  }
+
+  .chamber-plaque {
+    background: linear-gradient(180deg, #2d1e12 0%, #19110a 100%);
+    border: 2px solid #d4af6a;
+    border-radius: 6px;
+    padding: 6px 14px;
+    text-align: center;
+    box-shadow: inset 0 0 12px rgba(212, 175, 106, 0.16), 0 4px 12px rgba(0, 0, 0, 0.72);
+    min-width: 0;
+  }
+  .chamber-plaque-top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chamber-floor-tag {
+    font-family: var(--font-serif);
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #473317;
+    border: 1px solid #ecd29b;
+    color: #fff2d1;
+  }
+  .chamber-title {
+    font-family: var(--font-serif);
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: #fff3d6;
+    letter-spacing: 1.5px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  }
+  .chamber-clear-seal {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    background: #a82822;
+    border: 1.5px solid #ecd29b;
+    color: #fff6e0;
+    font-family: var(--font-serif);
+    font-size: 0.72rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-8deg);
+  }
+  .chamber-hex-line {
+    font-size: 0.71rem;
+    color: #9dd4cc;
+    font-weight: 800;
+    margin-top: 3px;
+    letter-spacing: 0.5px;
+  }
+
+  /* 2. 橫樑下懸掛攻略捲軸 */
+  .chamber-tip-scroll {
+    background: linear-gradient(90deg, #1b1713 0%, #262018 50%, #1b1713 100%);
+    border-bottom: 1.5px solid #594a32;
+    padding: 7px 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 0.73rem;
+    line-height: 1.48;
+    color: #ece3d2;
+  }
+  .chamber-tip-icon {
+    flex-shrink: 0;
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+  .chamber-tip-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* 3. 大殿中段：左柱 ＋ 後牆神龕 ＋ 右柱 */
+  .chamber-hall-mid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    min-height: 176px;
+    background: linear-gradient(180deg, #151412 0%, #1c1916 65%, #121110 100%);
+  }
+  .chamber-pillar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(90deg, #21100e 0%, #57201b 34%, #752c25 52%, #3d1512 80%, #1a0b09 100%);
+    border-left: 1px solid rgba(236, 210, 155, 0.18);
+    border-right: 1px solid rgba(0, 0, 0, 0.75);
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.65);
+    padding: 0;
+    z-index: 2;
+  }
+  .pillar-cap {
+    width: 100%;
+    height: 10px;
+    background: linear-gradient(180deg, #6e532b 0%, #3a2712 100%);
+    border-bottom: 1px solid #d4af6a;
+  }
+  .pillar-base {
+    width: 100%;
+    height: 12px;
+    background: linear-gradient(180deg, #4b4740 0%, #24221e 100%);
+    border-top: 1px solid #7a7264;
+  }
+  .pillar-scroll {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-family: var(--font-serif);
+    font-size: 0.72rem;
+    font-weight: 900;
+    color: #ffe8b5;
+    letter-spacing: 2px;
+    line-height: 1.25;
+    padding: 6px 3px;
+    background: rgba(20, 11, 9, 0.76);
+    border: 1px solid rgba(212, 175, 106, 0.55);
+    border-radius: 4px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.92);
+    max-height: 146px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .chamber-back-wall {
+    position: relative;
+    padding: 10px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 25%, rgba(212, 175, 106, 0.12) 0%, transparent 65%),
+      linear-gradient(180deg, #161513 0%, #211d18 62%, #141210 100%);
+  }
+  .chamber-wall-glow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.22;
+  }
+  .chamber-lattice {
+    position: absolute;
+    inset: 8px 12px;
+    border: 1px solid rgba(212, 175, 106, 0.14);
+    background-image:
+      linear-gradient(rgba(212, 175, 106, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(212, 175, 106, 0.06) 1px, transparent 1px);
+    background-size: 20px 20px;
+    pointer-events: none;
+  }
+  .chamber-shrine-label {
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-serif);
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #bfb6a4;
+    letter-spacing: 1px;
+  }
+  .chamber-roster-row {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .chamber-hero-token {
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(16, 15, 14, 0.88);
+    border: 1px solid #4d4334;
+    border-radius: 6px;
+    padding: 4px 2px 3px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: var(--text);
+    position: relative;
+    transition: transform 0.1s, border-color 0.14s;
+  }
+  .chamber-hero-token:hover { border-color: #ecd29b; }
+  .chamber-hero-token:active { transform: scale(0.94); }
+  .chamber-hero-token.is-boss {
+    border-color: #ecd29b;
+    background: linear-gradient(180deg, rgba(56, 38, 16, 0.95), rgba(24, 17, 10, 0.95));
+    box-shadow: 0 0 10px rgba(212, 175, 106, 0.28);
+  }
+  .chamber-hero-token .sprite-avatar-frame.sm,
+  .chamber-hero-token .char-chip {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+  }
+  .chamber-hero-crown {
+    position: absolute;
+    top: -6px;
+    right: -3px;
+    font-size: 0.72rem;
+    filter: drop-shadow(0 2px 3px #000);
+  }
+  .chamber-hero-name {
+    font-family: var(--font-serif);
+    font-size: 0.6rem;
+    font-weight: 900;
+    color: #f0e8d8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .chamber-aura-strip {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    background: rgba(14, 13, 12, 0.88);
+    border: 1px solid rgba(212, 175, 106, 0.36);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.67rem;
+    line-height: 1.4;
+    color: #f3d89b;
+    text-align: center;
+  }
+
+  /* 4. 青石板地面與主帥巡邏舞台 */
+  .chamber-floor-stage {
+    position: relative;
+    height: 146px;
+    overflow: hidden;
+    border-top: 2px solid #5c5345;
+    border-bottom: 2px solid #3a342b;
+    background: linear-gradient(180deg, #1b1c1f 0%, #2b2c30 42%, #1d1e21 100%);
+  }
+  .chamber-stone-slabs {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 20%, rgba(236, 210, 155, 0.14) 0%, transparent 62%),
+      repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 27px,
+        rgba(8, 9, 10, 0.65) 27px,
+        rgba(8, 9, 10, 0.65) 29px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 250, 235, 0.03) 0px,
+        rgba(255, 250, 235, 0.03) 56px,
+        rgba(8, 9, 10, 0.55) 56px,
+        rgba(8, 9, 10, 0.55) 58px
+      );
+    transform: perspective(260px) rotateX(28deg) scaleY(1.25);
+    transform-origin: bottom center;
+    pointer-events: none;
+  }
+  .chamber-patrol-area {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+  }
+  .chamber-boss-actor {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    width: 108px;
+    height: 112px;
+    margin-left: -54px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    cursor: pointer;
+    will-change: transform;
+  }
+  .chamber-boss-bubble {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(16, 15, 13, 0.94);
+    border: 1px solid #ecd29b;
+    color: #fff3d6;
+    font-family: var(--font-serif);
+    font-size: 0.66rem;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.8);
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .chamber-boss-bubble.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-4px);
+  }
+  .chamber-boss-sprite-wrap {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+  }
+  .chamber-boss-sprite-wrap canvas {
+    width: 96px;
+    height: 96px;
+    image-rendering: pixelated;
+    display: block;
+    transition: transform 0.08s linear;
+  }
+  .chamber-boss-actor.facing-left .chamber-boss-sprite-wrap canvas {
+    transform: scaleX(-1);
+  }
+  .chamber-boss-fallback {
+    width: 58px;
+    height: 58px;
+    border-radius: 10px;
+    border: 2px solid #ecd29b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-serif);
+    font-size: 1.7rem;
+    font-weight: 900;
+    color: #fff6e0;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.75);
+  }
+  .chamber-boss-shadow {
+    position: absolute;
+    bottom: 14px;
+    width: 56px;
+    height: 13px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.76) 0%, rgba(0, 0, 0, 0.25) 60%, transparent 80%);
+    z-index: 2;
+    pointer-events: none;
+  }
+  .chamber-boss-nameplate {
+    position: relative;
+    z-index: 4;
+    margin-top: -6px;
+    font-family: var(--font-serif);
+    font-size: 0.66rem;
+    font-weight: 900;
+    color: #ffe7b3;
+    background: rgba(14, 14, 15, 0.88);
+    border: 1px solid rgba(212, 175, 106, 0.55);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+
+  /* 5. 底部石階操作列 */
+  .chamber-footer {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    background: linear-gradient(180deg, #1b1a18 0%, #101011 100%);
+  }
+  .chamber-btn-leave,
+  .chamber-btn-fight {
+    min-height: 40px;
+  }
