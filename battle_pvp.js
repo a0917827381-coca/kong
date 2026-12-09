@@ -2343,7 +2343,9 @@ async function considerAiKongHexFlip() {
     const idx = DATA_HEXAGRAMS.findIndex(h => h.id === pickId);
     if (idx >= 0) {
       focusCameraOn(kong.r, kong.c);
-      await sleep(170);
+      spawnFloatText(kong.r, kong.c, `✦ ${kong.name} 蓄勢易卦…`, 'info');
+      await sleep(500);
+      if (gameState === STATE.GAME_OVER || kong.hp <= 0 || !canKongHexFlip(kong)) return;
       await executeWeibianSanzhuo(idx);
       await sleep(200);
     }
@@ -2376,7 +2378,9 @@ async function considerAiGongHexFlip() {
   const idx = DATA_HEXAGRAMS.findIndex(h => h.id === pickId);
   if (idx >= 0) {
     focusCameraOn(gong.r, gong.c);
-    await sleep(160);
+    spawnFloatText(gong.r, gong.c, `✦ ${gong.name} 蓄勢易卦…`, 'info');
+    await sleep(500);
+    if (gameState === STATE.GAME_OVER || gong.hp <= 0 || !canGongHexFlip(gong)) return;
     await executeGongHexFlip(idx);
     await sleep(180);
   }
@@ -2400,7 +2404,9 @@ async function considerAiBloodHexFlip() {
   };
   if (evalHex(targetId) >= evalHex(curId) + 26) {
     focusCameraOn(cmdUnit.r, cmdUnit.c);
-    await sleep(160);
+    spawnFloatText(cmdUnit.r, cmdUnit.c, `✦ ${cmdUnit.name} 蓄勢燃血…`, 'info');
+    await sleep(500);
+    if (gameState === STATE.GAME_OVER || cmdUnit.hp <= 0 || !canBloodHexFlip(cmdUnit)) return;
     await executeBloodHexFlip();
     await sleep(180);
   }
