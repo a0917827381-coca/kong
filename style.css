@@ -6171,20 +6171,20 @@ html, body {
     gap: 8px !important;
   }
 
-  /* 1. 頂部石階點將台（含 pvp_stage_bg 石階縱深底圖＋5 座石陣眼站位） */
+  /* 1. 頂部石階點將台（含 pvp_stage_bg 石階縱深底圖＋5 座石陣眼精準對齊） */
   .pvp-formation-wrap.stage-v2 {
     position: relative;
     overflow: hidden;
-    padding: 4px 4px 8px;
+    padding: 0;
     border-radius: 9px;
     border: 1.5px solid #8a6d3b;
     background:
       radial-gradient(ellipse at 50% 25%, rgba(236, 175, 92, 0.16) 0%, transparent 62%),
       linear-gradient(180deg, #1c1914 0%, #26221c 56%, #181613 100%);
-    min-height: 174px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    width: 100%;
+    aspect-ratio: 16 / 8.2;
+    min-height: 0;
+    display: block;
     box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.65), 0 6px 18px rgba(0, 0, 0, 0.55);
   }
   .pvp-stage-bg-img {
@@ -6204,75 +6204,86 @@ html, body {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(10, 9, 8, 0.56) 0%, rgba(10, 9, 8, 0.08) 38%, rgba(10, 9, 8, 0.18) 100%);
+    background: linear-gradient(180deg, rgba(10, 9, 8, 0.52) 0%, rgba(10, 9, 8, 0.06) 34%, rgba(10, 9, 8, 0.14) 100%);
     pointer-events: none;
     z-index: 1;
   }
   .pvp-formation-wrap.stage-v2 .pvp-formation-hint {
-    position: relative;
-    z-index: 4;
-    align-self: center;
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 6;
+    white-space: nowrap;
+    max-width: 94%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 0.61rem;
     padding: 1px 9px;
     border-radius: 999px;
-    background: rgba(14, 12, 10, 0.72);
-    border: 1px solid rgba(212, 175, 106, 0.36);
+    background: rgba(14, 12, 10, 0.76);
+    border: 1px solid rgba(212, 175, 106, 0.38);
     color: #e6d7b8;
   }
   .pvp-formation-wrap.stage-v2 .pvp-formation-hint.swapping {
-    background: rgba(18, 52, 48, 0.92);
+    background: rgba(18, 52, 48, 0.94);
     border-color: #7ef2e4;
     color: #b4fff6;
   }
 
   .pvp-formation-bar.stage-pedestal-row {
-    position: relative;
+    position: absolute;
+    inset: 0;
     z-index: 4;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 2px;
-    align-items: end;
-    padding: 18px 2px 0;
+    gap: 0;
+    align-items: stretch;
+    padding: 0 3%;
   }
   .pvp-slot-item.pedestal-slot {
     position: relative;
+    height: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    gap: 1px;
+    padding-bottom: 24.5%;
+    gap: 0;
     min-width: 0;
   }
   .pvp-slot-item.pedestal-slot .pvp-slot-pos {
     font-family: var(--font-serif);
-    font-size: 0.62rem;
+    font-size: 0.6rem;
     font-weight: 900;
     color: #f3e4c2;
-    background: rgba(16, 13, 10, 0.74);
-    border: 1px solid rgba(212, 175, 106, 0.35);
+    background: rgba(16, 13, 10, 0.78);
+    border: 1px solid rgba(212, 175, 106, 0.38);
     border-radius: 4px;
     padding: 0 5px;
-    line-height: 1.35;
+    line-height: 1.32;
     text-shadow: 0 1px 3px #000;
-    margin-bottom: 1px;
+    margin-bottom: -2px;
+    position: relative;
+    z-index: 5;
   }
   .pvp-slot-item.pedestal-slot.is-center .pvp-slot-pos {
     color: #ffe39e;
-    border-color: rgba(236, 210, 155, 0.72);
-    background: rgba(42, 29, 12, 0.86);
+    border-color: rgba(236, 210, 155, 0.78);
+    background: rgba(42, 29, 12, 0.88);
   }
 
   .pedestal-actor-wrap {
     position: relative;
-    width: 60px;
-    height: 60px;
+    width: clamp(48px, 13.5vw, 58px);
+    height: clamp(48px, 13.5vw, 58px);
     display: flex;
     align-items: flex-end;
     justify-content: center;
   }
   .pvp-slot-circle.pedestal-actor-btn {
-    width: 58px;
-    height: 58px;
+    width: 100%;
+    height: 100%;
     border: none !important;
     border-radius: 8px;
     background: transparent !important;
@@ -6280,23 +6291,23 @@ html, body {
     overflow: visible;
     padding: 0;
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: center;
     position: relative;
   }
   .pvp-slot-circle.pedestal-actor-btn .sprite-avatar-frame.md {
-    width: 56px;
-    height: 56px;
+    width: 100%;
+    height: 100%;
     margin-top: 0;
     border: none;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.85));
+    filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.88));
   }
   .pvp-slot-circle.pedestal-actor-btn .char-chip {
-    width: 44px;
-    height: 44px;
+    width: 42px;
+    height: 42px;
     margin-top: 0;
     border-radius: 50%;
     border: 2px solid #d4af6a;
@@ -6309,16 +6320,16 @@ html, body {
     filter: drop-shadow(0 0 8px rgba(236, 210, 155, 0.85)) drop-shadow(0 4px 5px #000);
   }
 
-  /* 主帥直書木牌（比照概念圖懸於主帥右側） */
+  /* 主帥直書木牌（懸於主帥右側） */
   .pvp-cmd-plaque {
     position: absolute;
-    right: -3px;
-    top: -4px;
+    right: -4px;
+    top: -3px;
     z-index: 6;
     writing-mode: vertical-rl;
     text-orientation: upright;
     font-family: var(--font-serif);
-    font-size: 0.56rem;
+    font-size: 0.55rem;
     font-weight: 900;
     letter-spacing: 1px;
     line-height: 1;
@@ -6331,15 +6342,15 @@ html, body {
     pointer-events: none;
   }
   .pvp-slot-item.pedestal-slot .pvp-slot-yy {
-    right: 1px;
-    bottom: 2px;
+    right: -1px;
+    bottom: 0;
     min-width: 16px;
     height: 16px;
     font-size: 0.54rem;
   }
   .pvp-slot-remove.pedestal-rm-btn {
-    top: -2px;
-    left: 0;
+    top: -1px;
+    left: -1px;
     right: auto;
     width: 15px;
     height: 15px;
@@ -6351,27 +6362,30 @@ html, body {
   .pvp-slot-remove.pedestal-rm-btn:hover { opacity: 1; }
 
   .pedestal-empty-slot {
-    width: 48px;
-    height: 48px;
-    margin-bottom: 6px;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 4px;
     border-radius: 50%;
-    border: 1.5px dashed rgba(212, 175, 106, 0.42);
-    background: rgba(12, 11, 10, 0.45);
-    color: rgba(212, 195, 160, 0.65);
-    font-size: 0.62rem;
+    border: 1.5px dashed rgba(212, 175, 106, 0.45);
+    background: rgba(12, 11, 10, 0.48);
+    color: rgba(212, 195, 160, 0.72);
+    font-size: 0.6rem;
     font-family: var(--font-serif);
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  /* 石座前緣雕花名牌（點擊即設為主帥） */
+  /* 石座前緣雕花名牌（獨立定位於石台底緣下方，點擊即設為主帥） */
   .pvp-pedestal-nameplate {
     appearance: none;
     -webkit-appearance: none;
-    position: relative;
-    z-index: 5;
-    width: 94%;
+    position: absolute;
+    left: 50%;
+    bottom: 2.5%;
+    transform: translateX(-50%);
+    z-index: 6;
+    width: 90%;
     max-width: 72px;
     padding: 2px 4px;
     border-radius: 4px;
@@ -6386,18 +6400,18 @@ html, body {
     overflow: hidden;
     text-overflow: ellipsis;
     cursor: pointer;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 240, 200, 0.14);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 240, 200, 0.14);
     transition: border-color 0.14s, transform 0.1s;
   }
-  .pvp-pedestal-nameplate:active { transform: scale(0.94); }
+  .pvp-pedestal-nameplate:active { transform: translateX(-50%) scale(0.94); }
   .pvp-pedestal-nameplate.is-cmd {
     border-color: #ffe39e;
     background: linear-gradient(180deg, #694918 0%, #38250a 100%);
     color: #fff6da;
-    box-shadow: 0 0 10px rgba(236, 210, 155, 0.45), 0 2px 6px rgba(0, 0, 0, 0.85);
+    box-shadow: 0 0 10px rgba(236, 210, 155, 0.45), 0 2px 6px rgba(0, 0, 0, 0.88);
   }
   .pvp-pedestal-nameplate.muted {
-    opacity: 0.62;
+    opacity: 0.65;
     cursor: default;
     color: #9e9585;
   }
