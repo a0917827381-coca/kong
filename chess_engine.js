@@ -19,6 +19,7 @@ let selectedUnitId = null;
 let currentLegalMoves = [];
 let postMoveUnitId = null;
 let postMoveTargets = [];
+let remotePostMovePending = false;
 let swapModeUnitId = null;
 let swapTargetIds = [];
 let lastMoveHighlight = null;
@@ -46,7 +47,8 @@ function isMyFriendlyUnit(u) {
   return isOnlineMode() ? (u.team === onlineRoom.myTeam) : (u.team === 'player');
 }
 function isMyControlTurn() {
-  if (isOnlineMode()) return onlineRoom.isReplaying || activeTeam === onlineRoom.myTeam;
+  if (awaitingOpeningDivination) return false;
+  if (isOnlineMode()) return !onlineRoom.isReplaying && !remotePostMovePending && activeTeam === onlineRoom.myTeam;
   return activeTeam === 'player';
 }
 
@@ -345,7 +347,7 @@ function launchXiangqiMatch(cfg) {
   flyingCorpses = [];
   selectedUnitId = null;
   currentLegalMoves = [];
-  postMoveUnitId = null; postMoveTargets = [];
+  postMoveUnitId = null; postMoveTargets = []; remotePostMovePending = false;
   swapModeUnitId = null; swapTargetIds = [];
   lastMoveHighlight = null; checkedKingPos = null;
   actionLockBusy = false;
@@ -498,10 +500,19 @@ function killPieceAndFly(victim, killerR, killerC) {
 async function executeMove(unit, tr, tc, isRemoteOrAi = false) {
   if (actionLockBusy || gameState === STATE.GAME_OVER) return;
   const moves = getLegalMoves(unit);
-  const mv = moves.find(m => m.r === tr && m.c === tc);
-  if (!mv) return;
+  let mv = moves.find(m => m.r === tr && m.c === tc);
+  if (!mv) {
+    if (isRemoteOrAi && inBounds(tr, tc)) {
+      // 遠端重播保護：絕不靜默丟棄對手合法走法，避免雙方死鎖
+      const occ = getUnitAt(tr, tc);
+      const tgt = (occ && occ.team !== unit.team) ? occ : null;
+      mv = { r: tr, c: tc, target: tgt, outcome: tgt ? evaluateCaptureOutcome(unit, tgt) : null };
+    } else {
+      return;
+    }
+  }
 
-  if (mv.target && mv.outcome && mv.outcome.kind === 'immune') {
+  if (mv.target && mv.outcome && mv.outcome.kind === 'immune' && !isRemoteOrAi) {
     AudioManager.play('bell');
     spawnFloatText(tr, tc, mv.outcome.badge, 'info');
     setBattleTicker('免疫', mv.outcome.reason, '無法吃', 'status');
@@ -509,7 +520,7 @@ async function executeMove(unit, tr, tc, isRemoteOrAi = false) {
   }
 
   if (isOnlineMode() && !onlineRoom.isReplaying && !isRemoteOrAi) {
-    sendOnlineEvent({ type: 'move', unitId: unit.id, tr, tc });
+    sendOnlineEvent({ type: 'move', unitId: unit.id, tr, tc, hexIndex, hexCountdown, plyCount });
   }
 
   actionLockBusy = true;
@@ -655,8 +666,10 @@ async function executeMove(unit, tr, tc, isRemoteOrAi = false) {
       const pmList = computePostMoveOptions(unit, dr, dc);
       if (pmList.length > 0) {
         if (isOnlineMode() && onlineRoom.isReplaying) {
-          // 遠端重播時等待遠端 post_move 事件或直接結束
-          await finalizeTurnAfterAction(unit.team);
+          // 遠端重播：暫緩換手，靜候對手的 post_move 或 post_stay 事件再統一結算！
+          remotePostMovePending = true;
+          gameState = STATE.BUSY;
+          renderAll();
           return;
         }
         if (isAiMode() && unit.team === 'enemy') {
@@ -682,7 +695,7 @@ async function executeMove(unit, tr, tc, isRemoteOrAi = false) {
 
     await finalizeTurnAfterAction(unit.team);
   } finally {
-    if (!postMoveUnitId) actionLockBusy = false;
+    if (!postMoveUnitId || isRemoteOrAi) actionLockBusy = false;
   }
 }
 
@@ -927,17 +940,16 @@ async function finalizeTurnAfterAction(justMovedTeam) {
   });
 
   plyCount++;
+  let rotatedHex = null;
   // 每 4 手輪轉八純卦（殘局鎖卦層不輪轉）
   if (!lockedHexId) {
     hexCountdown--;
     if (hexCountdown <= 0) {
       hexIndex = (hexIndex + 1) % DATA_HEXAGRAMS.length;
       hexCountdown = HEX_ROTATE_PLIES;
-      const nh = getHex();
+      rotatedHex = getHex();
       AudioManager.play('bell');
-      addLog(`⚡ 天時輪轉為【${nh.name}】：${nh.ruleTitle}！`, 'hex');
-      setBattleTicker('變卦', `天時輪轉為【${nh.name}】：${nh.desc}`, nh.shortName, 'score');
-      await showCenterBanner(`${nh.symbol} ${nh.name}`, nh.ruleTitle, 'round-end', 900);
+      addLog(`⚡ 天時輪轉為【${rotatedHex.name}】：${rotatedHex.ruleTitle}！`, 'hex');
     }
   }
 
@@ -959,7 +971,13 @@ async function finalizeTurnAfterAction(justMovedTeam) {
 
   gameState = STATE.TURN;
   renderAll();
+  if (rotatedHex && !chk) {
+    showCenterBanner(`${rotatedHex.symbol} ${rotatedHex.name}`, rotatedHex.ruleTitle, 'round-end', 900);
+  }
   if (isOnlineMode() && !onlineRoom.isReplaying) pushOnlineSnapshot();
+  if (isOnlineMode() && typeof flushPendingOnlineSnapshot === 'function') {
+    setTimeout(() => flushPendingOnlineSnapshot(), 50);
+  }
 
   if (isAiMode() && activeTeam === 'enemy' && gameState !== STATE.GAME_OVER) {
     scheduleAiTurn(320);

@@ -224,6 +224,7 @@ let onlineRoom = {
   eventsRef: null, eventsHandler: null,
   waitingRef: null, waitingHandler: null,
   divRef: null, divHandler: null,
+  snapRef: null, snapHandler: null, pendingSnapshot: null,
   connRef: null, connHandler: null,
   foePresRef: null, foePresHandler: null,
   opponentOnline: true, opponentOfflineSince: null, offlineTimer: null,
@@ -275,6 +276,7 @@ function cleanupOnlineListeners(removeIfHost = false, keepSession = false) {
   if (onlineRoom.offlineTimer) { clearInterval(onlineRoom.offlineTimer); onlineRoom.offlineTimer = null; }
   if (onlineRoom.waitingRef && onlineRoom.waitingHandler) onlineRoom.waitingRef.off('value', onlineRoom.waitingHandler);
   if (onlineRoom.divRef && onlineRoom.divHandler) onlineRoom.divRef.off('value', onlineRoom.divHandler);
+  if (onlineRoom.snapRef && onlineRoom.snapHandler) onlineRoom.snapRef.off('value', onlineRoom.snapHandler);
   if (typeof hideOnlineWaitToast === 'function') hideOnlineWaitToast();
   if (onlineRoom.eventsRef && onlineRoom.eventsHandler) onlineRoom.eventsRef.off('child_added', onlineRoom.eventsHandler);
   if (onlineRoom.connRef && onlineRoom.connHandler) onlineRoom.connRef.off('value', onlineRoom.connHandler);
@@ -283,8 +285,7 @@ function cleanupOnlineListeners(removeIfHost = false, keepSession = false) {
   if (!keepSession) clearOnlineSession();
   Object.assign(onlineRoom, {
     enabled: false, roomCode: null, myTeam: null, seq: 0, isReplaying: false,
-    roomRef: null, eventsRef: null, eventsHandler: null, waitingRef: null, waitingHandler: null, divRef: null, divHandler: null,
-  divRef: null, divHandler: null,
+    roomRef: null, eventsRef: null, eventsHandler: null, waitingRef: null, waitingHandler: null, divRef: null, divHandler: null, snapRef: null, snapHandler: null, pendingSnapshot: null,
     connRef: null, connHandler: null, foePresRef: null, foePresHandler: null,
     opponentOnline: true, opponentOfflineSince: null, queue: [], queueBusy: false
   });
@@ -357,7 +358,7 @@ async function joinOnlineRoom() {
 }
 
 function startOnlineMatch(startHexIdx, skipDiv = false) {
-  onlineRoom.seq = 0; onlineRoom.seenKeys.clear(); onlineRoom.queue = []; onlineRoom.queueBusy = false;
+  onlineRoom.seq = 0; onlineRoom.seenKeys.clear(); onlineRoom.queue = []; onlineRoom.queueBusy = false; onlineRoom.pendingSnapshot = null;
   saveOnlineSession(onlineRoom.roomCode, onlineRoom.myTeam);
   const evRef = onlineRoom.roomRef.child('events');
   onlineRoom.eventsRef = evRef;
@@ -369,6 +370,7 @@ function startOnlineMatch(startHexIdx, skipDiv = false) {
     onlineRoom.queue.push(ev);
     processOnlineQueue();
   });
+  attachOnlineSnapshotListener(onlineRoom.roomRef);
   setupOnlinePresence();
   launchXiangqiMatch({
     mode: 'online',
@@ -381,7 +383,7 @@ function startOnlineMatch(startHexIdx, skipDiv = false) {
 
 function sendOnlineEvent(obj) {
   if (!isOnlineMode() || !onlineRoom.eventsRef || onlineRoom.isReplaying) return;
-  onlineRoom.seq++;
+  onlineRoom.seq = (onlineRoom.seq || 0) + 1;
   onlineRoom.eventsRef.push(Object.assign({ sender: onlineRoom.myTeam, seq: onlineRoom.seq, ts: Date.now() }, obj)).catch(() => {});
 }
 
@@ -393,8 +395,83 @@ function pushOnlineSnapshot() {
     skillSealed: u.skillSealed, frozenTurns: u.frozenTurns, noCaptureTurns: u.noCaptureTurns
   }));
   onlineRoom.roomRef.child('snapshot').set({
+    sender: onlineRoom.myTeam,
     seq: onlineRoom.seq, plyCount, activeTeam, hexIndex, hexCountdown, graveyard, units: cleanUnits
   }).catch(() => {});
+}
+
+function attachOnlineSnapshotListener(rRef) {
+  if (!rRef) return;
+  if (onlineRoom.snapRef && onlineRoom.snapHandler) {
+    onlineRoom.snapRef.off('value', onlineRoom.snapHandler);
+  }
+  const sRef = rRef.child('snapshot');
+  onlineRoom.snapRef = sRef;
+  onlineRoom.snapHandler = sRef.on('value', snap => {
+    const val = snap.val();
+    if (!val || !Array.isArray(val.units) || !isOnlineMode() || gameState === STATE.GAME_OVER) return;
+    if (val.sender === onlineRoom.myTeam) return;
+    if ((val.plyCount || 1) < plyCount) return;
+    if ((val.plyCount || 1) === plyCount && val.activeTeam === activeTeam && val.hexIndex === hexIndex) return;
+    if (awaitingOpeningDivination || actionLockBusy || onlineRoom.queueBusy || onlineRoom.isReplaying || remotePostMovePending || postMoveUnitId) {
+      onlineRoom.pendingSnapshot = val;
+      return;
+    }
+    // 延遲 500ms 給正常動畫事件優先重播；若 500ms 後仍落後則自動快照自癒，徹底杜絕卡死！
+    onlineRoom.pendingSnapshot = val;
+    setTimeout(() => flushPendingOnlineSnapshot(), 520);
+  });
+}
+
+function flushPendingOnlineSnapshot() {
+  if (!isOnlineMode() || !onlineRoom.pendingSnapshot || gameState === STATE.GAME_OVER) return false;
+  if (awaitingOpeningDivination || actionLockBusy || onlineRoom.queueBusy || onlineRoom.isReplaying || remotePostMovePending || postMoveUnitId) {
+    return false;
+  }
+  const sn = onlineRoom.pendingSnapshot;
+  onlineRoom.pendingSnapshot = null;
+  if ((sn.plyCount || 1) > plyCount || ((sn.plyCount || 1) === plyCount && (sn.activeTeam !== activeTeam || sn.hexIndex !== hexIndex))) {
+    applyOnlineSnapshot(sn);
+    return true;
+  }
+  return false;
+}
+
+function applyOnlineSnapshot(sn) {
+  if (!sn || !Array.isArray(sn.units)) return;
+  if (typeof sn.seq === 'number' && sn.seq > onlineRoom.seq) onlineRoom.seq = sn.seq;
+  plyCount = sn.plyCount || 1;
+  activeTeam = sn.activeTeam || 'player';
+  hexIndex = (typeof sn.hexIndex === 'number') ? sn.hexIndex : 0;
+  hexCountdown = (typeof sn.hexCountdown === 'number') ? sn.hexCountdown : HEX_ROTATE_PLIES;
+  graveyard = {
+    player: Array.isArray(sn.graveyard?.player) ? [...sn.graveyard.player] : [],
+    enemy: Array.isArray(sn.graveyard?.enemy) ? [...sn.graveyard.enemy] : []
+  };
+  units = sn.units.map(su => {
+    const p = createPiece(su.heroId, su.team, su.r, su.c);
+    Object.assign(p, su);
+    return p;
+  });
+  selectedUnitId = null; currentLegalMoves = [];
+  postMoveUnitId = null; postMoveTargets = []; remotePostMovePending = false;
+  swapModeUnitId = null; swapTargetIds = [];
+  actionLockBusy = false;
+  gameState = STATE.TURN;
+  const chk = checkKingUnderThreat(activeTeam);
+  checkedKingPos = chk ? { r: chk.king.r, c: chk.king.c } : null;
+  renderAll();
+}
+
+async function manualSyncOnlineBoard() {
+  if (!isOnlineMode() || !onlineRoom.roomRef) return;
+  try {
+    const sn = (await onlineRoom.roomRef.child('snapshot').once('value')).val();
+    if (sn && Array.isArray(sn.units)) {
+      applyOnlineSnapshot(sn);
+      addLog('🔄 已從雲端同步最新棋盤狀態！', 'taiji');
+    }
+  } catch (e) {}
 }
 
 async function processOnlineQueue() {
@@ -402,10 +479,21 @@ async function processOnlineQueue() {
   onlineRoom.queueBusy = true;
   try {
     while (onlineRoom.queue.length > 0 && isOnlineMode() && gameState !== STATE.GAME_OVER) {
-      while (actionLockBusy) await sleep(60);
+      while (actionLockBusy || awaitingOpeningDivination || postMoveUnitId) {
+        if (!isOnlineMode() || gameState === STATE.GAME_OVER) return;
+        await sleep(60);
+      }
       const ev = onlineRoom.queue.shift();
+      if (ev.seq && ev.seq > onlineRoom.seq) onlineRoom.seq = ev.seq;
       onlineRoom.isReplaying = true;
       try {
+        // 重播前校對天時卦象，避免兩端卦象不同步導致誤判
+        if (typeof ev.hexIndex === 'number' && ev.type === 'move') {
+          hexIndex = ev.hexIndex;
+        }
+        if (typeof ev.hexCountdown === 'number' && ev.type === 'move') {
+          hexCountdown = ev.hexCountdown;
+        }
         if (ev.type === 'forfeit') {
           clearOnlineSession();
           gameState = STATE.GAME_OVER;
@@ -418,10 +506,28 @@ async function processOnlineQueue() {
           if (u) await executeMove(u, ev.tr, ev.tc, true);
         } else if (ev.type === 'post_move') {
           const u = getUnitById(ev.unitId);
+          remotePostMovePending = false;
           if (u) {
-            VfxEngine.spawnDashTrail(u.r, u.c, ev.tr, ev.tc, '#f0a45d');
-            await glideUnitTo(u, ev.tr, ev.tc, false, 0.20);
-            renderAll();
+            actionLockBusy = true;
+            try {
+              VfxEngine.spawnDashTrail(u.r, u.c, ev.tr, ev.tc, '#f0a45d');
+              await glideUnitTo(u, ev.tr, ev.tc, false, 0.20);
+              spawnFloatText(u.r, u.c, u.heroId === 'p_lu' ? '貫穿！' : '打帶跑！', 'taiji');
+              await finalizeTurnAfterAction(u.team);
+            } finally {
+              actionLockBusy = false;
+            }
+          }
+        } else if (ev.type === 'post_stay') {
+          const u = getUnitById(ev.unitId);
+          remotePostMovePending = false;
+          if (u) {
+            actionLockBusy = true;
+            try {
+              await finalizeTurnAfterAction(u.team);
+            } finally {
+              actionLockBusy = false;
+            }
           }
         } else if (ev.type === 'hex_flip') {
           const u = getUnitById(ev.unitId);
@@ -431,12 +537,18 @@ async function processOnlineQueue() {
         } else if (ev.type === 'swap') {
           await executeActiveSwap(ev.unitId, ev.allyId, true);
         }
+      } catch (err) {
+        console.error('Online replay err:', err);
+        actionLockBusy = false;
+        remotePostMovePending = false;
+        gameState = STATE.TURN;
       } finally {
         onlineRoom.isReplaying = false;
       }
     }
   } finally {
     onlineRoom.queueBusy = false;
+    setTimeout(() => flushPendingOnlineSnapshot(), 60);
   }
 }
 

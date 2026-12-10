@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語象棋・墨韻》v5.0.7 — 八卦變局・無雙處刑象棋</title>
+<title>《論語象棋・墨韻》v5.0.8 — 八卦變局・無雙處刑象棋</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5.0.7">
+<link rel="stylesheet" href="style.css?v=5.0.8">
 </head>
 <body>
 
@@ -304,9 +304,10 @@
 <div class="modal-backdrop" id="battleToolsModal" onclick="if(event.target===this) closeModal('battleToolsModal')">
   <div class="modal-sheet">
     <h3>☰ 棋譜日誌與戰場設定</h3>
-    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px;">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
       <button class="btn sm" id="btnVfxQuality" onclick="toggleVfxQuality()">⚡ 特效：標準</button>
       <button class="btn sm" onclick="closeModal('battleToolsModal'); openGuideModal()">📖 兵法手冊</button>
+      <button class="btn sm gold" onclick="closeModal('battleToolsModal'); manualSyncOnlineBoard()">🔄 同步棋盤</button>
       <button class="btn sm danger" onclick="closeModal('battleToolsModal'); retreatToMap()">🏳 認輸離場</button>
     </div>
     <div style="font-size:0.78rem; font-weight:800; color:var(--accent); margin-top:4px;">即時棋譜日誌</div>
@@ -436,11 +437,11 @@
   </div>
 </div>
 
-<script src="data.js?v=5.0.7"></script>
-<script src="ui.js?v=5.0.7"></script>
-<script src="chess_render.js?v=5.0.7"></script>
-<script src="chess_engine.js?v=5.0.7"></script>
-<script src="chess_online_ai.js?v=5.0.7"></script>
+<script src="data.js?v=5.0.8"></script>
+<script src="ui.js?v=5.0.8"></script>
+<script src="chess_render.js?v=5.0.8"></script>
+<script src="chess_engine.js?v=5.0.8"></script>
+<script src="chess_online_ai.js?v=5.0.8"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>
