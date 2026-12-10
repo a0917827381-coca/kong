@@ -317,7 +317,9 @@ function startTowerFloor(floorNum) {
     title: `${fl.floor}F・${fl.title}`,
     tip: fl.tip,
     playerSetup: fl.playerSetup || null,
-    enemySetup: fl.enemySetup || null
+    enemySetup: fl.enemySetup || null,
+    playerGraveyard: fl.playerGraveyard || null,
+    enemyGraveyard: fl.enemyGraveyard || null
   });
 }
 
@@ -353,6 +355,18 @@ function launchXiangqiMatch(cfg) {
       ...cfg.playerSetup.map(p => createPiece(p.id, 'player', p.r, p.c)),
       ...cfg.enemySetup.map(p => createPiece(p.id, 'enemy', p.r, p.c))
     ];
+    (cfg.playerGraveyard || []).forEach(hid => {
+      const deadP = createPiece(hid, 'player', 9, 4);
+      deadP.alive = false;
+      units.push(deadP);
+      graveyard.player.push(hid);
+    });
+    (cfg.enemyGraveyard || []).forEach(hid => {
+      const deadE = createPiece(hid, 'enemy', 0, 4);
+      deadE.alive = false;
+      units.push(deadE);
+      graveyard.enemy.push(hid);
+    });
   } else {
     units = buildStandard15v15Units();
   }

@@ -80,26 +80,26 @@ function scoreAiCandidateMove(u, mv, tier) {
     sc += safeAfter ? 2500 : -2000;
   }
 
-  // 中階 / 宗師級：避免走完後白送大子（簡易 1 步安全檢查）
-  if (tier !== 'puzzle') {
-    const origR = u.r, origC = u.c;
-    const savedTarget = mv.target;
-    u.r = mv.r; u.c = mv.c;
-    if (savedTarget && mv.outcome && mv.outcome.kind === 'kill') savedTarget.alive = false;
-    const danger = isTileThreatenedBy(u.r, u.c, 'player');
-    const stillChecked = Boolean(checkKingUnderThreat('enemy'));
-    if (savedTarget) savedTarget.alive = true;
-    u.r = origR; u.c = origC;
+  // 全難度（含高階殘局）皆執行 1 步戰術預判：必解將軍、必防白送大子、遇殺必斬！
+  const origR = u.r, origC = u.c;
+  const savedTarget = mv.target;
+  u.r = mv.r; u.c = mv.c;
+  if (savedTarget && mv.outcome && mv.outcome.kind === 'kill') savedTarget.alive = false;
+  const danger = isTileThreatenedBy(u.r, u.c, 'player');
+  const stillChecked = Boolean(checkKingUnderThreat('enemy'));
+  const createsCheck = Boolean(checkKingUnderThreat('player'));
+  if (savedTarget) savedTarget.alive = true;
+  u.r = origR; u.c = origC;
 
-    if (stillChecked) sc -= 3500;
-    if (danger) {
-      // 若落點有太極護體或仲弓反殺則不怕近戰威脅
-      const safeCounter = (u.heroId === 'p_zhonggong' && !u.skillSealed) || (getHex().id === 'zhen' && u.heroId === 'p_lu' && !u.skillSealed);
-      sc -= safeCounter ? (myVal * 0.15) : (myVal * (tier === 'master' ? 0.82 : 0.55));
-    }
-  } else {
-    // 殘局層略微帶隨機性，讓玩家有爽快破陣體驗
-    sc += (Math.random() - 0.5) * 40;
+  if (stillChecked) sc -= 4200;
+  if (createsCheck) sc += 260;
+  if (danger) {
+    // 若落點有太極護體、仲弓反殺或震卦子路，則不怕近戰威脅
+    const safeCounter = (u.heroId === 'p_zhonggong' && !u.skillSealed)
+      || (getHex().id === 'zhen' && u.heroId === 'p_lu' && !u.skillSealed)
+      || hasTaijiGuard(u);
+    const riskMul = tier === 'master' ? 0.85 : (tier === 'puzzle' ? 0.72 : 0.58);
+    sc -= safeCounter ? (myVal * 0.12) : (myVal * riskMul);
   }
 
   return sc + (Math.random() * 8);
