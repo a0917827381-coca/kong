@@ -1,7 +1,7 @@
-// 《論語象棋・墨韻》v5.0 — 象棋 AI 大腦（殘局 / 陰陽演武 / 宗師級）與 Firebase 4 碼跨機連線
+// 《論語象棋・墨韻》v5.0.9 — 宗師級象棋 AI 大腦（全 15 將破防例外精通 × 2 層戰術預判 × 變卦預演）與 Firebase 4 碼跨機連線
 
 // ============================================================================
-// 一、 論語象棋 AI 引擎（感知反殺 / 同歸 / 替死 / 將軍 / 主動切卦與復活）
+// 一、 論語象棋 AI 引擎（精通全 15 名將破防例外／2 層戰術推演／主動切卦復活換位）
 // ============================================================================
 let aiThinkTimer = null;
 let aiBusy = false;
@@ -15,22 +15,88 @@ function scheduleAiTurn(delay = 300) {
   }, delay);
 }
 
-function chooseAiPostMove(u, options) {
-  if (!options || !options.length) return null;
-  if (u.heroId === 'p_lu') {
-    // 子路貫穿：只要前方更接近玩家孔子就衝！
-    const pKong = units.find(x => x.alive && x.team === 'player' && x.heroId === 'p_kong');
-    if (pKong && manhattan(options[0].r, options[0].c, pKong.r, pKong.c) < manhattan(u.r, u.c, pKong.r, pKong.c)) {
-      return options[0];
+// 動態戰術估值：將 15 位名將的專屬絕技與當前卦象價值納入算帳（封技後自動扣除溢價）
+function aiUnitValue(u) {
+  if (!u || !u.alive) return 0;
+  let v = PIECE_TYPES[u.pieceType].aiVal;
+  if (u.heroId === 'p_kong') return 10000;
+  if (u.skillSealed) return v;
+
+  const hex = getHex().id;
+  const crossed = hasCrossedRiver(u);
+  switch (u.heroId) {
+    case 'p_zixia':
+      // 子夏無視顏徵在免炮、艮卦九宮、坤卦彈回、閔子騫替死、仲弓／太極反殺與冉伯牛同歸，全場最高戰略優先級！
+      v += 170;
+      if (hex === 'li' || hex === 'gen' || hex === 'kun' || hex === 'dui') v += 65;
+      break;
+    case 'p_taishan':
+      // 泰山婦人過河走 2 格且無視替死、坤卦彈回、艮卦九宮免疫
+      v += crossed ? 120 : 45;
+      if (hex === 'gen' || hex === 'kun') v += 45;
+      break;
+    case 'p_ziyou':
+      // 子游過河斜走且無視太極反殺
+      v += crossed ? 95 : 30;
+      if (hex === 'dui') v += 50;
+      break;
+    case 'p_zhonggong':
+      v += (hex === 'qian') ? 35 : 115;
+      break;
+    case 'p_min':
+      v += 95;
+      break;
+    case 'p_yanzhengzai': {
+      // 顏徵在防「子貢炮」但不防「子夏」：若敵方子貢仍存活則護航價值高
+      const foeTeam = u.team === 'player' ? 'enemy' : 'player';
+      const foeGongAlive = units.some(x => x.alive && x.team === foeTeam && x.heroId === 'p_gong');
+      v += foeGongAlive ? 85 : 35;
+      break;
     }
-    return null;
+    case 'p_lu':
+      v += (hex === 'zhen') ? 145 : 85;
+      break;
+    case 'p_ranyou':
+      v += 75;
+      break;
+    case 'p_agu':
+      v += u.aguCounterUsed ? 15 : 80;
+      break;
+    case 'p_nanzi':
+      v += 75;
+      break;
+    case 'p_boniu':
+      v += (hex === 'qian') ? 20 : 75;
+      break;
+    case 'p_wo':
+      v += 45;
+      break;
+    case 'p_hui':
+      v += (u.activeUsesLeft > 0) ? 90 : 15;
+      break;
+    case 'p_gong':
+      v += (u.activeUsesLeft > 0) ? 85 : 25;
+      break;
   }
-  if (u.heroId === 'p_ranyou') {
-    // 冉有打帶跑：若目前位置會被敵方白吃，立刻後退
-    const safe = options.find(opt => !isTileThreatenedBy(opt.r, opt.c, 'player'));
-    return safe || options[options.length - 1];
+  return v;
+}
+
+// 精準列出能「真正威脅」某格上指定棋子的敵方攻擊（直接透過引擎 evaluateCaptureOutcome，100% 牢記所有破防例外）
+function getRealThreatsOnUnit(targetUnit, attackerTeam) {
+  const threats = [];
+  if (!targetUnit || !targetUnit.alive) return threats;
+  const foes = units.filter(f => f.alive && f.team === attackerTeam);
+  for (const f of foes) {
+    const mvs = getLegalMoves(f);
+    for (const m of mvs) {
+      if (m.r === targetUnit.r && m.c === targetUnit.c && m.outcome) {
+        if (m.outcome.kind === 'kill' || m.outcome.kind === 'mutual' || m.outcome.kind === 'sub_kill') {
+          threats.push({ attacker: f, outcome: m.outcome });
+        }
+      }
+    }
   }
-  return null;
+  return threats;
 }
 
 function isTileThreatenedBy(r, c, attackerTeam) {
@@ -44,91 +110,405 @@ function isTileThreatenedBy(r, c, attackerTeam) {
   return false;
 }
 
-function scoreAiCandidateMove(u, mv, tier) {
-  const myVal = PIECE_TYPES[u.pieceType].aiVal;
+// 可逆模擬走一步棋（含吃子、反殺、同歸、替死凍結、宰我封技、南子魅影禁吃、下回合自動輪轉卦象）
+function withSimulatedMove(u, mv, advanceHexIfDue, fn) {
+  const savedHexIndex = hexIndex;
+  const savedHexCountdown = hexCountdown;
+  const origR = u.r, origC = u.c;
+  const origAlive = u.alive;
+  const origSealed = u.skillSealed;
+  const origFrozen = u.frozenTurns;
+
+  const def = mv.target;
+  const defOrigAlive = def ? def.alive : null;
+  const defOrigR = def ? def.r : null;
+  const defOrigC = def ? def.c : null;
+  const defOrigAgu = def ? def.aguCounterUsed : null;
+
+  const out = mv.outcome;
+  const subU = (out && out.kind === 'sub_kill') ? out.subUnit : null;
+  const subOrigAlive = subU ? subU.alive : null;
+
+  const charmedBackups = [];
+  const clearedTeamBackups = [];
+
+  try {
+    // 1. 套用走法與結算
+    if (!def) {
+      u.r = mv.r; u.c = mv.c;
+    } else if (out.kind === 'kill') {
+      u.r = mv.r; u.c = mv.c;
+      def.alive = false;
+      if (def.heroId === 'p_wo' && !def.skillSealed) u.skillSealed = true;
+    } else if (out.kind === 'mutual') {
+      u.alive = false;
+      def.alive = false;
+    } else if (out.kind === 'counter') {
+      u.alive = false;
+      if (out.counterKind === 'agu' && out.jumpTo) {
+        def.aguCounterUsed = true;
+        def.r = out.jumpTo.r; def.c = out.jumpTo.c;
+      }
+    } else if (out.kind === 'sub_kill') {
+      if (subU) subU.alive = false;
+      u.frozenTurns = 1;
+    } else if (out.kind === 'bounce') {
+      // 彈回原位，棋盤不變
+    }
+
+    // 南子魅影：落點上下左右敵子下回合無法吃子
+    if (u.alive && u.heroId === 'p_nanzi' && !u.skillSealed && (!def || out.kind === 'kill')) {
+      for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const adj = getUnitAt(u.r + dr, u.c + dc);
+        if (adj && adj.team !== u.team) {
+          charmedBackups.push({ u: adj, prev: adj.noCaptureTurns });
+          adj.noCaptureTurns = 1;
+        }
+      }
+    }
+
+    // 清除行動完畢這一方原本的 1 回合限制
+    units.forEach(x => {
+      if (x.alive && x.team === u.team && x !== u) {
+        if (x.frozenTurns > 0 || x.noCaptureTurns > 0) {
+          clearedTeamBackups.push({ u: x, fr: x.frozenTurns, nc: x.noCaptureTurns });
+          if (x.frozenTurns > 0) x.frozenTurns--;
+          if (x.noCaptureTurns > 0) x.noCaptureTurns--;
+        }
+      }
+    });
+
+    // 預演「下一手是否輪轉卦象」（讓電腦提早看穿第 4 手變卦！）
+    if (advanceHexIfDue && !lockedHexId) {
+      if (hexCountdown <= 1) {
+        hexIndex = (hexIndex + 1) % DATA_HEXAGRAMS.length;
+        hexCountdown = HEX_ROTATE_PLIES;
+      } else {
+        hexCountdown--;
+      }
+    }
+
+    return fn();
+  } finally {
+    hexIndex = savedHexIndex;
+    hexCountdown = savedHexCountdown;
+    u.r = origR; u.c = origC; u.alive = origAlive; u.skillSealed = origSealed; u.frozenTurns = origFrozen;
+    if (def) {
+      def.alive = defOrigAlive; def.r = defOrigR; def.c = defOrigC; def.aguCounterUsed = defOrigAgu;
+    }
+    if (subU) subU.alive = subOrigAlive;
+    charmedBackups.forEach(b => { b.u.noCaptureTurns = b.prev; });
+    clearedTeamBackups.forEach(b => { b.u.frozenTurns = b.fr; b.u.noCaptureTurns = b.nc; });
+  }
+}
+
+// 計算玩家（'player'）在當前模擬盤面下，下一手能對 AI（'enemy'）造成的最大戰術損失
+function computeWorstPlayerReplyLoss() {
+  const eKong = units.find(x => x.alive && x.team === 'enemy' && x.heroId === 'p_kong');
+  if (!eKong) return 999999;
+
+  const pUnits = units.filter(x => x.alive && x.team === 'player');
+  let maxLoss = 0;
+
+  for (const p of pUnits) {
+    const mvs = getLegalMoves(p);
+    for (const m of mvs) {
+      if (!m.target || !m.outcome) continue;
+      const k = m.outcome.kind;
+      // 免疫、彈回、被我方反殺 -> 對玩家無效或玩家自爆，不構成威脅！
+      if (k === 'immune' || k === 'bounce' || k === 'counter') continue;
+
+      const vic = m.target;
+      if (k === 'kill') {
+        if (vic.heroId === 'p_kong') return 950000; // 下一手我方孔子會被斬首（包含子夏穿透顏徵在／艮卦／坤卦、泰山婦人穿透艮卦／坤卦、子游破太極！）
+        let loss = aiUnitValue(vic);
+        // 簡易檢查：若玩家吃下此格後，AI 能否反吃該玩家棋子（考慮反殺／免疫）
+        const pOrigR = p.r, pOrigC = p.c;
+        p.r = m.r; p.c = m.c; vic.alive = false;
+        const aiRecap = getRealThreatsOnUnit(p, 'enemy');
+        vic.alive = true; p.r = pOrigR; p.c = pOrigC;
+        if (aiRecap.length > 0) {
+          // 可反吃回來，淨損失為「被吃子價值 - 反吃對方子價值的 75%」
+          const bestRecapKind = aiRecap.some(t => t.outcome.kind === 'kill') ? 'kill' : aiRecap[0].outcome.kind;
+          const pVal = aiUnitValue(p);
+          if (bestRecapKind === 'kill') {
+            loss = Math.max(0, loss - pVal * 0.78);
+          }
+        } else {
+          // 白吃（無法反吃）額外加重威脅係數
+          loss *= 1.08;
+        }
+        if (loss > maxLoss) maxLoss = loss;
+      } else if (k === 'mutual') {
+        if (vic.heroId === 'p_kong') return 950000;
+        const net = aiUnitValue(vic) - aiUnitValue(p) * 0.85;
+        if (net > maxLoss) maxLoss = net;
+      } else if (k === 'sub_kill') {
+        // 閔子騫替死：損失閔子騫，但玩家該棋子被凍結 1 回合（小補償）
+        const subLoss = Math.max(0, aiUnitValue(m.outcome.subUnit) - 65);
+        if (subLoss > maxLoss) maxLoss = subLoss;
+      }
+    }
+  }
+  return maxLoss;
+}
+
+// 評估全盤靜態局勢（從 AI 'enemy' 視角，分數越高對 AI 越有利）
+function evaluateBoardForAi() {
+  const eKong = units.find(x => x.alive && x.team === 'enemy' && x.heroId === 'p_kong');
+  const pKong = units.find(x => x.alive && x.team === 'player' && x.heroId === 'p_kong');
+  if (!eKong) return -999999;
+  if (!pKong) return 999999;
+
+  const hex = getHex().id;
+  const pZixiaAlive = units.some(x => x.alive && x.team === 'player' && x.heroId === 'p_zixia' && !x.skillSealed);
+  const pGongAlive = units.some(x => x.alive && x.team === 'player' && x.heroId === 'p_gong');
+  const pTaishanAlive = units.some(x => x.alive && x.team === 'player' && x.heroId === 'p_taishan' && !x.skillSealed);
+  const pZiyouAlive = units.some(x => x.alive && x.team === 'player' && x.heroId === 'p_ziyou' && !x.skillSealed);
+
+  let score = 0;
+
+  for (const u of units) {
+    if (!u.alive) continue;
+    const sign = (u.team === 'enemy') ? 1 : -1;
+    let val = aiUnitValue(u);
+
+    // 陣位與過河進攻價值
+    if (u.pieceType === 'pawn' && hasCrossedRiver(u)) val += 55;
+    if (u.pieceType !== 'king' && u.pieceType !== 'advisor' && u.pieceType !== 'elephant') {
+      const targetKing = (u.team === 'enemy') ? pKong : eKong;
+      const dist = manhattan(u.r, u.c, targetKing.r, targetKing.c);
+      val += Math.max(0, 12 - dist) * (u.pieceType === 'cannon' ? 4 : 9);
+    }
+
+    // 精細規則連動：太極護體（但明白乾卦陽棋／子夏／子游可破，不會盲目高估）
+    if (hasTaijiGuard(u)) {
+      let taijiBonus = (hex === 'dui') ? 52 : 40;
+      if (hex === 'qian') taijiBonus *= 0.35;
+      if (u.team === 'enemy' && (pZixiaAlive || pZiyouAlive)) taijiBonus *= 0.65;
+      val += taijiBonus;
+    }
+
+    // 顏徵在護帥／護大子：對抗子貢炮價值極高，但對子夏無效！
+    if (u.team === 'enemy' && u.heroId === 'p_yanzhengzai' && !u.skillSealed) {
+      const adjAllies = getOrthogonalAllies(u);
+      const guardsKing = adjAllies.some(a => a.heroId === 'p_kong');
+      if (guardsKing) val += pGongAlive ? 58 : 15;
+      if (pZixiaAlive && guardsKing) {
+        // 牢記：顏徵在不防子夏！若玩家子夏跟孔子同線且中間隔 1 子，絕對不能掉以輕心
+        val -= 10;
+      }
+    }
+
+    // 閔子騫貼身護帥／護車（但明白子夏與泰山婦人無視替死）
+    if (u.team === 'enemy' && u.heroId === 'p_min' && !u.skillSealed) {
+      const adjAllies = getOrthogonalAllies(u);
+      if (adjAllies.some(a => a.heroId === 'p_kong' || PIECE_TYPES[a.pieceType].isMajor)) {
+        val += (pZixiaAlive || pTaishanAlive) ? 28 : 55;
+      }
+    }
+
+    // 狀態懲罰（凍結／魅影禁吃）
+    if (u.frozenTurns > 0) val -= 95;
+    if (u.noCaptureTurns > 0) val -= 85;
+
+    score += sign * val;
+  }
+
+  return score;
+}
+
+function chooseAiPostMove(u, options) {
+  if (!options || !options.length) return null;
+  const baseEval = evaluateBoardForAi() - computeWorstPlayerReplyLoss();
+  let bestOpt = null;
+  let bestScore = baseEval; // 預設：停留原位的分數
+
+  for (const opt of options) {
+    const origR = u.r, origC = u.c;
+    u.r = opt.r; u.c = opt.c;
+    const sc = evaluateBoardForAi() - computeWorstPlayerReplyLoss() + (checkKingUnderThreat('player') ? 160 : 0);
+    u.r = origR; u.c = origC;
+    if (sc > bestScore + 10) {
+      bestScore = sc;
+      bestOpt = opt;
+    }
+  }
+  return bestOpt;
+}
+
+function scoreAiCandidateMoveFast(u, mv, tier) {
+  const myVal = aiUnitValue(u);
   const isFullOpening = (activeMatch && activeMatch.mode !== 'puzzle' && plyCount <= 8);
   let sc = 0;
 
   if (mv.target && mv.outcome) {
-    const tVal = PIECE_TYPES[mv.target.pieceType].aiVal;
+    const tVal = aiUnitValue(mv.target);
     const k = mv.outcome.kind;
     if (k === 'immune') return -99999;
-    if (k === 'bounce') return -180;
-    if (k === 'counter') return -myVal * 1.5 - 300; // 絕不白白撞死在反殺上
+    if (k === 'bounce') return -240;
+    if (k === 'counter') return -myVal * 1.6 - 400; // 嚴禁白白撞死在反殺上
     if (k === 'mutual') {
-      sc += (tVal - myVal) * 1.15;
+      sc += (tVal - myVal) * 1.1;
     } else if (k === 'sub_kill') {
-      // 閔子騫替死並凍結我方 1 回合
-      sc += PIECE_TYPES.elephant.aiVal - 160;
+      sc += aiUnitValue(mv.outcome.subUnit) - 180;
     } else if (k === 'kill') {
       if (mv.target.heroId === 'p_kong') return 999999; // 直接斬首孔子！
-      sc += tVal; // 精準以真實子力計價（不再虛胖 1.35 倍導致亂換大子）
-      if (mv.target.heroId === 'p_wo' && !mv.target.skillSealed && myVal >= 450) sc -= 140;
+      sc += tVal;
+      // 優先斬殺「無視防禦」的敵方破盾手（子夏／泰山婦人／子游）
+      if (mv.target.heroId === 'p_zixia' && !mv.target.skillSealed) sc += 120;
+      if (mv.target.heroId === 'p_taishan' && !mv.target.skillSealed) sc += 65;
+      // 避免用我方高價值技能大將去吃宰我而被永久封技
+      if (mv.target.heroId === 'p_wo' && !mv.target.skillSealed && myVal >= 450) sc -= 185;
     }
   }
 
-  // 推進與控中加分（炮不盲目衝底線，改重陣位與開局出子）
+  // 推進與控中加分
   const pKong = units.find(x => x.alive && x.team === 'player' && x.heroId === 'p_kong');
   if (pKong && u.pieceType !== 'king' && u.pieceType !== 'advisor' && u.pieceType !== 'elephant') {
     const dBefore = manhattan(u.r, u.c, pKong.r, pKong.c);
     const dAfter = manhattan(mv.r, mv.c, pKong.r, pKong.c);
-    const advW = (u.pieceType === 'cannon') ? 4 : 11;
+    const advW = (u.pieceType === 'cannon') ? 4 : 10;
     sc += (dBefore - dAfter) * advW;
   }
 
-  // 9F / 10F 完整對弈開局棋理：當頭炮、屏風馬、出直車
+  // 9F / 10F 完整對弈開局棋理：當頭炮、屏風馬、出直車、補仕飛相
   if (isFullOpening && !mv.target) {
-    if (u.pieceType === 'cannon' && mv.c === 4 && mv.r <= 4) sc += 72; // 當頭炮鎖中路
-    if (u.pieceType === 'horse' && u.r === 0 && mv.r === 2 && (mv.c === 2 || mv.c === 6)) sc += 78; // 屏風馬護中
-    if (u.pieceType === 'chariot' && u.r === 0 && (u.c === 0 || u.c === 8) && (mv.r >= 1 || mv.c === 1 || mv.c === 7)) sc += 56; // 亮車出動
-    if ((u.pieceType === 'advisor' || u.pieceType === 'elephant') && mv.r <= 2 && mv.c === 4) sc += 32; // 補仕飛相
+    if (u.pieceType === 'cannon' && mv.c === 4 && mv.r <= 4) sc += 75;
+    if (u.pieceType === 'horse' && u.r === 0 && mv.r === 2 && (mv.c === 2 || mv.c === 6)) sc += 82;
+    if (u.pieceType === 'chariot' && u.r === 0 && (u.c === 0 || u.c === 8) && (mv.r >= 1 || mv.c === 1 || mv.c === 7)) sc += 58;
+    if ((u.pieceType === 'advisor' || u.pieceType === 'elephant') && mv.r <= 2 && mv.c === 4) sc += 34;
   }
 
-  // 保護己方孔子（若正被將軍，優先逃離或吃掉威脅者）
-  if (checkedKingPos && u.heroId === 'p_kong') {
-    const safeAfter = !isTileThreatenedBy(mv.r, mv.c, 'player');
-    sc += safeAfter ? 2500 : -2000;
+  // 嚴禁 9F / 10F 開局炮直接跳底換馬／送頭！
+  if (isFullOpening && u.pieceType === 'cannon' && mv.target && mv.target.pieceType !== 'chariot' && mv.target.pieceType !== 'king') {
+    const safeCheck = withSimulatedMove(u, mv, false, () => getRealThreatsOnUnit(u, 'player').length === 0);
+    if (!safeCheck) return -3500;
   }
 
-  // 全難度皆執行 1 步戰術預判：必解將軍、精算兌子盈虧、嚴禁虧本送大子！
-  const origR = u.r, origC = u.c;
-  const savedTarget = mv.target;
-  u.r = mv.r; u.c = mv.c;
-  if (savedTarget && mv.outcome && mv.outcome.kind === 'kill') savedTarget.alive = false;
-  const danger = isTileThreatenedBy(u.r, u.c, 'player');
-  const stillChecked = Boolean(checkKingUnderThreat('enemy'));
-  const createsCheck = Boolean(checkKingUnderThreat('player'));
-  const safeCounterAtDest = (u.heroId === 'p_zhonggong' && !u.skillSealed)
-    || (getHex().id === 'zhen' && u.heroId === 'p_lu' && !u.skillSealed)
-    || hasTaijiGuard(u);
-  if (savedTarget) savedTarget.alive = true;
-  u.r = origR; u.c = origC;
-
-  if (stillChecked) sc -= 4200;
-  if (createsCheck) sc += 220;
-
-  if (danger) {
-    // 嚴禁 9F / 10F 開局炮直接跳底換馬／送頭！
-    if (isFullOpening && u.pieceType === 'cannon' && mv.target && mv.target.pieceType !== 'chariot' && mv.target.pieceType !== 'king') {
-      return -3500;
-    }
-    if (safeCounterAtDest) {
-      sc -= myVal * 0.14;
-    } else {
-      // 只要落點會被反吃，就必須扣足自身子力價值（9F/10F 絕不做炮換馬、車換馬這種虧本交易）
-      const riskMul = (tier === 'puzzle') ? 0.92 : 1.15;
-      sc -= myVal * riskMul;
-      // 額外懲罰「用高價子換低價子」的蠢交換
-      if (mv.target && PIECE_TYPES[mv.target.pieceType].aiVal < myVal) {
-        sc -= (myVal - PIECE_TYPES[mv.target.pieceType].aiVal) * 0.8 + 120;
+  // 南子【魅影傾澤】：落點貼近敵方大子（能封鎖其下回合吃子）加分！
+  if (u.heroId === 'p_nanzi' && !u.skillSealed) {
+    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const adj = getUnitAt(mv.r + dr, mv.c + dc);
+      if (adj && adj.team === 'player' && adj.id !== mv.target?.id) {
+        sc += PIECE_TYPES[adj.pieceType].isMajor ? 115 : 35;
       }
     }
-  } else if (mv.target && mv.outcome && mv.outcome.kind === 'kill') {
-    // 無傷白吃額外獎勵
-    sc += 95;
   }
 
-  return sc + (Math.random() * 8);
+  // 快速 1 步安全檢驗（使用精準 getRealThreatsOnUnit，徹底修正原本仲弓／太極／顏徵在對子夏的誤判！）
+  const quickCheck = withSimulatedMove(u, mv, true, () => {
+    const stillChecked = Boolean(checkKingUnderThreat('enemy'));
+    const createsCheck = Boolean(checkKingUnderThreat('player'));
+    const realThreats = u.alive ? getRealThreatsOnUnit(u, 'player') : [];
+    return { stillChecked, createsCheck, realThreats };
+  });
+
+  if (quickCheck.stillChecked) sc -= 6000;
+  if (quickCheck.createsCheck) sc += 200;
+
+  if (quickCheck.realThreats.length > 0) {
+    // 這裡的 realThreats 已經過引擎 evaluateCaptureOutcome 過濾（必為真能打穿防禦的殺招，例如子夏穿顏徵在／仲弓／太極！）
+    const worstThreat = quickCheck.realThreats[0];
+    if (worstThreat.outcome.kind === 'kill') {
+      const riskMul = (tier === 'puzzle') ? 0.95 : 1.15;
+      sc -= myVal * riskMul;
+      if (mv.target && aiUnitValue(mv.target) < myVal) {
+        sc -= (myVal - aiUnitValue(mv.target)) * 0.8 + 120;
+      }
+    } else if (worstThreat.outcome.kind === 'mutual') {
+      const attVal = aiUnitValue(worstThreat.attacker);
+      if (myVal > attVal) sc -= (myVal - attVal) * 1.1;
+    } else if (worstThreat.outcome.kind === 'sub_kill') {
+      sc -= 260;
+    }
+  } else if (mv.target && mv.outcome && mv.outcome.kind === 'kill') {
+    sc += 95; // 無傷白吃額外獎勵
+  }
+
+  return sc + (Math.random() * 6);
+}
+
+// 評估三大主動絕技（孔子切卦 / 顏回復活 / 子貢換位救帥偷渡），與一般走法同台競分
+function evaluateBestAiActiveSkill(tier, bestMoveTotalScore) {
+  const myUnits = units.filter(u => u.alive && u.team === 'enemy');
+  const candidates = [];
+  const baseReplyLoss = computeWorstPlayerReplyLoss();
+
+  // 1. 顏回【一簞食】復活最強陣亡大將
+  if (tier !== 'puzzle') {
+    const hui = myUnits.find(u => u.heroId === 'p_hui' && u.activeUsesLeft > 0 && !u.skillSealed);
+    const spots = hui ? getEmptyPalaceSpots('enemy') : [];
+    if (hui && spots.length > 0 && graveyard.enemy.length > 0) {
+      const deadList = graveyard.enemy.filter(hid => hid !== 'p_kong');
+      // 挑選最高戰略價值陣亡棋子（子夏 > 車 > 炮 > 馬／仲弓）
+      let bestHid = null, bestDeadVal = 0;
+      deadList.forEach(hid => {
+        const fakeU = { heroId: hid, team: 'enemy', pieceType: DATA_UNITS[hid].pieceType, alive: true, r: spots[0].r, c: spots[0].c, skillSealed: false, aguCounterUsed: false, activeUsesLeft: 0 };
+        const dv = aiUnitValue(fakeU);
+        if (dv > bestDeadVal) { bestDeadVal = dv; bestHid = hid; }
+      });
+      if (bestHid && bestDeadVal >= 450) {
+        const deadUnit = units.find(x => x.team === 'enemy' && x.heroId === bestHid);
+        if (deadUnit) {
+          const prevR = deadUnit.r, prevC = deadUnit.c;
+          deadUnit.alive = true; deadUnit.r = spots[0].r; deadUnit.c = spots[0].c;
+          const revScore = evaluateBoardForAi() - computeWorstPlayerReplyLoss() + 45;
+          deadUnit.alive = false; deadUnit.r = prevR; deadUnit.c = prevC;
+          candidates.push({ type: 'revive', huiId: hui.id, heroId: bestHid, score: revScore });
+        }
+      }
+    }
+  }
+
+  // 2. 孔子【韋編三絕】精算八純卦（可救帥、可破反殺、可彈回敵攻！）
+  if (tier === 'master' && !lockedHexId) {
+    const kong = myUnits.find(u => u.heroId === 'p_kong' && u.activeUsesLeft > 0 && !u.skillSealed);
+    if (kong) {
+      const savedHex = hexIndex, savedCd = hexCountdown;
+      for (let hIdx = 0; hIdx < DATA_HEXAGRAMS.length; hIdx++) {
+        if (hIdx === savedHex) continue;
+        hexIndex = hIdx;
+        hexCountdown = HEX_ROTATE_PLIES;
+        const replyLoss = computeWorstPlayerReplyLoss();
+        // 切卦佔 1 手，僅當能救帥（原本會被將死）或大幅逆轉局勢時才發動
+        const hScore = evaluateBoardForAi() - replyLoss - 120;
+        if (baseReplyLoss >= 500000 && replyLoss < 100000) {
+          // 神級切卦救帥（例如切艮卦擋非子夏/泰山將軍、切坤卦彈回陰棋將軍）！
+          candidates.push({ type: 'hex_flip', unit: kong, hexIdx: hIdx, score: hScore + 800 });
+        } else if (hScore > bestMoveTotalScore + 180) {
+          candidates.push({ type: 'hex_flip', unit: kong, hexIdx: hIdx, score: hScore });
+        }
+      }
+      hexIndex = savedHex; hexCountdown = savedCd;
+    }
+  }
+
+  // 3. 子貢【以財易卦】換位（救帥脫險，或在坎卦漲水時把戰車空投渡河！）
+  if (tier !== 'puzzle') {
+    const gong = myUnits.find(u => u.heroId === 'p_gong' && u.activeUsesLeft > 0 && !u.skillSealed);
+    if (gong) {
+      for (const ally of myUnits) {
+        if (ally.id === gong.id) continue;
+        // 僅評估高價值換位對象：孔子（救帥）或車／馬／泰山（奇襲渡河）
+        if (ally.heroId !== 'p_kong' && !PIECE_TYPES[ally.pieceType].isMajor) continue;
+        const gr = gong.r, gc = gong.c, ar = ally.r, ac = ally.c;
+        gong.r = ar; gong.c = ac; ally.r = gr; ally.c = gc;
+        const swReply = computeWorstPlayerReplyLoss();
+        const swScore = evaluateBoardForAi() - swReply - 90;
+        gong.r = gr; gong.c = gc; ally.r = ar; ally.c = ac;
+        if (baseReplyLoss >= 500000 && swReply < 100000) {
+          candidates.push({ type: 'swap', gongId: gong.id, allyId: ally.id, score: swScore + 750 });
+        } else if (swScore > bestMoveTotalScore + 220) {
+          candidates.push({ type: 'swap', gongId: gong.id, allyId: ally.id, score: swScore });
+        }
+      }
+    }
+  }
+
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0];
 }
 
 async function runAiSingleMove() {
@@ -138,47 +518,75 @@ async function runAiSingleMove() {
     const tier = activeMatch?.aiTier || 'medium';
     const myUnits = units.filter(u => u.alive && u.team === 'enemy');
 
-    // 宗師 / 中階 AI：若陣亡了車或炮且顏回可復活，優先復活大子！
-    if (tier !== 'puzzle' && !checkedKingPos) {
-      const hui = myUnits.find(u => u.heroId === 'p_hui' && u.activeUsesLeft > 0 && !u.skillSealed);
-      if (hui && getEmptyPalaceSpots('enemy').length > 0) {
-        const bigDead = graveyard.enemy.find(hid => PIECE_TYPES[DATA_UNITS[hid].pieceType].isMajor && hid !== 'p_kong');
-        if (bigDead) {
-          focusCameraOn(hui.r, hui.c);
-          await sleep(220);
-          await executeActiveRevive(hui.id, bigDead, true);
-          return;
-        }
-      }
-    }
-
-    // 收集所有合法走法並評分
-    let best = null;
+    // 第一階段：收集全部合法走法並快速評分
+    const allCandidates = [];
     for (const u of myUnits) {
       const mvs = getLegalMoves(u);
       for (const mv of mvs) {
         if (mv.target && mv.outcome && mv.outcome.kind === 'immune') continue;
-        const sc = scoreAiCandidateMove(u, mv, tier);
-        if (!best || sc > best.score) best = { unit: u, mv, score: sc };
+        // 若直接一步斬首玩家孔子，立刻出招！
+        if (mv.target && mv.target.heroId === 'p_kong' && mv.outcome && mv.outcome.kind === 'kill') {
+          focusCameraOn(u.r, u.c);
+          spawnFloatText(u.r, u.c, `${u.name}斬首！`, 'dmg');
+          await sleep(260);
+          if (gameState !== STATE.TURN || activeTeam !== 'enemy') return;
+          await executeMove(u, mv.r, mv.c, true);
+          return;
+        }
+        const fastSc = scoreAiCandidateMoveFast(u, mv, tier);
+        allCandidates.push({ unit: u, mv, fastSc });
       }
     }
 
-    // 宗師 AI：若被艮卦擋住或無好棋，孔子主動切乾卦破反殺！
-    if (tier === 'master' && !lockedHexId && best && best.score < 200) {
-      const kong = myUnits.find(u => u.heroId === 'p_kong' && u.activeUsesLeft > 0 && !u.skillSealed);
-      if (kong && getHex().id !== 'qian' && Math.random() < 0.25) {
-        focusCameraOn(kong.r, kong.c);
-        await sleep(200);
-        await executeActiveHexFlip(kong, 0, true);
-        return;
-      }
-    }
-
-    if (!best) {
-      // 無子可動：自動換手
+    if (!allCandidates.length) {
       addLog('🤖 敵軍全數受制無法移動，自動換手！', 'info');
       await finalizeTurnAfterAction('enemy');
       return;
+    }
+
+    // 第二階段：取前 K 名候選步，執行「精準 2 層戰術預演（含下回合變卦＋所有名將破防例外）」
+    allCandidates.sort((a, b) => b.fastSc - a.fastSc);
+    const topK = (tier === 'master') ? 14 : ((tier === 'medium') ? 9 : 7);
+    const shortlist = allCandidates.slice(0, topK);
+
+    let best = null;
+    for (const cand of shortlist) {
+      const deepScore = withSimulatedMove(cand.unit, cand.mv, true, () => {
+        const boardVal = evaluateBoardForAi();
+        const worstReply = computeWorstPlayerReplyLoss();
+        // 保留少許開局棋理與將軍獎勵作為平手決勝分
+        const tieBreak = (cand.fastSc * 0.12) + (checkKingUnderThreat('player') ? 140 : 0);
+        return boardVal - worstReply + tieBreak;
+      });
+      if (!best || deepScore > best.score) {
+        best = { unit: cand.unit, mv: cand.mv, score: deepScore };
+      }
+    }
+
+    // 第三階段：比較「主動絕技（孔子切卦／顏回復活／子貢換位）」是否優於最佳走棋
+    const bestSkill = evaluateBestAiActiveSkill(tier, best ? best.score : -999999);
+    if (bestSkill && (!best || bestSkill.score > best.score)) {
+      if (bestSkill.type === 'revive') {
+        const hui = getUnitById(bestSkill.huiId);
+        if (hui) focusCameraOn(hui.r, hui.c);
+        await sleep(240);
+        if (gameState !== STATE.TURN || activeTeam !== 'enemy') return;
+        await executeActiveRevive(bestSkill.huiId, bestSkill.heroId, true);
+        return;
+      } else if (bestSkill.type === 'hex_flip') {
+        focusCameraOn(bestSkill.unit.r, bestSkill.unit.c);
+        await sleep(240);
+        if (gameState !== STATE.TURN || activeTeam !== 'enemy') return;
+        await executeActiveHexFlip(bestSkill.unit, bestSkill.hexIdx, true);
+        return;
+      } else if (bestSkill.type === 'swap') {
+        const g = getUnitById(bestSkill.gongId);
+        if (g) focusCameraOn(g.r, g.c);
+        await sleep(240);
+        if (gameState !== STATE.TURN || activeTeam !== 'enemy') return;
+        await executeActiveSwap(bestSkill.gongId, bestSkill.allyId, true);
+        return;
+      }
     }
 
     focusCameraOn(best.unit.r, best.unit.c);
