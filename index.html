@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語象棋・墨韻》v5.0 — 八卦變局・無雙處刑象棋</title>
+<title>《論語象棋・墨韻》v5.0.1 — 八卦變局・無雙處刑象棋</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5.0.0">
+<link rel="stylesheet" href="style.css?v=5.0.1">
 </head>
 <body>
 
@@ -156,33 +156,34 @@
   <!-- ==================== 場景 4：論語象棋主戰場 ==================== -->
   <div class="scene" id="sceneBattle">
     <div class="battle-wrap">
-      <!-- 1. 頂部天時鐵律列 -->
-      <div class="battle-top-bar xq-top-bar">
-        <div class="battle-top-row1">
-          <div class="hex-main-inline">
-            <button class="hex-badge-btn" id="hexTitle" onclick="openHexRuleInfoDialog()">☰ 乾卦・剩4手</button>
-            <div class="hex-desc-mini" id="hexDesc">所有【陽】棋吃子時，無視對方一切反殺與同歸於盡！</div>
-          </div>
-          <div class="battle-top-right">
-            <span class="pill" id="turnBadge">第1手</span>
-            <button class="zoom-toggle-btn" id="btnZoomToggle" onclick="toggleCameraZoom()">🔍全盤</button>
-            <button class="icon-btn" onclick="openBattleToolsModal()" title="日誌 / 特效 / 兵法 / 認輸">☰</button>
-          </div>
+      <!-- 1. 頂部極簡回合與控制列 -->
+      <div class="battle-goal-strip show xq-turn-strip xq-ctrl-bar" id="battleGoalStrip">
+        <div class="xq-ctrl-left">
+          <span class="goal-pill" id="goalPillPrimary">⚔ 我方走棋</span>
+          <button type="button" class="xq-grave-btn" id="btnGraveyard" onclick="openGraveyardDialog()">🪦 0:0</button>
+        </div>
+        <div class="xq-ctrl-right">
+          <span class="pill" id="turnBadge">第1手</span>
+          <span class="goal-pill secondary" id="goalPillSecondary">🗼 9F</span>
+          <button class="zoom-toggle-btn" id="btnZoomToggle" onclick="toggleCameraZoom()">🔍全盤</button>
+          <button class="icon-btn" onclick="openBattleToolsModal()" title="日誌 / 特效 / 兵法 / 認輸">☰</button>
         </div>
       </div>
 
-      <!-- 1.5 回合與陣亡列條 -->
-      <div class="battle-goal-strip show xq-turn-strip" id="battleGoalStrip">
-        <span class="goal-pill" id="goalPillPrimary">⚔ 我方走棋</span>
-        <button type="button" class="xq-grave-btn" id="btnGraveyard" onclick="openGraveyardDialog()">🪦 陣亡：我0 敵0</button>
-        <span class="goal-pill secondary" id="goalPillSecondary">斬首孔子勝</span>
-      </div>
-
-      <!-- 1.6 即時戰報條 -->
-      <div class="battle-ticker-strip" id="battleTickerStrip" onclick="openBattleToolsModal()">
-        <span class="ticker-tag" id="tickerTag">開局</span>
-        <span class="ticker-text" id="tickerText">點選我方棋子查看走法與「⚔吃 / ⚠反殺」預告</span>
-        <span class="ticker-pts" id="tickerPts"></span>
+      <!-- 2. 醒目天時卦象鐵律專區（完整顯示・不截斷） -->
+      <div class="xq-hex-banner" id="xqHexBanner" data-hex="qian" onclick="openHexRuleInfoDialog()" role="button" tabindex="0">
+        <div class="xq-hex-seal" id="hexSealBox">
+          <span class="xq-hex-sym" id="hexSym">☰</span>
+          <span class="xq-hex-name" id="hexTitle">乾卦</span>
+          <span class="xq-hex-cd" id="hexCountdownBadge">剩4手</span>
+        </div>
+        <div class="xq-hex-content">
+          <div class="xq-hex-rule-head">
+            <span class="xq-hex-rule-title" id="hexRuleTitle">陽棋破反殺</span>
+            <span class="xq-hex-tap-hint">點看八卦 ›</span>
+          </div>
+          <div class="xq-hex-rule-desc" id="hexDesc">所有【陽】棋吃子時，無視對方一切反殺與同歸於盡！</div>
+        </div>
       </div>
 
       <!-- 2. 中央 9×10 象棋戰場 -->
@@ -425,11 +426,11 @@
   </div>
 </div>
 
-<script src="data.js?v=5.0.0"></script>
-<script src="ui.js?v=5.0.0"></script>
-<script src="chess_render.js?v=5.0.0"></script>
-<script src="chess_engine.js?v=5.0.0"></script>
-<script src="chess_online_ai.js?v=5.0.0"></script>
+<script src="data.js?v=5.0.1"></script>
+<script src="ui.js?v=5.0.1"></script>
+<script src="chess_render.js?v=5.0.1"></script>
+<script src="chess_engine.js?v=5.0.1"></script>
+<script src="chess_online_ai.js?v=5.0.1"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>

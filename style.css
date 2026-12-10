@@ -6421,3 +6421,128 @@ html, body {
 .xq-hero-box-title {
   font-size: 0.72rem; font-weight: 900; color: #ecd29b; margin-bottom: 4px; letter-spacing: 1px;
 }
+
+
+/* ============================================================================
+   v5.0.1 頂部介面精簡：移除即時廣播，升級醒目天時卦象專區
+   ============================================================================ */
+.xq-ctrl-bar {
+  padding: 5px 7px !important;
+  gap: 5px !important;
+  cursor: default !important;
+}
+.xq-ctrl-left, .xq-ctrl-right {
+  display: flex; align-items: center; gap: 4px; min-width: 0;
+}
+.xq-ctrl-bar .goal-pill {
+  padding: 2px 7px; font-size: 0.72rem;
+}
+.xq-ctrl-bar .xq-grave-btn {
+  padding: 2px 7px; font-size: 0.68rem; white-space: nowrap;
+}
+.xq-ctrl-bar .pill {
+  padding: 2px 6px; font-size: 0.66rem;
+}
+.xq-ctrl-bar .zoom-toggle-btn {
+  min-height: 26px; padding: 2px 6px; font-size: 0.68rem;
+}
+.xq-ctrl-bar .icon-btn {
+  min-height: 26px; min-width: 26px; padding: 2px 6px; font-size: 0.72rem;
+}
+
+.xq-hex-banner {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  background:
+    radial-gradient(ellipse at 12% 50%, color-mix(in srgb, var(--hex-col, #ecd29b) 24%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, #1d1a14 0%, #111112 100%);
+  border-bottom: 2px solid var(--hex-col, #d4af6a);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 248, 230, 0.08);
+  cursor: pointer;
+  z-index: 28;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+.xq-hex-banner:active { filter: brightness(1.08); }
+.xq-hex-banner.hex-flash {
+  animation: xqHexBannerFlash 0.65s ease-out;
+}
+@keyframes xqHexBannerFlash {
+  0%   { filter: brightness(1.85); transform: scale(1.01); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+
+.xq-hex-seal {
+  flex: 0 0 auto;
+  min-width: 72px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(36, 28, 16, 0.96), rgba(16, 14, 11, 0.98));
+  border: 1.5px solid var(--hex-col, #ecd29b);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--hex-col, #ecd29b) 35%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  text-align: center;
+}
+.xq-hex-sym {
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--hex-col, #ecd29b);
+}
+.xq-hex-name {
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #fff6e0;
+  letter-spacing: 1px;
+  line-height: 1.15;
+}
+.xq-hex-cd {
+  font-size: 0.61rem;
+  font-weight: 800;
+  color: var(--hex-col, #ecd29b);
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 999px;
+  padding: 0 6px;
+  line-height: 1.35;
+}
+
+.xq-hex-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.xq-hex-rule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.xq-hex-rule-title {
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: var(--hex-col, #ecd29b);
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+.xq-hex-tap-hint {
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #9a9284;
+  flex-shrink: 0;
+}
+.xq-hex-rule-desc {
+  font-size: 0.77rem;
+  font-weight: 700;
+  line-height: 1.42;
+  color: #f5efe2;
+  word-break: break-word;
+}

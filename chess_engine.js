@@ -992,12 +992,33 @@ function renderAll() {
   renderThreatIndicators();
 }
 
+let _lastBannerHexId = null;
 function renderTopBar() {
   const h = getHex();
   const vp = document.getElementById('boardViewport');
   if (vp) vp.setAttribute('data-hex', h.id);
-  document.getElementById('hexTitle').textContent = `${h.symbol} ${h.shortName}・${lockedHexId ? '鎖定' : `剩${hexCountdown}手`}`;
-  document.getElementById('hexDesc').textContent = h.desc;
+
+  const banner = document.getElementById('xqHexBanner');
+  if (banner) {
+    banner.setAttribute('data-hex', h.id);
+    banner.style.setProperty('--hex-col', h.color || '#ecd29b');
+    if (_lastBannerHexId && _lastBannerHexId !== h.id) {
+      banner.classList.remove('hex-flash');
+      void banner.offsetWidth;
+      banner.classList.add('hex-flash');
+    }
+    _lastBannerHexId = h.id;
+  }
+  const symEl = document.getElementById('hexSym');
+  const titEl = document.getElementById('hexTitle');
+  const cdEl = document.getElementById('hexCountdownBadge');
+  const rtEl = document.getElementById('hexRuleTitle');
+  const descEl = document.getElementById('hexDesc');
+  if (symEl) symEl.textContent = h.symbol;
+  if (titEl) titEl.textContent = h.shortName;
+  if (cdEl) cdEl.textContent = lockedHexId ? '鎖定' : `剩${hexCountdown}手`;
+  if (rtEl) rtEl.textContent = `【${h.ruleTitle}】`;
+  if (descEl) descEl.textContent = h.desc;
   document.getElementById('turnBadge').textContent = `第${plyCount}手`;
 
   const strip = document.getElementById('battleGoalStrip');
@@ -1014,14 +1035,14 @@ function renderTopBar() {
   }
   if (pEl) {
     pEl.textContent = mine
-      ? '⚔ 輪到你走棋'
-      : (isAiMode() ? '🤖 敵軍思考中…' : '⏳ 等待對手走棋…');
+      ? '⚔ 我方走棋'
+      : (isAiMode() ? '🤖 敵軍思考' : '⏳ 對手走棋');
   }
-  if (gBtn) gBtn.textContent = `🪦 陣亡：我${graveyard[myT].length} 敵${graveyard[foeT].length}`;
+  if (gBtn) gBtn.textContent = `🪦 我${graveyard[myT].length} 敵${graveyard[foeT].length}`;
   if (sEl) {
     sEl.textContent = isOnlineMode()
-      ? (onlineRoom.opponentOnline ? `🟢房${onlineRoom.roomCode}` : `🟡暫離・房${onlineRoom.roomCode}`)
-      : (activeMatch?.floor ? `🗼 ${activeMatch.floor}F` : '斬首孔子勝');
+      ? (onlineRoom.opponentOnline ? `🟢${onlineRoom.roomCode}` : `🟡${onlineRoom.roomCode}`)
+      : (activeMatch?.floor ? `🗼${activeMatch.floor}F` : '演武');
   }
 }
 
