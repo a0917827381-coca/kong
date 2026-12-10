@@ -244,180 +244,189 @@ const DATA_HEXAGRAMS = [
   }
 ];
 
-// 天道之塔 10 層：1F～8F 高階八卦排局（絕殺壓力 × 專屬連段破陣）＋ 9F～10F 完整 15v15 對弈
+// 天道之塔 10 層：1F～8F 高階八卦排局（零開場秒殺・實戰攻防連段）＋ 9F～10F 完整 15v15 對弈
 const DATA_TOWER_10 = [
   {
     floor: 1, mode: 'puzzle', lockHex: 'qian', startHex: 'qian', aiTier: 'puzzle',
-    icon: '☀️', title: '一重・乾天破壁', sub: '高階排局・陽車貫穿破反殺',
+    icon: '☀️', title: '一重・乾天破壁', sub: '八卦排局・陽車破反殺防線',
     bossHero: 'p_zhonggong', color: '#ecd29b',
-    tip: '敵車正殺向我方九宮！切勿用陰馬阿谷撞仲弓（必被反殺）。善用乾卦【陽棋無視反殺與同歸】，子路強斬仲弓並貫穿貼臉將軍，再配合冉有絕殺！',
+    tip: '敵營由仲弓（近戰反殺）與冉伯牛（同歸於盡）鎖死中路！乾卦下【陽棋無視反殺與同歸】：善用子路、冉有兩台陽車撕開防線，切忌讓陰馬阿谷撞上反殺！',
     playerSetup: [
       { id: 'p_kong', r: 9, c: 4 },
-      { id: 'p_yanzhengzai', r: 8, c: 4 },
-      { id: 'p_lu', r: 4, c: 4 },
-      { id: 'p_ranyou', r: 5, c: 3 },
-      { id: 'p_agu', r: 4, c: 5 }
+      { id: 'p_yanzhengzai', r: 9, c: 5 },
+      { id: 'p_zhonggong', r: 7, c: 4 },
+      { id: 'p_lu', r: 5, c: 2 },
+      { id: 'p_ranyou', r: 6, c: 5 },
+      { id: 'p_agu', r: 6, c: 3 }
     ],
     enemySetup: [
       { id: 'p_kong', r: 0, c: 4 },
       { id: 'p_hui', r: 0, c: 3 },
       { id: 'p_yanzhengzai', r: 0, c: 5 },
       { id: 'p_zhonggong', r: 2, c: 4 },
-      { id: 'p_boniu', r: 1, c: 3 },
-      { id: 'p_ranyou', r: 8, c: 1 }
+      { id: 'p_boniu', r: 3, c: 5 },
+      { id: 'p_ranyou', r: 4, c: 1 },
+      { id: 'p_nanzi', r: 4, c: 7 }
     ]
   },
   {
     floor: 2, mode: 'puzzle', lockHex: 'kun', startHex: 'kun', aiTier: 'puzzle',
-    icon: '🌍', title: '二重・坤地反噬', sub: '高階排局・陰盾彈車×苛政破宮',
+    icon: '🌍', title: '二重・坤地反噬', sub: '八卦排局・南岸陰盾×苛政破坤',
     bossHero: 'p_yanzhengzai', color: '#c9a66b',
-    tip: '敵雙車兵臨城下！坤卦下己方半場陰棋被吃會彈回，顏徵在卡住中路敵車動彈不得；北岸則靠【泰山婦人】過河走 2 格且無視坤卦彈回，直穿敵仕斬首！',
+    tip: '坤卦下己方半場的陰棋被吃會彈回！南岸善用阿谷、閔子騫與顏徵在當「彈回鐵壁」穩守，北岸唯有【泰山婦人】與【子夏】能無視敵方的坤卦彈回破宮！',
     playerSetup: [
       { id: 'p_kong', r: 9, c: 4 },
       { id: 'p_yanzhengzai', r: 8, c: 4 },
       { id: 'p_min', r: 7, c: 2 },
-      { id: 'p_agu', r: 7, c: 5 },
-      { id: 'p_taishan', r: 3, c: 4 },
-      { id: 'p_gong', r: 6, c: 1 }
+      { id: 'p_agu', r: 6, c: 4 },
+      { id: 'p_taishan', r: 4, c: 3 },
+      { id: 'p_zixia', r: 7, c: 6 }
     ],
     enemySetup: [
       { id: 'p_kong', r: 0, c: 4 },
       { id: 'p_hui', r: 1, c: 4 },
       { id: 'p_yanzhengzai', r: 0, c: 5 },
-      { id: 'p_lu', r: 6, c: 4 },
-      { id: 'p_ranyou', r: 7, c: 0 },
-      { id: 'p_nanzi', r: 5, c: 6 }
+      { id: 'p_min', r: 2, c: 6 },
+      { id: 'p_lu', r: 5, c: 1 },
+      { id: 'p_ranyou', r: 5, c: 7 },
+      { id: 'p_wo', r: 3, c: 3 }
     ]
   },
   {
     floor: 3, mode: 'puzzle', lockHex: 'zhen', startHex: 'zhen', aiTier: 'puzzle',
-    icon: '⚡', title: '三重・震雷臥槽', sub: '高階排局・雙馬越腳×避子路反殺',
+    icon: '⚡', title: '三重・震雷臥槽', sub: '八卦排局・雙馬越腳×避子路反殺',
     bossHero: 'p_lu', color: '#f0a45d',
-    tip: '中路敵子路在震卦下被近戰吃必反殺，千萬別硬撞！改用震卦【馬不拐腳】讓南子與阿谷越過馬腳臥槽突襲，南子落點還能魅影封鎖敵軍吃子！',
+    tip: '敵子路在震卦期間被近戰吃必反殺，切勿硬撞！善用震卦【全場馬不拐腳】，讓阿谷與南子直接越過重重馬腳突襲兩翼，配合南子魅影禁吃拿下九宮！',
     playerSetup: [
       { id: 'p_kong', r: 9, c: 4 },
       { id: 'p_hui', r: 9, c: 3 },
-      { id: 'p_lu', r: 7, c: 4 },
-      { id: 'p_agu', r: 3, c: 3 },
-      { id: 'p_nanzi', r: 3, c: 5 }
+      { id: 'p_lu', r: 6, c: 4 },
+      { id: 'p_agu', r: 4, c: 2 },
+      { id: 'p_nanzi', r: 4, c: 6 },
+      { id: 'p_gong', r: 7, c: 2 }
     ],
     enemySetup: [
       { id: 'p_kong', r: 0, c: 4 },
       { id: 'p_hui', r: 0, c: 3 },
       { id: 'p_yanzhengzai', r: 0, c: 5 },
-      { id: 'p_wo', r: 1, c: 4 },
+      { id: 'p_wo', r: 3, c: 2 },
+      { id: 'p_boniu', r: 3, c: 6 },
       { id: 'p_zhonggong', r: 2, c: 2 },
-      { id: 'p_min', r: 2, c: 6 },
-      { id: 'p_lu', r: 4, c: 4 },
-      { id: 'p_ranyou', r: 7, c: 8 }
+      { id: 'p_lu', r: 3, c: 4 },
+      { id: 'p_ranyou', r: 5, c: 8 }
     ]
   },
   {
     floor: 4, mode: 'puzzle', lockHex: 'xun', startHex: 'xun', aiTier: 'puzzle',
-    icon: '🌬️', title: '四重・巽風奇兵', sub: '高階排局・橫兵換車×架炮奪帥',
+    icon: '🌬️', title: '四重・巽風奇兵', sub: '八卦排局・未過河橫兵換車破陣',
     bossHero: 'p_agu', color: '#79c997',
-    tip: '敵雙車鎖死底線，中路仲弓擋殺！利用巽卦【未過河兵可橫走】，左路冉伯牛橫走與敵車同歸、右路宰我橫走逼封敵車，再由過河子游與中路子貢連擊破宮！',
+    tip: '敵雙車殺入我方兵線！利用巽卦【兵卒未過河即可橫走】：左路冉伯牛橫走與敵車同歸、右路宰我橫走逼封敵車，化解危機後再由子游與子貢反打北岸！',
     playerSetup: [
       { id: 'p_kong', r: 9, c: 4 },
+      { id: 'p_yanzhengzai', r: 9, c: 5 },
       { id: 'p_boniu', r: 6, c: 2 },
       { id: 'p_wo', r: 6, c: 6 },
-      { id: 'p_ziyou', r: 2, c: 3 },
-      { id: 'p_gong', r: 5, c: 4 },
-      { id: 'p_ranyou', r: 8, c: 3 }
+      { id: 'p_ziyou', r: 3, c: 3 },
+      { id: 'p_gong', r: 7, c: 5 }
     ],
     enemySetup: [
       { id: 'p_kong', r: 0, c: 4 },
-      { id: 'p_hui', r: 1, c: 4 },
+      { id: 'p_hui', r: 0, c: 3 },
       { id: 'p_zhonggong', r: 2, c: 4 },
       { id: 'p_lu', r: 6, c: 1 },
       { id: 'p_ranyou', r: 6, c: 7 },
-      { id: 'p_agu', r: 2, c: 5 }
+      { id: 'p_agu', r: 2, c: 6 }
     ]
   },
   {
     floor: 5, mode: 'puzzle', lockHex: 'li', startHex: 'li', aiTier: 'puzzle',
-    icon: '🔥', title: '五重・離火穿宮', sub: '高階排局・免架直轟破替死免炮',
+    icon: '🔥', title: '五重・離火砲陣', sub: '八卦排局・調炮進距×免架穿宮',
     bossHero: 'p_zixia', color: '#f07167',
-    tip: '敵九宮由閔子騫替死與顏徵在免炮死守，我方南岸也遭敵車壓境！善用離卦【炮免炮架 3 格直轟】＋子夏無視替死與免炮，連轟中路撕裂九宮！',
+    tip: '離卦【炮免炮架，可直吃 1～3 格無遮擋敵子】！先調動子夏與子貢進駐 3 格射程，用子夏無視替死與免炮的特性點破閔子騫防線，同時提防敵炮反狙！',
     playerSetup: [
       { id: 'p_kong', r: 9, c: 4 },
+      { id: 'p_yanzhengzai', r: 9, c: 3 },
       { id: 'p_zhonggong', r: 7, c: 4 },
-      { id: 'p_zixia', r: 3, c: 4 },
-      { id: 'p_gong', r: 3, c: 5 },
-      { id: 'p_nanzi', r: 5, c: 2 }
+      { id: 'p_zixia', r: 5, c: 2 },
+      { id: 'p_gong', r: 5, c: 6 },
+      { id: 'p_nanzi', r: 6, c: 3 }
     ],
     enemySetup: [
       { id: 'p_kong', r: 0, c: 4 },
-      { id: 'p_yanzhengzai', r: 0, c: 5 },
-      { id: 'p_min', r: 1, c: 4 },
       { id: 'p_hui', r: 0, c: 3 },
-      { id: 'p_lu', r: 8, c: 0 },
-      { id: 'p_zixia', r: 4, c: 6 }
+      { id: 'p_yanzhengzai', r: 1, c: 5 },
+      { id: 'p_min', r: 2, c: 4 },
+      { id: 'p_zixia', r: 4, c: 6 },
+      { id: 'p_ranyou', r: 6, c: 0 }
     ]
   },
   {
     floor: 6, mode: 'puzzle', lockHex: 'kan', startHex: 'kan', aiTier: 'puzzle',
-    icon: '💧', title: '六重・坎水偷渡', sub: '高階排局・以財易卦空投戰車',
+    icon: '💧', title: '六重・坎水偷渡', sub: '八卦排局・以財易卦空投戰車',
     bossHero: 'p_boniu', color: '#6ea8c9',
-    tip: '坎卦漲水近戰過不了河，北岸子貢又被顏徵在免炮封死！解法藏在主動技：點選北岸【子貢】發動【以財易卦】，直接把南岸【子路】空投到北岸貼臉斬首！',
+    tip: '坎卦楚河漲水，南岸雙車無法渡河！觀察北岸孤軍【子貢】，發動【以財易卦】將南岸戰車直接空投渡河，在北岸展開近戰破宮！',
     playerSetup: [
       { id: 'p_kong', r: 9, c: 4 },
       { id: 'p_yanzhengzai', r: 9, c: 5 },
-      { id: 'p_lu', r: 6, c: 0 },
-      { id: 'p_ranyou', r: 6, c: 8 },
-      { id: 'p_gong', r: 2, c: 4 }
+      { id: 'p_lu', r: 6, c: 1 },
+      { id: 'p_ranyou', r: 6, c: 7 },
+      { id: 'p_gong', r: 3, c: 2 },
+      { id: 'p_zixia', r: 7, c: 4 }
     ],
     enemySetup: [
       { id: 'p_kong', r: 0, c: 4 },
-      { id: 'p_yanzhengzai', r: 0, c: 5 },
       { id: 'p_hui', r: 0, c: 3 },
+      { id: 'p_yanzhengzai', r: 0, c: 5 },
       { id: 'p_zhonggong', r: 2, c: 2 },
       { id: 'p_boniu', r: 2, c: 6 },
-      { id: 'p_zixia', r: 3, c: 4 },
+      { id: 'p_zixia', r: 3, c: 6 },
       { id: 'p_lu', r: 4, c: 1 }
     ]
   },
   {
     floor: 7, mode: 'puzzle', lockHex: 'gen', startHex: 'gen', aiTier: 'puzzle',
-    icon: '⛰️', title: '七重・艮山復甦', sub: '高階排局・一簞食復活×雙殺破宮',
+    icon: '⛰️', title: '七重・艮山復甦', sub: '八卦排局・一簞食復活×雙手破宮',
     bossHero: 'p_min', color: '#b8b0a2',
-    tip: '艮卦九宮免疫被吃，僅子夏與泰山婦人可破！點選【顏回】發動【一簞食】復活陣亡的【子夏】至中路九宮，與北岸【泰山婦人】形成隔山＋直衝雙絕殺！',
+    tip: '艮卦九宮免疫被吃，僅子夏與泰山婦人能破！我方子夏已陣亡，快點選【顏回】發動【一簞食】將他復活，並護送北岸【泰山婦人】切入中路破宮！',
     playerGraveyard: ['p_zixia'],
     playerSetup: [
       { id: 'p_kong', r: 9, c: 4 },
       { id: 'p_hui', r: 9, c: 3 },
-      { id: 'p_yanzhengzai', r: 7, c: 3 },
-      { id: 'p_taishan', r: 3, c: 4 },
-      { id: 'p_zhonggong', r: 7, c: 5 }
-    ],
-    enemySetup: [
-      { id: 'p_kong', r: 0, c: 4 },
-      { id: 'p_hui', r: 1, c: 4 },
-      { id: 'p_yanzhengzai', r: 0, c: 3 },
-      { id: 'p_min', r: 2, c: 6 },
-      { id: 'p_lu', r: 5, c: 1 },
-      { id: 'p_ranyou', r: 5, c: 7 }
-    ]
-  },
-  {
-    floor: 8, mode: 'puzzle', lockHex: 'dui', startHex: 'dui', aiTier: 'puzzle',
-    icon: '🌊', title: '八重・兌澤破太極', sub: '高階排局・武城弦歌斬太極鐵壁',
-    bossHero: 'p_nanzi', color: '#8ec9c2',
-    tip: '兌卦下單鄰異性即成太極反殺！敵九宮全體帶太極光環、顏徵在又防炮，硬撞必死！唯有【子游】過河可斜走且無視太極反殺，先斬顏回拆陣再聯手戰車收官！',
-    playerSetup: [
-      { id: 'p_kong', r: 9, c: 4 },
-      { id: 'p_hui', r: 9, c: 3 },
-      { id: 'p_zhonggong', r: 8, c: 4 },
-      { id: 'p_ziyou', r: 2, c: 3 },
-      { id: 'p_lu', r: 5, c: 4 }
+      { id: 'p_yanzhengzai', r: 8, c: 4 },
+      { id: 'p_zhonggong', r: 7, c: 2 },
+      { id: 'p_taishan', r: 4, c: 2 },
+      { id: 'p_lu', r: 6, c: 6 }
     ],
     enemySetup: [
       { id: 'p_kong', r: 0, c: 4 },
       { id: 'p_hui', r: 1, c: 4 },
       { id: 'p_yanzhengzai', r: 0, c: 5 },
-      { id: 'p_nanzi', r: 2, c: 5 },
-      { id: 'p_lu', r: 7, c: 1 },
-      { id: 'p_ranyou', r: 7, c: 7 }
+      { id: 'p_min', r: 2, c: 6 },
+      { id: 'p_lu', r: 4, c: 0 },
+      { id: 'p_ranyou', r: 4, c: 8 }
+    ]
+  },
+  {
+    floor: 8, mode: 'puzzle', lockHex: 'dui', startHex: 'dui', aiTier: 'puzzle',
+    icon: '🌊', title: '八重・兌澤破太極', sub: '八卦排局・武城弦歌拆解連環太極',
+    bossHero: 'p_nanzi', color: '#8ec9c2',
+    tip: '兌卦下相鄰 1 名異性陰陽友軍即成太極反殺！敵中路全員掛太極光環，硬撞必被反轟！善用【子游】過河斜走且無視太極反殺的特性，逐步拆解連環陣！',
+    playerSetup: [
+      { id: 'p_kong', r: 9, c: 4 },
+      { id: 'p_hui', r: 9, c: 3 },
+      { id: 'p_zhonggong', r: 8, c: 4 },
+      { id: 'p_ziyou', r: 3, c: 3 },
+      { id: 'p_lu', r: 6, c: 2 },
+      { id: 'p_agu', r: 6, c: 6 }
+    ],
+    enemySetup: [
+      { id: 'p_kong', r: 0, c: 4 },
+      { id: 'p_hui', r: 1, c: 4 },
+      { id: 'p_yanzhengzai', r: 0, c: 5 },
+      { id: 'p_zhonggong', r: 2, c: 4 },
+      { id: 'p_nanzi', r: 3, c: 6 },
+      { id: 'p_lu', r: 5, c: 1 },
+      { id: 'p_ranyou', r: 5, c: 7 }
     ]
   },
   {
