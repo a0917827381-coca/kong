@@ -46,32 +46,42 @@ function isTileThreatenedBy(r, c, attackerTeam) {
 
 function scoreAiCandidateMove(u, mv, tier) {
   const myVal = PIECE_TYPES[u.pieceType].aiVal;
+  const isFullOpening = (activeMatch && activeMatch.mode !== 'puzzle' && plyCount <= 8);
   let sc = 0;
 
   if (mv.target && mv.outcome) {
     const tVal = PIECE_TYPES[mv.target.pieceType].aiVal;
     const k = mv.outcome.kind;
     if (k === 'immune') return -99999;
-    if (k === 'bounce') return -120;
-    if (k === 'counter') return -myVal * 1.4 - 200; // 絕不白白撞死在反殺上
+    if (k === 'bounce') return -180;
+    if (k === 'counter') return -myVal * 1.5 - 300; // 絕不白白撞死在反殺上
     if (k === 'mutual') {
       sc += (tVal - myVal) * 1.15;
     } else if (k === 'sub_kill') {
       // 閔子騫替死並凍結我方 1 回合
-      sc += PIECE_TYPES.elephant.aiVal - 140;
+      sc += PIECE_TYPES.elephant.aiVal - 160;
     } else if (k === 'kill') {
-      sc += tVal * 1.35;
       if (mv.target.heroId === 'p_kong') return 999999; // 直接斬首孔子！
-      if (mv.target.heroId === 'p_wo' && !mv.target.skillSealed && myVal >= 450) sc -= 120;
+      sc += tVal; // 精準以真實子力計價（不再虛胖 1.35 倍導致亂換大子）
+      if (mv.target.heroId === 'p_wo' && !mv.target.skillSealed && myVal >= 450) sc -= 140;
     }
   }
 
-  // 推進與控中加分
+  // 推進與控中加分（炮不盲目衝底線，改重陣位與開局出子）
   const pKong = units.find(x => x.alive && x.team === 'player' && x.heroId === 'p_kong');
   if (pKong && u.pieceType !== 'king' && u.pieceType !== 'advisor' && u.pieceType !== 'elephant') {
     const dBefore = manhattan(u.r, u.c, pKong.r, pKong.c);
     const dAfter = manhattan(mv.r, mv.c, pKong.r, pKong.c);
-    sc += (dBefore - dAfter) * 14;
+    const advW = (u.pieceType === 'cannon') ? 4 : 11;
+    sc += (dBefore - dAfter) * advW;
+  }
+
+  // 9F / 10F 完整對弈開局棋理：當頭炮、屏風馬、出直車
+  if (isFullOpening && !mv.target) {
+    if (u.pieceType === 'cannon' && mv.c === 4 && mv.r <= 4) sc += 72; // 當頭炮鎖中路
+    if (u.pieceType === 'horse' && u.r === 0 && mv.r === 2 && (mv.c === 2 || mv.c === 6)) sc += 78; // 屏風馬護中
+    if (u.pieceType === 'chariot' && u.r === 0 && (u.c === 0 || u.c === 8) && (mv.r >= 1 || mv.c === 1 || mv.c === 7)) sc += 56; // 亮車出動
+    if ((u.pieceType === 'advisor' || u.pieceType === 'elephant') && mv.r <= 2 && mv.c === 4) sc += 32; // 補仕飛相
   }
 
   // 保護己方孔子（若正被將軍，優先逃離或吃掉威脅者）
@@ -80,7 +90,7 @@ function scoreAiCandidateMove(u, mv, tier) {
     sc += safeAfter ? 2500 : -2000;
   }
 
-  // 全難度（含高階殘局）皆執行 1 步戰術預判：必解將軍、必防白送大子、遇殺必斬！
+  // 全難度皆執行 1 步戰術預判：必解將軍、精算兌子盈虧、嚴禁虧本送大子！
   const origR = u.r, origC = u.c;
   const savedTarget = mv.target;
   u.r = mv.r; u.c = mv.c;
@@ -88,18 +98,34 @@ function scoreAiCandidateMove(u, mv, tier) {
   const danger = isTileThreatenedBy(u.r, u.c, 'player');
   const stillChecked = Boolean(checkKingUnderThreat('enemy'));
   const createsCheck = Boolean(checkKingUnderThreat('player'));
+  const safeCounterAtDest = (u.heroId === 'p_zhonggong' && !u.skillSealed)
+    || (getHex().id === 'zhen' && u.heroId === 'p_lu' && !u.skillSealed)
+    || hasTaijiGuard(u);
   if (savedTarget) savedTarget.alive = true;
   u.r = origR; u.c = origC;
 
   if (stillChecked) sc -= 4200;
-  if (createsCheck) sc += 260;
+  if (createsCheck) sc += 220;
+
   if (danger) {
-    // 若落點有太極護體、仲弓反殺或震卦子路，則不怕近戰威脅
-    const safeCounter = (u.heroId === 'p_zhonggong' && !u.skillSealed)
-      || (getHex().id === 'zhen' && u.heroId === 'p_lu' && !u.skillSealed)
-      || hasTaijiGuard(u);
-    const riskMul = tier === 'master' ? 0.85 : (tier === 'puzzle' ? 0.72 : 0.58);
-    sc -= safeCounter ? (myVal * 0.12) : (myVal * riskMul);
+    // 嚴禁 9F / 10F 開局炮直接跳底換馬／送頭！
+    if (isFullOpening && u.pieceType === 'cannon' && mv.target && mv.target.pieceType !== 'chariot' && mv.target.pieceType !== 'king') {
+      return -3500;
+    }
+    if (safeCounterAtDest) {
+      sc -= myVal * 0.14;
+    } else {
+      // 只要落點會被反吃，就必須扣足自身子力價值（9F/10F 絕不做炮換馬、車換馬這種虧本交易）
+      const riskMul = (tier === 'puzzle') ? 0.92 : 1.15;
+      sc -= myVal * riskMul;
+      // 額外懲罰「用高價子換低價子」的蠢交換
+      if (mv.target && PIECE_TYPES[mv.target.pieceType].aiVal < myVal) {
+        sc -= (myVal - PIECE_TYPES[mv.target.pieceType].aiVal) * 0.8 + 120;
+      }
+    }
+  } else if (mv.target && mv.outcome && mv.outcome.kind === 'kill') {
+    // 無傷白吃額外獎勵
+    sc += 95;
   }
 
   return sc + (Math.random() * 8);
