@@ -270,14 +270,14 @@ async function createOnlineRoom() {
     let code = null;
     for (let i = 0; i < 8; i++) {
       const cand = String(1000 + Math.floor(Math.random() * 9000));
-      const snap = await db.ref(`xq_rooms/${cand}`).once('value');
+      const snap = await db.ref(`rooms/${cand}`).once('value');
       const v = snap.val();
       if (!v || Date.now() - (v.createdAt || 0) > 2 * 3600 * 1000) { code = cand; break; }
     }
     if (!code) throw new Error('暫無可用房號');
     const startHexIdx = Math.floor(Math.random() * DATA_HEXAGRAMS.length);
-    const rRef = db.ref(`xq_rooms/${code}`);
-    await rRef.set({ status: 'waiting', createdAt: Date.now(), startHexIdx });
+    const rRef = db.ref(`rooms/${code}`);
+    await rRef.set({ status: 'waiting', gameType: 'xiangqi_v5', createdAt: Date.now(), startHexIdx });
     onlineRoom.enabled = true; onlineRoom.roomCode = code; onlineRoom.myTeam = 'player';
     onlineRoom.roomRef = rRef; onlineRoom.waitingRef = rRef;
     document.getElementById('pvpHostedCodeDisplay').textContent = code;
@@ -309,7 +309,7 @@ async function joinOnlineRoom() {
   if (!db) { if (msg) msg.textContent = '⚠ 無法連線 Firebase。'; return; }
   if (msg) msg.textContent = `正在加入房號 ${code}…`;
   try {
-    const rRef = db.ref(`xq_rooms/${code}`);
+    const rRef = db.ref(`rooms/${code}`);
     const snap = await rRef.once('value');
     const v = snap.val();
     if (!v) { if (msg) msg.textContent = `✕ 找不到房號 ${code}`; return; }
@@ -460,7 +460,7 @@ async function checkPendingOnlineReconnect() {
   const db = getFirebaseDb();
   if (!db) return;
   try {
-    const v = (await db.ref(`xq_rooms/${sess.code}`).once('value')).val();
+    const v = (await db.ref(`rooms/${sess.code}`).once('value')).val();
     if (!v || v.status !== 'ready' || !v.snapshot) { clearOnlineSession(); return; }
     showInkDialog({
       seal: '連', sealTone: 'info', title: `偵測到未結束的象棋對弈（房號 ${sess.code}）`,
@@ -469,7 +469,7 @@ async function checkPendingOnlineReconnect() {
         { label: '放棄', cls: 'danger', onClick: () => clearOnlineSession() },
         { label: '⚡ 立即重連', cls: 'primary', onClick: () => {
           onlineRoom.enabled = true; onlineRoom.roomCode = sess.code; onlineRoom.myTeam = sess.team;
-          onlineRoom.roomRef = db.ref(`xq_rooms/${sess.code}`);
+          onlineRoom.roomRef = db.ref(`rooms/${sess.code}`);
           startOnlineMatch(v.startHexIdx || 0);
           const sn = v.snapshot;
           if (sn && Array.isArray(sn.units)) {
