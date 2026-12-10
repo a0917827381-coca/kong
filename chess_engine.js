@@ -11,6 +11,7 @@ let plyCount = 1;
 let hexIndex = 0;
 let hexCountdown = HEX_ROTATE_PLIES;
 let lockedHexId = null;
+let awaitingOpeningDivination = false;
 
 let units = [];
 let graveyard = { player: [], enemy: [] };
@@ -324,15 +325,17 @@ function launchXiangqiMatch(cfg) {
   activeMatch = cfg;
   document.getElementById('endOverlay').classList.remove('show');
   switchScene('battle');
-  gameState = STATE.TURN;
+  const needDivination = Boolean(!cfg.lockHex && !cfg.skipDivination);
+  gameState = needDivination ? STATE.BUSY : STATE.TURN;
   activeTeam = 'player';
   plyCount = 1;
   lockedHexId = cfg.lockHex || null;
+  awaitingOpeningDivination = needDivination;
   if (cfg.startHex) {
     const idx = DATA_HEXAGRAMS.findIndex(h => h.id === cfg.startHex);
     hexIndex = idx >= 0 ? idx : 0;
   } else {
-    hexIndex = (typeof cfg.presetHexIdx === 'number') ? cfg.presetHexIdx : Math.floor(Math.random() * DATA_HEXAGRAMS.length);
+    hexIndex = (typeof cfg.presetHexIdx === 'number') ? cfg.presetHexIdx : 0;
   }
   hexCountdown = HEX_ROTATE_PLIES;
 
@@ -373,9 +376,79 @@ function launchXiangqiMatch(cfg) {
 
   addLog(`=== ⚔ 《論語象棋》${cfg.title} 開弈 ===`, 'hex');
   if (cfg.tip) addLog(`💡 ${cfg.tip}`, 'taiji');
-  setBattleTicker('開局', cfg.tip || '點選我方棋子查看走法與「⚔吃 / ⚠反殺」預告', getHex().shortName, 'score');
   renderAll();
-  showCenterBanner(cfg.title, `${getHex().name}・${getHex().ruleTitle}`, 'player', 950);
+
+  if (needDivination) {
+    runOpeningDivinationFlow(cfg);
+  } else {
+    showCenterBanner(cfg.title, `${getHex().name}・${getHex().ruleTitle}`, 'player', 950);
+  }
+}
+
+
+async function runOpeningDivinationFlow(cfg) {
+  let divSide = 'yang';
+  let rolledHexIdx = 0;
+
+  if (isOnlineMode()) {
+    if (onlineRoom.myTeam === 'player') {
+      const out = await playYinYangDivination({ rollHex: true, isOnline: true });
+      divSide = out.side || 'yang';
+      rolledHexIdx = (typeof out.hexIdx === 'number') ? out.hexIdx : 0;
+      if (onlineRoom.roomRef) {
+        onlineRoom.roomRef.child('divination').set({ result: divSide, hexIdx: rolledHexIdx }).catch(() => {});
+      }
+    } else {
+      showOnlineWaitToast('☯ 等待房主卜陰陽定天時', `房號 ${onlineRoom.roomCode}｜靜候房主(南軍)親手擲卦決定先後手與開局卦象…`);
+      const dVal = await new Promise(resolve => {
+        const dRef = onlineRoom.roomRef.child('divination');
+        onlineRoom.divRef = dRef;
+        onlineRoom.divHandler = dRef.on('value', snap => {
+          const v = snap.val();
+          if (v && v.result) {
+            dRef.off('value', onlineRoom.divHandler);
+            onlineRoom.divRef = null; onlineRoom.divHandler = null;
+            hideOnlineWaitToast();
+            resolve(v);
+          }
+        });
+      });
+      if (!isOnlineMode() || currentScene !== 'battle') return;
+      divSide = dVal.result;
+      rolledHexIdx = (typeof dVal.hexIdx === 'number') ? dVal.hexIdx : 0;
+      AudioManager.play(divSide === 'yang' ? 'taiji' : 'bell');
+    }
+  } else {
+    const out = await playYinYangDivination({ rollHex: true, isOnline: false });
+    divSide = out.side || 'yang';
+    rolledHexIdx = (typeof out.hexIdx === 'number') ? out.hexIdx : 0;
+  }
+
+  if (currentScene !== 'battle' || activeMatch !== cfg) return;
+  hexIndex = (rolledHexIdx >= 0 && rolledHexIdx < DATA_HEXAGRAMS.length) ? rolledHexIdx : 0;
+  awaitingOpeningDivination = false;
+  activeTeam = (divSide === 'yang') ? 'player' : 'enemy';
+  gameState = STATE.TURN;
+
+  const h = getHex();
+  const firstTxt = (activeTeam === 'player')
+    ? (isOnlineMode() ? '房主(南軍)' : '我方(南軍)')
+    : (isOnlineMode() ? '對手(北軍)' : '敵軍(北軍)');
+  addLog(`☯ 開局卜卦：卜得【${divSide === 'yang' ? '陽象' : '陰象'}】由 ${firstTxt} 先走第一步！開局天時為【${h.name}】（${h.ruleTitle}）。`, 'hex');
+  renderAll();
+
+  if (isOnlineMode() && onlineRoom.myTeam === 'player') {
+    pushOnlineSnapshot();
+  }
+  await showCenterBanner(
+    `${h.symbol} ${h.shortName}・${firstTxt}先走`,
+    h.ruleTitle,
+    isMyControlTurn() ? 'player' : 'enemy',
+    950
+  );
+  if (isAiMode() && activeTeam === 'enemy' && gameState === STATE.TURN) {
+    scheduleAiTurn(380);
+  }
 }
 
 // ---- 走子與吃子核心演出 ----
@@ -1014,11 +1087,19 @@ function renderTopBar() {
   const cdEl = document.getElementById('hexCountdownBadge');
   const rtEl = document.getElementById('hexRuleTitle');
   const descEl = document.getElementById('hexDesc');
-  if (symEl) symEl.textContent = h.symbol;
-  if (titEl) titEl.textContent = h.shortName;
-  if (cdEl) cdEl.textContent = lockedHexId ? '鎖定' : `剩${hexCountdown}手`;
-  if (rtEl) rtEl.textContent = `【${h.ruleTitle}】`;
-  if (descEl) descEl.textContent = h.desc;
+  if (awaitingOpeningDivination) {
+    if (symEl) symEl.textContent = '☯';
+    if (titEl) titEl.textContent = '待卜';
+    if (cdEl) cdEl.textContent = '開局';
+    if (rtEl) rtEl.textContent = '【開局卜陰陽定天時】';
+    if (descEl) descEl.textContent = '請親手擲卦決定先後手與開局八純卦！';
+  } else {
+    if (symEl) symEl.textContent = h.symbol;
+    if (titEl) titEl.textContent = h.shortName;
+    if (cdEl) cdEl.textContent = lockedHexId ? '鎖定' : `剩${hexCountdown}手`;
+    if (rtEl) rtEl.textContent = `【${h.ruleTitle}】`;
+    if (descEl) descEl.textContent = h.desc;
+  }
   document.getElementById('turnBadge').textContent = `第${plyCount}手`;
 
   const strip = document.getElementById('battleGoalStrip');

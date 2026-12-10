@@ -134,7 +134,7 @@ function initBoardPointerControls() {
   }
   vp.addEventListener('pointerdown', e => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    if (e.target.closest('.preview-banner, .threat-pill, .overlay')) return;
+    if (e.target.closest('.preview-banner, .threat-pill, .overlay, .yinyang-div-overlay, .online-wait-toast')) return;
     camPointerId = e.pointerId;
     camDragActive = true; camDragMoved = false;
     camStartClientX = camLastClientX = e.clientX;
@@ -1081,4 +1081,130 @@ function setBattleTicker(tag, text, pts = '', kind = '') {
   mEl.textContent = text;
   pEl.textContent = pts || '';
   if (strip) { strip.classList.remove('ticker-flash'); void strip.offsetWidth; strip.classList.add('ticker-flash'); }
+}
+
+
+// ---- 開局卜陰陽定先後手與八純卦天時 ----
+function showOnlineWaitToast(title, sub) {
+  const sLayer = document.getElementById('screenVfxLayer');
+  if (!sLayer) return;
+  sLayer.querySelectorAll('.online-wait-toast').forEach(el => el.remove());
+  const div = document.createElement('div');
+  div.className = 'online-wait-toast';
+  div.innerHTML = `<div class="online-wait-toast-title">${title}</div><div class="online-wait-toast-sub">${sub}</div>`;
+  sLayer.appendChild(div);
+}
+function hideOnlineWaitToast() {
+  const sLayer = document.getElementById('screenVfxLayer');
+  if (!sLayer) return;
+  sLayer.querySelectorAll('.online-wait-toast').forEach(el => el.remove());
+}
+
+function playYinYangDivination(opts = {}) {
+  const rollHex = opts.rollHex !== false;
+  const isOnline = Boolean(opts.isOnline);
+  return new Promise(resolve => {
+    const sLayer = document.getElementById('screenVfxLayer');
+    if (!sLayer) {
+      resolve({ side: Math.random() < 0.5 ? 'yang' : 'yin', hexIdx: Math.floor(Math.random() * DATA_HEXAGRAMS.length) });
+      return;
+    }
+    sLayer.querySelectorAll('.yinyang-div-overlay').forEach(el => el.remove());
+
+    const div = document.createElement('div');
+    div.className = 'yinyang-div-overlay';
+    div.style.cursor = 'default';
+    const firstLabel = isOnline ? '房主(南軍)' : '我方(南軍)';
+    const secondLabel = isOnline ? '對手(北軍)' : '敵軍(北軍)';
+    div.innerHTML = `
+      <div style="font-family:var(--font-serif); font-size:0.86rem; color:#d4af6a; letter-spacing:3px;">論語象棋・開局卜陰陽定天時</div>
+      <div class="yinyang-coin idle" id="yyCoinEl" title="點擊擲卦"><div class="yinyang-coin-glyph" id="yyGlyphEl">☯</div></div>
+      <div class="yinyang-div-title" id="yyTitleEl">請親手擲卦・定先後手與卦象</div>
+      <div class="yinyang-div-sub" id="yySubEl">
+        <strong style="color:#9dd4cc;">【陽象】</strong>${firstLabel}先走第一步<br>
+        <strong style="color:#ffb3c4;">【陰象】</strong>${secondLabel}先走第一步<br>
+        <span style="color:#ecd29b;">☯ 同時隨機卜出本局【開局八純卦】天時！</span>
+      </div>
+      <button class="btn primary yinyang-div-btn" id="yyActionBtn">☯ 擲卦定先手與天時</button>`;
+
+    let phase = 'ready'; // 'ready' | 'spinning' | 'done' | 'closed'
+    let finalResult = null;
+    let finalHexIdx = null;
+    let flipTimer = null;
+
+    const coinEl = div.querySelector('#yyCoinEl');
+    const glyphEl = div.querySelector('#yyGlyphEl');
+    const titleEl = div.querySelector('#yyTitleEl');
+    const subEl = div.querySelector('#yySubEl');
+    const btnEl = div.querySelector('#yyActionBtn');
+
+    const finish = () => {
+      if (phase !== 'done') return;
+      phase = 'closed';
+      if (flipTimer) clearInterval(flipTimer);
+      div.remove();
+      resolve({ side: finalResult, hexIdx: finalHexIdx });
+    };
+
+    const triggerThrow = (e) => {
+      if (e) e.stopPropagation();
+      if (phase !== 'ready') return;
+      phase = 'spinning';
+      finalResult = Math.random() < 0.5 ? 'yang' : 'yin';
+      finalHexIdx = rollHex ? Math.floor(Math.random() * DATA_HEXAGRAMS.length) : hexIndex;
+      AudioManager.play('guqin');
+      coinEl.className = 'yinyang-coin spinning';
+      titleEl.textContent = '陰陽翻轉・八純卦將現…';
+      btnEl.disabled = true;
+      btnEl.textContent = '擲卦中…';
+
+      let tick = 0;
+      flipTimer = setInterval(() => {
+        tick++;
+        glyphEl.textContent = (tick % 2 === 0) ? '陽' : '陰';
+        if (rollHex) {
+          const previewH = DATA_HEXAGRAMS[tick % DATA_HEXAGRAMS.length];
+          titleEl.textContent = `陰陽翻轉・天時【${previewH.shortName}】…`;
+        }
+      }, 85);
+
+      setTimeout(() => {
+        if (flipTimer) { clearInterval(flipTimer); flipTimer = null; }
+        phase = 'done';
+        const isYang = (finalResult === 'yang');
+        AudioManager.play(isYang ? 'taiji' : 'bell');
+        div.className = 'yinyang-div-overlay ' + finalResult;
+        div.style.cursor = 'pointer';
+        coinEl.className = 'yinyang-coin ' + finalResult;
+        glyphEl.textContent = isYang ? '陽' : '陰';
+        if (rollHex && finalHexIdx !== null) {
+          hexIndex = finalHexIdx;
+          awaitingOpeningDivination = false;
+          renderTopBar();
+          renderGrid();
+        }
+        const h = DATA_HEXAGRAMS[finalHexIdx] || DATA_HEXAGRAMS[0];
+        titleEl.textContent = isYang ? `卜得【陽象】・${firstLabel}先走！` : `卜得【陰象】・${secondLabel}先走！`;
+        const orderTxt = isYang
+          ? `${firstLabel}搶先落子，執先手開局！`
+          : `${secondLabel}搶先落子，${firstLabel}後發制人！`;
+        const hexBox = `<div style="margin-top:8px; padding:6px 10px; border-radius:6px; background:rgba(28,22,14,0.94); border:1px solid ${h.color || '#d4af6a'};"><div style="color:${h.color || '#ffd98a'}; font-weight:900; font-size:0.86rem;">${h.symbol} 開局天時：【${h.name}】</div><div style="color:#f5efe2; font-size:0.75rem; margin-top:2px;">${h.desc}</div></div>`;
+        subEl.innerHTML = orderTxt + hexBox;
+        btnEl.disabled = false;
+        btnEl.className = 'btn ' + (isYang ? 'gold' : 'primary') + ' yinyang-div-btn';
+        btnEl.textContent = '⚔ 開始對弈';
+      }, 650);
+    };
+
+    coinEl.onclick = triggerThrow;
+    btnEl.onclick = (e) => {
+      e.stopPropagation();
+      if (phase === 'ready') triggerThrow(e);
+      else if (phase === 'done') finish();
+    };
+    div.onclick = () => {
+      if (phase === 'done') finish();
+    };
+    sLayer.appendChild(div);
+  });
 }

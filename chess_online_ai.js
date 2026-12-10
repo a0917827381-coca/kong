@@ -197,6 +197,7 @@ let onlineRoom = {
   isReplaying: false, roomRef: null,
   eventsRef: null, eventsHandler: null,
   waitingRef: null, waitingHandler: null,
+  divRef: null, divHandler: null,
   connRef: null, connHandler: null,
   foePresRef: null, foePresHandler: null,
   opponentOnline: true, opponentOfflineSince: null, offlineTimer: null,
@@ -247,6 +248,8 @@ function cleanupOnlineListeners(removeIfHost = false, keepSession = false) {
   if (awayBtn) awayBtn.classList.remove('show');
   if (onlineRoom.offlineTimer) { clearInterval(onlineRoom.offlineTimer); onlineRoom.offlineTimer = null; }
   if (onlineRoom.waitingRef && onlineRoom.waitingHandler) onlineRoom.waitingRef.off('value', onlineRoom.waitingHandler);
+  if (onlineRoom.divRef && onlineRoom.divHandler) onlineRoom.divRef.off('value', onlineRoom.divHandler);
+  if (typeof hideOnlineWaitToast === 'function') hideOnlineWaitToast();
   if (onlineRoom.eventsRef && onlineRoom.eventsHandler) onlineRoom.eventsRef.off('child_added', onlineRoom.eventsHandler);
   if (onlineRoom.connRef && onlineRoom.connHandler) onlineRoom.connRef.off('value', onlineRoom.connHandler);
   if (onlineRoom.foePresRef && onlineRoom.foePresHandler) onlineRoom.foePresRef.off('value', onlineRoom.foePresHandler);
@@ -254,7 +257,8 @@ function cleanupOnlineListeners(removeIfHost = false, keepSession = false) {
   if (!keepSession) clearOnlineSession();
   Object.assign(onlineRoom, {
     enabled: false, roomCode: null, myTeam: null, seq: 0, isReplaying: false,
-    roomRef: null, eventsRef: null, eventsHandler: null, waitingRef: null, waitingHandler: null,
+    roomRef: null, eventsRef: null, eventsHandler: null, waitingRef: null, waitingHandler: null, divRef: null, divHandler: null,
+  divRef: null, divHandler: null,
     connRef: null, connHandler: null, foePresRef: null, foePresHandler: null,
     opponentOnline: true, opponentOfflineSince: null, queue: [], queueBusy: false
   });
@@ -326,7 +330,7 @@ async function joinOnlineRoom() {
   }
 }
 
-function startOnlineMatch(startHexIdx) {
+function startOnlineMatch(startHexIdx, skipDiv = false) {
   onlineRoom.seq = 0; onlineRoom.seenKeys.clear(); onlineRoom.queue = []; onlineRoom.queueBusy = false;
   saveOnlineSession(onlineRoom.roomCode, onlineRoom.myTeam);
   const evRef = onlineRoom.roomRef.child('events');
@@ -344,7 +348,8 @@ function startOnlineMatch(startHexIdx) {
     mode: 'online',
     title: `跨機對弈（房號 ${onlineRoom.roomCode}）`,
     presetHexIdx: startHexIdx,
-    tip: onlineRoom.myTeam === 'player' ? '你是先手（南軍），請先走第一步！' : '你是後手（北軍），已自動翻轉視角！'
+    skipDivination: skipDiv,
+    tip: onlineRoom.myTeam === 'player' ? '房主請先親手擲卦定先後手與天時！' : '靜候房主擲卦定先後手與天時！'
   });
 }
 
@@ -470,7 +475,7 @@ async function checkPendingOnlineReconnect() {
         { label: '⚡ 立即重連', cls: 'primary', onClick: () => {
           onlineRoom.enabled = true; onlineRoom.roomCode = sess.code; onlineRoom.myTeam = sess.team;
           onlineRoom.roomRef = db.ref(`rooms/${sess.code}`);
-          startOnlineMatch(v.startHexIdx || 0);
+          startOnlineMatch(v.startHexIdx || 0, true);
           const sn = v.snapshot;
           if (sn && Array.isArray(sn.units)) {
             plyCount = sn.plyCount || 1; activeTeam = sn.activeTeam || 'player';
