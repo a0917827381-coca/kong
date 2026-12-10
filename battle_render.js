@@ -710,12 +710,12 @@ const VfxEngine = {
     });
   },
 
-  spawnBeam(r1, c1, r2, c2, color = '#ecd29b', width = 46) {
+  spawnBeam(r1, c1, r2, c2, color = '#ecd29b', width = 46, dur = 0.52) {
     const p1 = this.tileCenter(r1, c1), p2 = this.tileCenter(r2, c2);
     const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
     this.effects.push({
       type: 'beam', x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
-      angle, color, width, t: 0, dur: 0.52
+      angle, color, width, t: 0, dur
     });
     const steps = Math.max(2, Math.round(Math.hypot(r2 - r1, c2 - c1)));
     for (let s = 1; s <= steps; s++) {

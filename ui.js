@@ -556,6 +556,15 @@ const DATA_GUIDE_BOOK = {
         '<strong>金身減傷</strong>：孔子擊殺、西狩麒麟、君子固窮提供承受所有傷害 <span class="sk-num">-50%</span>。',
         '<strong>禮容護盾</strong>：護盾期間承受非真傷 <span class="sk-num">-20%</span>，並免疫控場與暴擊。'
       ]
+    },
+    {
+      seal: '護', tone: 'gold', title: '擋刀・分傷・承控', sub: '自動站位觸發・不擋招式狀態',
+      bullets: [
+        '<strong>全額擋刀（仲弓・泰山石敢當）</strong>：站友軍旁 <span class="sk-num">1</span> 格自動觸發（每大回合 2 次；開【居敬行簡】擴至 2 格無限次），全額承接非真實傷害。<strong>無法擋真實傷害，也不擋招式附帶的破防／沉默／混亂等負面狀態</strong>（灼燒與《和而不同》易傷會隨傷害轉至仲弓）。',
+        '<strong>比例分傷（閔子騫・共患難）</strong>：自動替 <span class="sk-num">2</span> 格內血量％最低友軍分攤 <span class="sk-num">50%</span> 非真傷；絕招【孝感動天】可指定友軍分攤 <span class="sk-num">70%</span> 傷害（含真傷），<strong>僅分傷不擋狀態</strong>，分傷後自動觸發 2 格內【援護盾擊】降敵攻 -20%。',
+        '<strong>硬控吸收（冉伯牛・斯疾我承）</strong>：每大回合 <span class="sk-num">1</span> 次，自動替 <span class="sk-num">2</span> 格內友軍抵銷暈眩／睡眠／凍結等硬控，並自身 <span class="sk-num">+1</span> 戰意。',
+        '以上三項機制皆為<strong>站位自動觸發</strong>（無須手動按鍵），當守護者存活且未處於暈眩／睡眠／沉默時即時生效。'
+      ]
     }
   ]
 };

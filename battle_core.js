@@ -1775,7 +1775,14 @@ async function executePlayerAction(unit, mode, tr, tc) {
     if (sk.type === 'pierce') {
       const br = enemy.r + Math.sign(enemy.r - unit.r), bc = enemy.c + Math.sign(enemy.c - unit.c);
       if (br >= 0 && br < GRID_SIZE && bc >= 0 && bc < GRID_SIZE && grid[br][bc] !== 1 && grid[br][bc] !== 3 && !getUnitAt(br, bc)) {
-        unit.r = br; unit.c = bc; AudioManager.play('move'); renderUnits(); spawnFloatText(unit.r, unit.c, '貫穿！', 'info'); await sleep(150);
+        const oldR = unit.r, oldC = unit.c;
+        unit.r = br; unit.c = bc;
+        VfxEngine.spawnDashTrail(oldR, oldC, br, bc, '#f0a45d');
+        AudioManager.play('move');
+        renderUnits();
+        focusCameraOn(unit.r, unit.c);
+        spawnFloatText(unit.r, unit.c, '貫穿！', 'info');
+        await sleep(240);
       }
     }
   } else if (mode === 'skill') {
@@ -2017,33 +2024,41 @@ async function executePlayerAction(unit, mode, tr, tc) {
       if (sk.type === 'line_true') {
         const burn = Math.floor(unit.hp * 0.5); unit.hp = Math.max(1, unit.hp - burn);
         const dr = Math.sign(tr - unit.r), dc = Math.sign(tc - unit.c); let killed = false;
-        const endR = Math.max(0, Math.min(GRID_SIZE - 1, unit.r + dr * 5));
-        const endC = Math.max(0, Math.min(GRID_SIZE - 1, unit.c + dc * 5));
-        // 蓄力竹簡沿直線亮起
+        let endR = unit.r, endC = unit.c;
+        const lineTargets = [];
+        // 蓄力竹簡沿直線亮起並收集所有命中目標
         for (let st = 1; st <= 5; st++) {
           const nr = unit.r + dr * st, nc = unit.c + dc * st;
           if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) break;
+          endR = nr; endC = nc;
           VfxEngine.spawnBambooSlip(nr, nc, '#ecd29b');
+          const occ = getUnitAt(nr, nc);
+          if (occ && occ.team !== allyT) lineTargets.push(occ);
         }
         await sleep(170);
         AudioManager.play('thunder');
         triggerImpactFrame(); triggerHitstop(70); triggerCameraShake(9, 280, dc, dr);
-        VfxEngine.spawnBeam(unit.r, unit.c, endR, endC, '#ecd29b', 62);
+        const beamDur = Math.max(0.65, 0.35 + lineTargets.length * 0.78);
+        VfxEngine.spawnBeam(unit.r, unit.c, endR, endC, '#ecd29b', 62, beamDur);
         VfxEngine.spawnInkGlyph(Math.round((unit.r + endR) / 2), Math.round((unit.c + endC) / 2), '道', '#ecd29b', 0.8);
-        const trueDmg = Math.round(stats.atk * 1.85 + burn * 1.0);
         for (let st = 1; st <= 5; st++) {
-          const nr = unit.r + dr * st, nc = unit.c + dc * st; if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) break;
+          const nr = unit.r + dr * st, nc = unit.c + dc * st;
+          if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) break;
           VfxEngine.spawnGroundScar(nr, nc, 'crack', '#ecd29b', 1.3);
-          const occ = getUnitAt(nr, nc);
-          if (occ && occ.team !== allyT) {
-            focusCameraOn(nr, nc);
-            await sleep(180);
-            primaryEnemy = occ;
-            VfxEngine.spawnSkyPillar(nr, nc, '#ecd29b', false);
-            await applyDamage(occ, trueDmg, false, true, unit);
-            if (occ.hp <= 0) killed = true;
-            await sleep(240);
-          }
+        }
+        const trueDmg = Math.round(stats.atk * 1.85 + burn * 1.0);
+        for (const occ of lineTargets) {
+          if (occ.hp <= 0) continue;
+          focusCameraOn(occ.r, occ.c);
+          await sleep(220);
+          primaryEnemy = occ;
+          AudioManager.play('thunder');
+          triggerImpactFrame(); triggerCameraShake(7, 170, dc, dr);
+          VfxEngine.spawnSkyPillar(occ.r, occ.c, '#ecd29b', false);
+          VfxEngine.spawnInkGlyph(occ.r, occ.c, '道', '#ecd29b', 0.65);
+          await applyDamage(occ, trueDmg, false, true, unit);
+          if (occ.hp <= 0) killed = true;
+          await sleep(260);
         }
         focusCameraOn(unit.r, unit.c);
         if (killed) {
@@ -2315,11 +2330,15 @@ async function executePlayerAction(unit, mode, tr, tc) {
         const singleBonus = (lineTargets.length === 1) ? 1.30 : 1.0;
         AudioManager.play('thunder');
         triggerImpactFrame(); triggerHitstop(68); triggerCameraShake(8, 260, dc, dr);
-        VfxEngine.spawnBeam(unit.r, unit.c, lastR, lastC, '#8ec9c2', 52);
+        const beamDur = Math.max(0.65, 0.35 + lineTargets.length * 0.78);
+        VfxEngine.spawnBeam(unit.r, unit.c, lastR, lastC, '#8ec9c2', 52, beamDur);
         for (const occ of lineTargets) {
+          if (occ.hp <= 0) continue;
           focusCameraOn(occ.r, occ.c);
-          await sleep(180);
+          await sleep(220);
           primaryEnemy = occ; occ.buffTurns = 0; occ.shield = 0;
+          AudioManager.play('slash');
+          triggerImpactFrame(); triggerCameraShake(7, 160, dc, dr);
           VfxEngine.spawnCrossSlash(occ.r, occ.c, '#8ec9c2', false);
           VfxEngine.spawnGroundScar(occ.r, occ.c, 'crack', '#8ec9c2', 1.2);
           if (singleBonus > 1) {
@@ -2327,7 +2346,7 @@ async function executePlayerAction(unit, mode, tr, tc) {
             spawnFloatText(occ.r, occ.c, '貫心一箭！', 'taiji');
           }
           await applyDamage(occ, calcDamage(stats.atk * 2.00 * singleBonus, getEffectiveStats(occ).def * 0.4, true, occ, unit), true, false, unit);
-          await sleep(240);
+          await sleep(260);
         }
         focusCameraOn(unit.r, unit.c);
       } else if (sk.type === 'nanzi_assassinate') {
