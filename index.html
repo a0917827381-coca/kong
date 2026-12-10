@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語象棋・墨韻》v5.0.9 — 八卦變局・無雙處刑象棋</title>
+<title>《論語象棋・墨韻》v5.0.10 — 八卦變局・無雙處刑象棋</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5.0.9">
+<link rel="stylesheet" href="style.css?v=5.0.10">
 </head>
 <body>
 
@@ -211,6 +211,10 @@
           <div class="preview-banner" id="previewBanner"></div>
           <div class="float-ui-layer" id="floatUiLayer"></div>
           <div class="screen-vfx-layer" id="screenVfxLayer"></div>
+          <div class="xq-net-banner" id="xqNetBanner">
+            <span id="xqNetBannerText">🔴 網路已中斷，正在自動重連…</span>
+            <button type="button" class="xq-net-retry-btn" id="xqNetRetryBtn" onclick="recoverOnlineConnection(true)">🔄 重連</button>
+          </div>
           <button class="online-away-end-btn" id="onlineAwayEndBtn" onclick="confirmEndOfflineMatch()">🟡 對手已離線・結束對局</button>
 
           <div class="overlay" id="endOverlay">
@@ -425,6 +429,8 @@
   </div>
 </div>
 
+<div class="xq-guard-toast" id="xqGuardToast"></div>
+
 <!-- 彈窗：暗黑水墨通用提示視窗 -->
 <div class="ink-dialog-backdrop" id="inkDialogModal" onclick="if(event.target===this) closeInkDialog()">
   <div class="ink-dialog-card">
@@ -437,11 +443,11 @@
   </div>
 </div>
 
-<script src="data.js?v=5.0.9"></script>
-<script src="ui.js?v=5.0.9"></script>
-<script src="chess_render.js?v=5.0.9"></script>
-<script src="chess_engine.js?v=5.0.9"></script>
-<script src="chess_online_ai.js?v=5.0.9"></script>
+<script src="data.js?v=5.0.10"></script>
+<script src="ui.js?v=5.0.10"></script>
+<script src="chess_render.js?v=5.0.10"></script>
+<script src="chess_engine.js?v=5.0.10"></script>
+<script src="chess_online_ai.js?v=5.0.10"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>

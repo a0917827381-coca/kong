@@ -6652,3 +6652,83 @@ html, body {
   border-color: #5ea8a0;
   color: #dcf5f1;
 }
+
+
+/* ============================================================================
+   v5.0.10 手機防誤滑返回鎖定 ＋ 斷線重連狀態條
+   ============================================================================ */
+html, body {
+  overscroll-behavior: none;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: none;
+}
+.mobile-shell.in-battle {
+  overscroll-behavior: none;
+  touch-action: none;
+}
+.mobile-shell.in-battle .board-stage,
+.mobile-shell.in-battle .board-viewport {
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+.xq-net-banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 105;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(88, 18, 16, 0.96);
+  border: 1.5px solid #f07167;
+  color: #ffeceb;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.82);
+}
+.xq-net-banner.show { display: inline-flex; }
+.xq-net-banner.reconnected {
+  background: rgba(16, 56, 44, 0.96);
+  border-color: #79c997;
+  color: #dcfce7;
+}
+.xq-net-retry-btn {
+  background: linear-gradient(180deg, #634923, #3d2c14);
+  border: 1px solid #ecd29b;
+  color: #fff3d6;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.xq-net-retry-btn:active { transform: scale(0.94); }
+
+.xq-guard-toast {
+  position: fixed;
+  bottom: 76px;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  z-index: 360;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(18, 17, 15, 0.95);
+  border: 1.5px solid #d4af6a;
+  color: #fff3d6;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.xq-guard-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}

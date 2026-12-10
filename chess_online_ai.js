@@ -752,7 +752,26 @@ async function joinOnlineRoom() {
     const snap = await rRef.once('value');
     const v = snap.val();
     if (!v) { if (msg) msg.textContent = `✕ 找不到房號 ${code}`; return; }
-    if (v.status !== 'waiting') { if (msg) msg.textContent = `✕ 房間 ${code} 已開戰`; return; }
+    if (v.status === 'ended') { if (msg) msg.textContent = `✕ 房間 ${code} 對弈已結束`; return; }
+    if (v.status === 'ready') {
+      // 支援輸入原房號直接重連回斷線對局！
+      const saved = loadOnlineSession();
+      let rejoinTeam = (saved && saved.code === code) ? saved.team : null;
+      if (!rejoinTeam && v.presence) {
+        if (v.presence.enemy && v.presence.enemy.online === false) rejoinTeam = 'enemy';
+        else if (v.presence.player && v.presence.player.online === false) rejoinTeam = 'player';
+      }
+      if (rejoinTeam) {
+        AudioManager.play('taiji');
+        stopArenaShowcase();
+        closeModal('onlineArenaModal');
+        await reconnectToOnlineRoom(code, rejoinTeam, v);
+        return;
+      }
+      if (msg) msg.textContent = `✕ 房間 ${code} 正在對弈中（無離線空位）`;
+      return;
+    }
+    if (v.status !== 'waiting') { if (msg) msg.textContent = `✕ 房間 ${code} 無法加入`; return; }
     await rRef.update({ status: 'ready' });
     onlineRoom.enabled = true; onlineRoom.roomCode = code; onlineRoom.myTeam = 'enemy'; onlineRoom.roomRef = rRef;
     AudioManager.play('taiji');
@@ -765,10 +784,47 @@ async function joinOnlineRoom() {
   }
 }
 
-function startOnlineMatch(startHexIdx, skipDiv = false) {
+function setOnlineNetBanner(mode, text = '') {
+  const el = document.getElementById('xqNetBanner');
+  const txt = document.getElementById('xqNetBannerText');
+  const btn = document.getElementById('xqNetRetryBtn');
+  if (!el || !txt) return;
+  if (mode === 'hide') {
+    el.classList.remove('show', 'reconnected');
+    return;
+  }
+  txt.textContent = text;
+  el.classList.toggle('reconnected', mode === 'ok');
+  if (btn) btn.style.display = (mode === 'offline') ? '' : 'none';
+  el.classList.add('show');
+}
+
+function startOnlineMatch(startHexIdx, skipDiv = false, skipAttachEvents = false) {
   onlineRoom.seq = 0; onlineRoom.seenKeys.clear(); onlineRoom.queue = []; onlineRoom.queueBusy = false; onlineRoom.pendingSnapshot = null;
+  onlineRoom.selfOnline = true;
+  setOnlineNetBanner('hide');
   saveOnlineSession(onlineRoom.roomCode, onlineRoom.myTeam);
-  const evRef = onlineRoom.roomRef.child('events');
+  if (!skipAttachEvents) {
+    attachOnlineEventsListener(onlineRoom.roomRef);
+  }
+  attachOnlineSnapshotListener(onlineRoom.roomRef);
+  setupOnlinePresence();
+  bindOnlineRecoveryHooks();
+  launchXiangqiMatch({
+    mode: 'online',
+    title: `跨機對弈（房號 ${onlineRoom.roomCode}）`,
+    presetHexIdx: startHexIdx,
+    skipDivination: skipDiv,
+    tip: onlineRoom.myTeam === 'player' ? '房主請先親手擲卦定先後手與天時！' : '靜候房主擲卦定先後手與天時！'
+  });
+}
+
+function attachOnlineEventsListener(rRef) {
+  if (!rRef) return;
+  if (onlineRoom.eventsRef && onlineRoom.eventsHandler) {
+    onlineRoom.eventsRef.off('child_added', onlineRoom.eventsHandler);
+  }
+  const evRef = rRef.child('events');
   onlineRoom.eventsRef = evRef;
   onlineRoom.eventsHandler = evRef.on('child_added', snap => {
     const k = snap.key, ev = snap.val();
@@ -778,15 +834,64 @@ function startOnlineMatch(startHexIdx, skipDiv = false) {
     onlineRoom.queue.push(ev);
     processOnlineQueue();
   });
-  attachOnlineSnapshotListener(onlineRoom.roomRef);
-  setupOnlinePresence();
-  launchXiangqiMatch({
-    mode: 'online',
-    title: `跨機對弈（房號 ${onlineRoom.roomCode}）`,
-    presetHexIdx: startHexIdx,
-    skipDivination: skipDiv,
-    tip: onlineRoom.myTeam === 'player' ? '房主請先親手擲卦定先後手與天時！' : '靜候房主擲卦定先後手與天時！'
-  });
+}
+
+// 乾淨無重複事件重播的斷線重連入口
+async function reconnectToOnlineRoom(code, myTeam, roomVal) {
+  const db = getFirebaseDb();
+  if (!db) return;
+  cleanupOnlineListeners(false, true);
+  const rRef = db.ref(`rooms/${code}`);
+  onlineRoom.enabled = true;
+  onlineRoom.roomCode = code;
+  onlineRoom.myTeam = myTeam;
+  onlineRoom.roomRef = rRef;
+
+  const hasSnap = Boolean(roomVal && roomVal.snapshot && Array.isArray(roomVal.snapshot.units));
+  const hasDiv = Boolean(roomVal && roomVal.divination && roomVal.divination.result);
+  const skipDiv = hasSnap || hasDiv;
+
+  // 1. 先載入場景但暫不掛載 child_added，避免歷史事件重複播放！
+  startOnlineMatch(roomVal?.startHexIdx || 0, skipDiv, true);
+
+  // 2. 先讀取既有 events 全部塞進 seenKeys（防重播歷史舊棋步）
+  try {
+    const evSnap = await rRef.child('events').once('value');
+    const evMap = evSnap.val() || {};
+    let hasForfeitFromFoe = false;
+    Object.keys(evMap).forEach(k => {
+      onlineRoom.seenKeys.add(k);
+      const ev = evMap[k];
+      if (ev && ev.seq > onlineRoom.seq) onlineRoom.seq = ev.seq;
+      if (ev && ev.type === 'forfeit' && ev.sender !== myTeam) hasForfeitFromFoe = true;
+    });
+    if (hasForfeitFromFoe) {
+      clearOnlineSession();
+      gameState = STATE.GAME_OVER;
+      document.getElementById('endTitle').textContent = '🏆 對手已認輸・不戰而勝！';
+      document.getElementById('endSubtitle').textContent = '對方在你離線期間已撤退離場。';
+      document.getElementById('endOverlay').classList.add('show');
+      return;
+    }
+  } catch (e) {}
+
+  // 3. 還原最新快照（或已完成的卜卦結果）
+  if (hasSnap) {
+    applyOnlineSnapshot(roomVal.snapshot);
+  } else if (hasDiv) {
+    hexIndex = (typeof roomVal.divination.hexIdx === 'number') ? roomVal.divination.hexIdx : 0;
+    activeTeam = (roomVal.divination.result === 'yang') ? 'player' : 'enemy';
+    awaitingOpeningDivination = false;
+    gameState = STATE.TURN;
+    renderAll();
+  }
+
+  // 4. 歷史事件已去重，現在安全掛載即時事件監聽
+  attachOnlineEventsListener(rRef);
+  if (typeof showBriefToast === 'function') {
+    showBriefToast(`⚡ 已重連房號 ${code}（第 ${plyCount} 手）`, 2200);
+  }
+  addLog(`⚡ 已成功重連至房號 ${code}（目前第 ${plyCount} 手）！`, 'taiji');
 }
 
 function sendOnlineEvent(obj) {
@@ -825,7 +930,6 @@ function attachOnlineSnapshotListener(rRef) {
       onlineRoom.pendingSnapshot = val;
       return;
     }
-    // 延遲 500ms 給正常動畫事件優先重播；若 500ms 後仍落後則自動快照自癒，徹底杜絕卡死！
     onlineRoom.pendingSnapshot = val;
     setTimeout(() => flushPendingOnlineSnapshot(), 520);
   });
@@ -865,21 +969,92 @@ function applyOnlineSnapshot(sn) {
   postMoveUnitId = null; postMoveTargets = []; remotePostMovePending = false;
   swapModeUnitId = null; swapTargetIds = [];
   actionLockBusy = false;
+  awaitingOpeningDivination = false;
   gameState = STATE.TURN;
   const chk = checkKingUnderThreat(activeTeam);
   checkedKingPos = chk ? { r: chk.king.r, c: chk.king.c } : null;
   renderAll();
 }
 
-async function manualSyncOnlineBoard() {
-  if (!isOnlineMode() || !onlineRoom.roomRef) return;
+let _recoveryInFlight = false;
+async function recoverOnlineConnection(manual = false) {
+  if (!isOnlineMode() || !onlineRoom.roomRef || gameState === STATE.GAME_OVER || _recoveryInFlight) return;
+  _recoveryInFlight = true;
   try {
-    const sn = (await onlineRoom.roomRef.child('snapshot').once('value')).val();
-    if (sn && Array.isArray(sn.units)) {
-      applyOnlineSnapshot(sn);
-      addLog('🔄 已從雲端同步最新棋盤狀態！', 'taiji');
+    const db = getFirebaseDb();
+    if (db && typeof db.goOnline === 'function') db.goOnline();
+    if (manual) setOnlineNetBanner('offline', '🔄 正在重新連線並同步棋盤…');
+
+    const myPres = onlineRoom.roomRef.child(`presence/${onlineRoom.myTeam}`);
+    myPres.onDisconnect().set({ online: false, ts: Date.now() }).catch(() => {});
+    await myPres.set({ online: true, ts: Date.now() }).catch(() => {});
+
+    // 同步雲端最新房間狀態與快照
+    const roomSnap = await onlineRoom.roomRef.once('value');
+    const v = roomSnap.val();
+    if (!v) return;
+    if (v.events) {
+      let foeForfeit = false;
+      Object.keys(v.events).forEach(k => {
+        onlineRoom.seenKeys.add(k);
+        const ev = v.events[k];
+        if (ev && ev.type === 'forfeit' && ev.sender !== onlineRoom.myTeam) foeForfeit = true;
+      });
+      if (foeForfeit) {
+        clearOnlineSession();
+        gameState = STATE.GAME_OVER;
+        setOnlineNetBanner('hide');
+        document.getElementById('endTitle').textContent = '🏆 對手認輸・不戰而勝！';
+        document.getElementById('endSubtitle').textContent = '對方已主動撤退離場。';
+        document.getElementById('endOverlay').classList.add('show');
+        return;
+      }
     }
-  } catch (e) {}
+    if (v.snapshot && Array.isArray(v.snapshot.units)) {
+      const sn = v.snapshot;
+      if (manual || (sn.plyCount || 1) > plyCount || ((sn.plyCount || 1) === plyCount && (sn.activeTeam !== activeTeam || sn.hexIndex !== hexIndex))) {
+        applyOnlineSnapshot(sn);
+      }
+    }
+    setOnlineNetBanner('ok', `✅ 已重新連線（第 ${plyCount} 手）`);
+    setTimeout(() => setOnlineNetBanner('hide'), 1800);
+    if (manual && typeof showBriefToast === 'function') {
+      showBriefToast(`✅ 棋盤已同步至第 ${plyCount} 手`, 1800);
+    }
+  } catch (e) {
+    if (manual) setOnlineNetBanner('offline', '🔴 重連失敗，請確認網路後再點重連');
+  } finally {
+    _recoveryInFlight = false;
+  }
+}
+
+async function manualSyncOnlineBoard() {
+  if (!isOnlineMode() || !onlineRoom.roomRef) {
+    if (typeof showBriefToast === 'function') showBriefToast('目前非連線對弈模式', 1600);
+    return;
+  }
+  await recoverOnlineConnection(true);
+}
+
+let _onlineRecoveryHooksBound = false;
+function bindOnlineRecoveryHooks() {
+  if (_onlineRecoveryHooksBound) return;
+  _onlineRecoveryHooksBound = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && isOnlineMode() && currentScene === 'battle' && gameState !== STATE.GAME_OVER) {
+      recoverOnlineConnection(false);
+    }
+  });
+  window.addEventListener('online', () => {
+    if (isOnlineMode() && currentScene === 'battle' && gameState !== STATE.GAME_OVER) {
+      recoverOnlineConnection(false);
+    }
+  });
+  window.addEventListener('offline', () => {
+    if (isOnlineMode() && currentScene === 'battle' && gameState !== STATE.GAME_OVER) {
+      setOnlineNetBanner('offline', '🔴 網路已中斷，等待恢復自動重連…');
+    }
+  });
 }
 
 async function processOnlineQueue() {
@@ -895,15 +1070,11 @@ async function processOnlineQueue() {
       if (ev.seq && ev.seq > onlineRoom.seq) onlineRoom.seq = ev.seq;
       onlineRoom.isReplaying = true;
       try {
-        // 重播前校對天時卦象，避免兩端卦象不同步導致誤判
-        if (typeof ev.hexIndex === 'number' && ev.type === 'move') {
-          hexIndex = ev.hexIndex;
-        }
-        if (typeof ev.hexCountdown === 'number' && ev.type === 'move') {
-          hexCountdown = ev.hexCountdown;
-        }
+        if (typeof ev.hexIndex === 'number' && ev.type === 'move') hexIndex = ev.hexIndex;
+        if (typeof ev.hexCountdown === 'number' && ev.type === 'move') hexCountdown = ev.hexCountdown;
         if (ev.type === 'forfeit') {
           clearOnlineSession();
+          if (onlineRoom.roomRef) onlineRoom.roomRef.update({ status: 'ended' }).catch(() => {});
           gameState = STATE.GAME_OVER;
           document.getElementById('endTitle').textContent = '🏆 對手認輸・不戰而勝！';
           document.getElementById('endSubtitle').textContent = '對方已主動撤退離場。';
@@ -967,10 +1138,24 @@ function setupOnlinePresence() {
   const foeT = onlineRoom.myTeam === 'player' ? 'enemy' : 'player';
   const foePres = onlineRoom.roomRef.child(`presence/${foeT}`);
   onlineRoom.connRef = db.ref('.info/connected');
+  let everConnected = false;
   onlineRoom.connHandler = onlineRoom.connRef.on('value', s => {
-    if (s.val()) {
+    const connected = Boolean(s.val());
+    if (connected) {
       myPres.onDisconnect().set({ online: false, ts: Date.now() }).catch(() => {});
       myPres.set({ online: true, ts: Date.now() }).catch(() => {});
+      if (everConnected && !onlineRoom.selfOnline && currentScene === 'battle' && gameState !== STATE.GAME_OVER) {
+        recoverOnlineConnection(false);
+      } else {
+        setOnlineNetBanner('hide');
+      }
+      everConnected = true;
+      onlineRoom.selfOnline = true;
+    } else if (everConnected) {
+      onlineRoom.selfOnline = false;
+      if (currentScene === 'battle' && gameState !== STATE.GAME_OVER) {
+        setOnlineNetBanner('offline', '🔴 網路已中斷，正在自動重連…');
+      }
     }
   });
   onlineRoom.foePresRef = foePres;
@@ -996,6 +1181,7 @@ function confirmEndOfflineMatch() {
     actions: [
       { label: '繼續等待' },
       { label: '結束並判勝', cls: 'primary', onClick: () => {
+        if (onlineRoom.roomRef) onlineRoom.roomRef.update({ status: 'ended' }).catch(() => {});
         gameState = STATE.GAME_OVER; clearOnlineSession();
         document.getElementById('endTitle').textContent = '🏆 對手逾時離線・獲勝！';
         document.getElementById('endSubtitle').textContent = '對手離線逾時未歸，已結束本局。';
@@ -1012,34 +1198,17 @@ async function checkPendingOnlineReconnect() {
   if (!db) return;
   try {
     const v = (await db.ref(`rooms/${sess.code}`).once('value')).val();
-    if (!v || v.status !== 'ready' || !v.snapshot) { clearOnlineSession(); return; }
+    if (!v || v.status !== 'ready') { clearOnlineSession(); return; }
     showInkDialog({
       seal: '連', sealTone: 'info', title: `偵測到未結束的象棋對弈（房號 ${sess.code}）`,
       bodyHtml: `是否立即重連回到房號 <strong>${sess.code}</strong> 的戰局？`,
       actions: [
         { label: '放棄', cls: 'danger', onClick: () => clearOnlineSession() },
-        { label: '⚡ 立即重連', cls: 'primary', onClick: () => {
-          onlineRoom.enabled = true; onlineRoom.roomCode = sess.code; onlineRoom.myTeam = sess.team;
-          onlineRoom.roomRef = db.ref(`rooms/${sess.code}`);
-          startOnlineMatch(v.startHexIdx || 0, true);
-          const sn = v.snapshot;
-          if (sn && Array.isArray(sn.units)) {
-            plyCount = sn.plyCount || 1; activeTeam = sn.activeTeam || 'player';
-            hexIndex = sn.hexIndex || 0; hexCountdown = sn.hexCountdown || HEX_ROTATE_PLIES;
-            graveyard = sn.graveyard || { player: [], enemy: [] };
-            units = sn.units.map(su => {
-              const p = createPiece(su.heroId, su.team, su.r, su.c);
-              Object.assign(p, su);
-              return p;
-            });
-            renderAll();
-          }
-        }}
+        { label: '⚡ 立即重連', cls: 'primary', onClick: () => reconnectToOnlineRoom(sess.code, sess.team, v) }
       ]
     });
   } catch (e) {}
 }
-
 
 // ============================================================================
 // 三、 演武之塔・實時像素演武台（15 位孔門名將真實精靈圖輪流施展專屬大絕）

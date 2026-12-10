@@ -254,8 +254,36 @@ function switchScene(scene) {
   if (nCamp) nCamp.classList.toggle('active', scene === 'camp');
   if (scene === 'camp') renderCampScene();
   if (scene === 'tower') renderTowerScene();
-  if (scene === 'battle' && typeof resizeBoard === 'function') resizeBoard();
+  if (scene === 'battle') {
+    if (typeof resizeBoard === 'function') resizeBoard();
+    armBattleHistoryGuard();
+  }
   updateGlobalNav();
+}
+
+let _battleHistoryGuardBound = false;
+function armBattleHistoryGuard() {
+  try {
+    if (!history.state || !history.state.lunyuBattleGuard) {
+      history.pushState({ lunyuBattleGuard: true }, '', window.location.href);
+    }
+  } catch (e) {}
+  if (_battleHistoryGuardBound) return;
+  _battleHistoryGuardBound = true;
+  window.addEventListener('popstate', () => {
+    if (currentScene === 'battle' && typeof gameState !== 'undefined' && gameState !== STATE.GAME_OVER) {
+      try { history.pushState({ lunyuBattleGuard: true }, '', window.location.href); } catch (e) {}
+      if (typeof showBriefToast === 'function') {
+        showBriefToast('🔒 對戰中已鎖定返回手勢，若要離場請點右上角 ☰', 2200);
+      }
+    }
+  });
+  window.addEventListener('beforeunload', e => {
+    if (currentScene === 'battle' && typeof isOnlineMode === 'function' && isOnlineMode() && typeof gameState !== 'undefined' && gameState !== STATE.GAME_OVER) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
 }
 
 function updateGlobalNav() {

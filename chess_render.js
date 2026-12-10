@@ -174,6 +174,44 @@ function initBoardPointerControls() {
   };
   vp.addEventListener('pointerup', finishPointer);
   vp.addEventListener('pointercancel', finishPointer);
+
+  // 鎖定棋盤區域的瀏覽器預設觸控捲動與下拉重整（iOS Safari / Android Chrome）
+  vp.addEventListener('touchmove', e => {
+    if (e.target.closest('.overlay, .modal-sheet')) return;
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+
+  initMobileSwipeBackGuard();
+}
+
+let _mobileSwipeGuardBound = false;
+function initMobileSwipeBackGuard() {
+  if (_mobileSwipeGuardBound) return;
+  _mobileSwipeGuardBound = true;
+  // 針對 iOS Safari 邊緣左／右滑觸發上一頁／下一頁：在左右 32px 邊緣攔截 touchstart
+  document.addEventListener('touchstart', e => {
+    if (currentScene !== 'battle') return;
+    if (!e.touches || e.touches.length !== 1) return;
+    if (e.target.closest('.modal-sheet, .ink-dialog-card, .log-box, input, textarea, button')) return;
+    const x = e.touches[0].clientX;
+    const w = window.innerWidth || document.documentElement.clientWidth || 400;
+    if (x <= 32 || x >= w - 32) {
+      if (e.cancelable) e.preventDefault();
+    }
+  }, { passive: false });
+}
+
+let _guardToastTimer = null;
+function showBriefToast(msg, dur = 2000) {
+  const el = document.getElementById('xqGuardToast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  if (_guardToastTimer) clearTimeout(_guardToastTimer);
+  _guardToastTimer = setTimeout(() => {
+    el.classList.remove('show');
+    _guardToastTimer = null;
+  }, dur);
 }
 
 // ---- 擊飛出場動畫系統（不留透明屍體，被吃直接翻滾轟飛出畫面） ----

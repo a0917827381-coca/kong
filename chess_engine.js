@@ -1001,7 +1001,10 @@ function checkWinAfterCapture() {
       persistSave();
     }
   }
-  if (isOnlineMode()) clearOnlineSession();
+  if (isOnlineMode()) {
+    if (onlineRoom.roomRef) onlineRoom.roomRef.update({ status: 'ended' }).catch(() => {});
+    clearOnlineSession();
+  }
 
   document.getElementById('endResultStamp').textContent = iWon ? '勝' : '敗';
   document.getElementById('endResultStamp').className = 'summary-result-stamp' + (iWon ? '' : ' defeat');
