@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語象棋・墨韻》v5.0.1 — 八卦變局・無雙處刑象棋</title>
+<title>《論語象棋・墨韻》v5.0.2 — 八卦變局・無雙處刑象棋</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5.0.1">
+<link rel="stylesheet" href="style.css?v=5.0.2">
 </head>
 <body>
 
@@ -251,35 +251,45 @@
   </div>
 </div>
 
-<!-- 彈窗：演武之塔 4 碼跨機連線（免選角，直接 15v15 論語象棋開弈） -->
+<!-- 彈窗：演武之塔 4 碼跨機連線（中央實景像素演武台：15 名將輪流施展專屬大絕） -->
 <div class="modal-backdrop center" id="onlineArenaModal" onclick="if(event.target===this) closeOnlineArenaModal()">
-  <div class="modal-sheet briefing-modal-sheet">
-    <div class="pvp-stage-head">
+  <div class="modal-sheet briefing-modal-sheet xq-arena-modal">
+    <div class="pvp-stage-head xq-arena-head">
       <div class="pvp-stage-title-wrap">
-        <h3>⚔️ 演武之塔・4 碼跨機對弈</h3>
+        <span class="xq-arena-seal">武</span>
+        <div>
+          <h3>演武之塔・論語象棋</h3>
+          <div class="xq-arena-sub">15v15 公平對稱・每 4 手輪轉八純卦・斬首孔子勝</div>
+        </div>
       </div>
       <button type="button" class="pvp-head-circle-btn" onclick="closeOnlineArenaModal()" title="關閉">✕</button>
     </div>
 
-    <div class="xq-arena-intro">
-      <div><strong>15v15 論語象棋・公平對稱開局</strong></div>
-      <div style="font-size:0.74rem; color:#cfc7b8; margin-top:4px; line-height:1.5;">
-        無需繁瑣選角與養成！雙方各自統率 15 位孔門名將（1 帥・2 仕・2 相・2 車・2 馬・2 炮・4 兵），每 4 手輪轉八純卦，<strong>吃掉對方【帥・孔子】即勝</strong>！
+    <!-- 中央實時像素演武台（使用遊戲內真實 15 名將精靈圖輪流施展大絕） -->
+    <div class="xq-stage-showcase" id="xqStageShowcase" onclick="nextArenaShowcaseHero()" title="點擊切換下一位名將演武">
+      <canvas id="arenaStageCanvas" class="xq-stage-canvas" width="420" height="214"></canvas>
+      <div class="xq-stage-top-bar">
+        <span class="xq-stage-badge" id="arenaStageHeroTag">帥・孔子</span>
+        <span class="xq-stage-counter" id="arenaStageCounter">1 / 15・點擊切角 ›</span>
+      </div>
+      <div class="xq-stage-ult-banner" id="arenaStageUltBanner">
+        <span class="xq-stage-ult-name" id="arenaStageUltName">朝聞道，夕死可矣</span>
+        <span class="xq-stage-skill-line" id="arenaStageSkillLine">韋編三絕：改寫天時卦象</span>
       </div>
     </div>
 
-    <div id="pvpOnlineIdleView" style="display:flex; flex-direction:column; gap:8px; margin-top:6px;">
+    <div id="pvpOnlineIdleView" class="xq-arena-actions">
       <button class="btn primary pvp-create-btn" id="btnCreateOnlineRoom" onclick="createOnlineRoom()">🏠 建立 4 碼房間（執先手・南軍）</button>
       <div class="pvp-join-row">
         <input class="pvp-room-input" id="pvpJoinCodeInput" type="tel" maxlength="4" placeholder="輸入 4 碼房號" inputmode="numeric">
         <button class="btn gold pvp-join-btn" id="btnJoinOnlineRoom" onclick="joinOnlineRoom()">🚪 加入對弈</button>
       </div>
-      <button class="btn" style="width:100%;" onclick="closeOnlineArenaModal(); startTowerFloor(9);">🤖 單機快速對弈（15v15 陰陽演武）</button>
+      <button class="btn xq-arena-ai-btn" onclick="closeOnlineArenaModal(); startTowerFloor(9);">🤖 單機快速對弈（15v15 陰陽演武）</button>
       <div id="pvpOnlineStatusMsg" class="pvp-status-msg"></div>
     </div>
 
-    <div id="pvpOnlineWaitingView" style="display:none; flex-direction:column; gap:8px; text-align:center; margin-top:6px;">
-      <div style="font-size:0.76rem; color:#8ec9c2; font-weight:800;">房間已建立！請將 4 碼房號傳給對手：</div>
+    <div id="pvpOnlineWaitingView" style="display:none; flex-direction:column; gap:8px; text-align:center; margin-top:4px;">
+      <div style="font-size:0.76rem; color:#8ec9c2; font-weight:800;">房間已建立！等待對手同時觀賞名將演武：</div>
       <div class="pvp-room-code-big" id="pvpHostedCodeDisplay">----</div>
       <div style="font-size:0.74rem; color:#ecd29b;">⏳ 等待對手輸入房號加入中…</div>
       <div class="row-between" style="gap:6px;">
@@ -426,11 +436,11 @@
   </div>
 </div>
 
-<script src="data.js?v=5.0.1"></script>
-<script src="ui.js?v=5.0.1"></script>
-<script src="chess_render.js?v=5.0.1"></script>
-<script src="chess_engine.js?v=5.0.1"></script>
-<script src="chess_online_ai.js?v=5.0.1"></script>
+<script src="data.js?v=5.0.2"></script>
+<script src="ui.js?v=5.0.2"></script>
+<script src="chess_render.js?v=5.0.2"></script>
+<script src="chess_engine.js?v=5.0.2"></script>
+<script src="chess_online_ai.js?v=5.0.2"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>
