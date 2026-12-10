@@ -6220,3 +6220,204 @@ html, body {
     border: 1.5px solid #c9a45c;
     color: #fff3d6;
   }
+
+
+/* ============================================================================
+   《論語象棋・墨韻》v5.0 — 9×10 象棋戰場、楚河漢界、九宮格、棋座方印與預告標籤
+   ============================================================================ */
+.xq-camera-layer { width: 1152px !important; height: 1280px !important; }
+.xq-board-wrap { width: 1152px !important; height: 1280px !important; }
+.xq-grid-layer {
+  grid-template-columns: repeat(9, 128px) !important;
+  grid-template-rows: repeat(10, 128px) !important;
+  width: 1152px !important; height: 1280px !important;
+}
+.xq-unit-canvas { width: 1152px !important; height: 1280px !important; z-index: 16; }
+.xq-vfx-canvas { width: 1152px !important; height: 1280px !important; z-index: 56; }
+.xq-board-svg {
+  position: absolute; left: 0; top: 0; width: 1152px; height: 1280px;
+  pointer-events: none; z-index: 5;
+}
+
+/* 楚河漢界水墨橫幅 */
+.xq-river-banner {
+  position: absolute; left: 0; top: 618px; width: 1152px; height: 44px;
+  display: flex; align-items: center; justify-content: center; gap: 110px;
+  background: linear-gradient(90deg, rgba(16,24,30,0.82), rgba(28,46,56,0.92), rgba(16,24,30,0.82));
+  border-top: 2px solid rgba(212,175,106,0.55);
+  border-bottom: 2px solid rgba(212,175,106,0.55);
+  font-family: var(--font-serif); font-size: 26px; font-weight: 900; letter-spacing: 14px;
+  color: rgba(236,210,155,0.88);
+  text-shadow: 0 2px 8px rgba(0,0,0,0.95);
+  pointer-events: none; z-index: 6;
+}
+.xq-viewport[data-hex="kan"] .xq-river-banner {
+  background: linear-gradient(90deg, rgba(10,48,74,0.92), rgba(22,118,168,0.95), rgba(10,48,74,0.92));
+  border-color: #7dd3fc; color: #e0f2fe;
+  box-shadow: 0 0 24px rgba(56,189,248,0.65);
+}
+.xq-river-glyph { font-size: 28px; letter-spacing: 0; color: #ecd29b; }
+
+/* 九宮格與格位提示 */
+.tile.xq-palace {
+  box-shadow: inset 0 0 20px rgba(212,175,106,0.18);
+}
+.xq-viewport[data-hex="gen"] .tile.xq-palace {
+  box-shadow: inset 0 0 28px rgba(236,210,155,0.45), inset 0 0 0 2px rgba(236,210,155,0.5);
+}
+.tile.xq-move-dot::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 30px; height: 30px; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(142,201,194,0.92) 0%, rgba(110,168,161,0.4) 70%, transparent 100%);
+  border: 2px solid #ecd29b;
+  box-shadow: 0 0 12px rgba(142,201,194,0.85);
+}
+.tile.xq-post-move::after {
+  content: '移'; position: absolute; left: 50%; top: 50%;
+  width: 44px; height: 44px; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(240,164,93,0.88); color: #12100d;
+  font-family: var(--font-serif); font-size: 22px; font-weight: 900;
+  border: 2px solid #fff5dc; box-shadow: 0 0 16px rgba(240,164,93,0.9);
+}
+.tile.xq-swap-target {
+  background: rgba(212,175,106,0.28) !important;
+  box-shadow: inset 0 0 0 3px #ecd29b;
+}
+.tile.xq-last-from { box-shadow: inset 0 0 0 3px rgba(236,210,155,0.45); }
+.tile.xq-last-to { box-shadow: inset 0 0 0 4px rgba(236,210,155,0.82); }
+.tile.xq-check-king {
+  animation: xqCheckPulse 0.7s infinite alternate;
+  box-shadow: inset 0 0 0 5px #ff4d4f, inset 0 0 30px rgba(255,77,79,0.65);
+}
+@keyframes xqCheckPulse {
+  from { box-shadow: inset 0 0 0 4px #ff4d4f, inset 0 0 16px rgba(255,77,79,0.5); }
+  to   { box-shadow: inset 0 0 0 6px #ffd166, inset 0 0 34px rgba(255,77,79,0.92); }
+}
+
+/* 棋子極簡 HUD（無血條、無戰意條；僅留方印＋陰陽點＋狀態／預告標） */
+.xq-hud {
+  position: absolute; left: 0; top: 0; width: 128px; height: 128px;
+  pointer-events: none; z-index: 24;
+  transition: transform 0.12s ease;
+}
+.xq-hud.gliding { transition: none !important; }
+.xq-stamp-badge {
+  position: absolute; left: 6px; bottom: 6px;
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 6px; border-radius: 6px;
+  font-family: var(--font-serif); font-size: 18px; font-weight: 900; line-height: 1.1;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.85);
+}
+.xq-stamp-badge.ally {
+  background: linear-gradient(135deg, #133633, #0b201f);
+  border: 2px solid #8ec9c2; color: #f5efe2;
+}
+.xq-stamp-badge.foe {
+  background: linear-gradient(135deg, #421414, #260a0a);
+  border: 2px solid #f07167; color: #ffeceb;
+}
+.xq-yy-dot {
+  width: 11px; height: 11px; border-radius: 50%; display: inline-block;
+  border: 1px solid rgba(0,0,0,0.65);
+}
+.xq-yy-dot.yang { background: radial-gradient(circle, #ffe49e, #d97706); }
+.xq-yy-dot.yin  { background: radial-gradient(circle, #a5f3fc, #0284c7); }
+.xq-yy-dot.dual { background: linear-gradient(90deg, #ffe49e 50%, #38bdf8 50%); }
+
+.xq-status-pill {
+  position: absolute; right: 4px; bottom: 6px;
+  padding: 2px 6px; border-radius: 5px;
+  font-size: 13px; font-weight: 900; line-height: 1.1;
+  background: rgba(12,12,14,0.92); border: 1.5px solid #93c5fd; color: #e0f2fe;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.8);
+}
+.xq-status-pill.charm { border-color: #f472b6; color: #fbcfe8; }
+.xq-status-pill.sealed { border-color: #a8a29e; color: #d6d3d1; }
+
+.xq-taiji-ring {
+  position: absolute; left: 50%; top: 50%; width: 108px; height: 108px;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  border: 2px dashed rgba(236,210,155,0.72);
+  box-shadow: 0 0 14px rgba(236,210,155,0.45);
+  pointer-events: none;
+}
+
+/* 盤面誠實預告標籤（吃／反殺／同歸／替死／彈回／免疫） */
+.xq-preview-tag {
+  position: absolute; left: 50%; top: -6px; transform: translateX(-50%);
+  padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  font-family: var(--font-serif); font-size: 17px; font-weight: 900;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.9);
+  animation: xqTagBob 0.7s infinite alternate;
+  z-index: 35;
+}
+@keyframes xqTagBob {
+  from { transform: translateX(-50%) translateY(0); }
+  to   { transform: translateX(-50%) translateY(-4px); }
+}
+.xq-preview-tag.kill { background: linear-gradient(135deg, #b91c1c, #7f1d1d); border: 2px solid #fde68a; color: #fff; }
+.xq-preview-tag.counter { background: linear-gradient(135deg, #7e22ce, #4c1d95); border: 2px solid #f472b6; color: #fdf4ff; }
+.xq-preview-tag.mutual { background: linear-gradient(135deg, #c2410c, #7c2d12); border: 2px solid #fed7aa; color: #fff7ed; }
+.xq-preview-tag.sub_kill { background: linear-gradient(135deg, #0369a1, #0c4a6e); border: 2px solid #bae6fd; color: #f0f9ff; }
+.xq-preview-tag.bounce { background: linear-gradient(135deg, #78716c, #44403c); border: 2px solid #e7e5e4; color: #fafaf9; }
+.xq-preview-tag.immune { background: rgba(24,24,27,0.94); border: 2px solid #a1a1aa; color: #e4e4e7; }
+
+/* 頂部與底部微調 */
+.xq-top-bar { padding: 6px 8px !important; }
+.xq-turn-strip { justify-content: space-between; gap: 6px; }
+.xq-grave-btn {
+  background: rgba(24,22,19,0.92); border: 1px solid #6e5938; color: #ecd29b;
+  border-radius: 999px; padding: 3px 10px; font-size: 0.72rem; font-weight: 800; cursor: pointer;
+}
+.xq-bottom-capsule { min-height: 58px; gap: 6px; }
+.xq-skill-action-btn {
+  background: linear-gradient(135deg, #5c3b14, #2f1d09);
+  border: 1.5px solid #ecd29b; color: #fff4dc;
+  border-radius: 8px; padding: 6px 10px; font-size: 0.76rem; font-weight: 900;
+  cursor: pointer; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+.xq-skill-action-btn:active { transform: scale(0.96); }
+.xq-skill-action-btn.stay {
+  background: linear-gradient(135deg, #27343a, #151c20); border-color: #8ec9c2; color: #e6f7f5;
+}
+.xq-arena-intro {
+  background: rgba(18,16,13,0.9); border: 1px solid #6e5938; border-radius: 8px;
+  padding: 10px 12px; color: #ecd29b; font-size: 0.82rem;
+}
+.xq-revive-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0;
+}
+.xq-revive-card {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 6px; border-radius: 8px; cursor: pointer;
+  background: rgba(20,24,22,0.92); border: 1.5px solid #5ba89e; color: #f5efe2;
+}
+.xq-revive-card:hover { border-color: #ecd29b; }
+.xq-compendium-card {
+  padding: 12px !important; display: flex; flex-direction: column; gap: 10px;
+}
+.xq-hero-sheet {
+  display: flex; flex-direction: column; gap: 10px;
+}
+.xq-hero-top {
+  display: flex; align-items: center; gap: 12px;
+  background: radial-gradient(circle at 20% 50%, rgba(212,175,106,0.16), rgba(14,13,11,0.9));
+  border: 1px solid rgba(212,175,106,0.45); border-radius: 10px; padding: 10px 12px;
+}
+.xq-hero-stamp-big {
+  width: 44px; height: 44px; border-radius: 8px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-serif); font-size: 1.45rem; font-weight: 900;
+  background: linear-gradient(135deg, #2d2213, #171109);
+  border: 2px solid #ecd29b; color: #ffe7b3;
+}
+.xq-hero-box {
+  background: rgba(18,17,15,0.92); border: 1px solid rgba(212,175,106,0.28);
+  border-radius: 8px; padding: 10px 12px; font-size: 0.8rem; line-height: 1.55; color: #eae3d5;
+}
+.xq-hero-box-title {
+  font-size: 0.72rem; font-weight: 900; color: #ecd29b; margin-bottom: 4px; letter-spacing: 1px;
+}

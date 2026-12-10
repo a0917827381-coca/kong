@@ -3,25 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語戰棋・墨韻》v4.4.1 — 雙塔演武・八純卦實景戰場</title>
+<title>《論語象棋・墨韻》v5.0 — 八卦變局・無雙處刑象棋</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4.4.1">
+<link rel="stylesheet" href="style.css?v=5.0.0">
 </head>
 <body>
 
-<!-- 嚴禁社群內建瀏覽器（LINE / Facebook / Instagram / Threads）阻擋層 -->
+<!-- 嚴禁社群內建瀏覽器阻擋層 -->
 <div class="iab-blocker" id="iabBlocker" role="dialog" aria-modal="true">
   <div class="iab-card">
     <div class="iab-seal">禁</div>
     <h2 class="iab-title">請使用系統瀏覽器開啟</h2>
     <div class="iab-app-badge" id="iabAppBadge">偵測到：社群內建瀏覽器</div>
     <p class="iab-desc">
-      《論語戰棋・墨韻》為全螢幕對戰戰棋。<br>
-      為避免<strong>連線中斷</strong>與<strong>觸控排版異常</strong>，本遊戲嚴禁於 LINE、Facebook、Instagram、Threads（脆）內建瀏覽器直接遊玩。
+      《論語象棋・墨韻》為全螢幕對弈戰棋。<br>
+      為避免<strong>連線中斷</strong>與<strong>觸控排版異常</strong>，請改由 Safari 或 Chrome 開啟遊玩。
     </p>
     <div class="iab-guide-box" id="iabGuideBox"></div>
     <div class="iab-actions">
@@ -33,26 +33,26 @@
   </div>
 </div>
 
-<!-- 進場資源嚴格預載頁（方案 A：全 24 張核心圖檔載完才放行，絕不空白） -->
+<!-- 進場資源預載頁 -->
 <div class="boot-loader" id="bootLoader" role="status" aria-live="polite">
   <div class="boot-loader-card">
     <div class="boot-emblem" aria-hidden="true">
       <div class="boot-emblem-ring"></div>
       <div class="boot-emblem-core">☯</div>
     </div>
-    <div class="boot-title">論語戰棋・墨韻</div>
-    <div class="boot-sub">雙塔演武・開卷展圖</div>
+    <div class="boot-title">論語象棋・墨韻</div>
+    <div class="boot-sub">楚河漢界・八卦變局・無雙處刑</div>
     <div class="boot-progress-wrap">
       <div class="boot-progress-track">
         <div class="boot-progress-fill" id="bootProgressFill" style="width:0%;"></div>
       </div>
       <div class="boot-progress-meta">
         <span id="bootProgressLabel">正在展開輿圖與名將卷軸…</span>
-        <span class="boot-progress-nums"><strong id="bootProgressPct">0%</strong>（<span id="bootProgressCount">0/24</span>）</span>
+        <span class="boot-progress-nums"><strong id="bootProgressPct">0%</strong>（<span id="bootProgressCount">0/18</span>）</span>
       </div>
     </div>
     <div class="boot-slow-box" id="bootSlowBox" style="display:none;">
-      <div class="boot-slow-msg">⏳ 目前網路較慢，仍在等待完整圖檔載入（絕不以空白畫面進場）…</div>
+      <div class="boot-slow-msg">⏳ 目前網路較慢，仍在載入完整圖檔…</div>
       <button type="button" class="btn sm gold" onclick="window.location.reload()">🔄 重新載入</button>
     </div>
   </div>
@@ -61,41 +61,38 @@
 <div class="mobile-shell">
   <!-- 頂部極簡狀態列 -->
   <div class="top-header">
-    <div class="brand-title">論語戰棋・墨韻</div>
+    <div class="brand-title">論語象棋・墨韻</div>
     <div class="res-pills">
       <span class="pill gold" id="navTowerProg">試煉: 0/10</span>
       <button class="icon-btn" id="btnSound" onclick="toggleSound()" title="開關音效">🔊</button>
     </div>
   </div>
 
-  <!-- ==================== 場景 1：春秋雙塔輿圖（自繪水墨實景底圖＋動態雙塔題牌） ==================== -->
+  <!-- ==================== 場景 1：春秋雙塔輿圖 ==================== -->
   <div class="scene active" id="sceneMap">
     <div class="map-scene-wrap">
       <div class="map-frame twin-tower-frame" id="twinMapFrame">
         <div class="twin-map-header">
           <div class="map-watermark">春秋雙塔輿圖</div>
-          <span class="twin-map-sub">點擊高塔直接開戰</span>
+          <span class="twin-map-sub">論語象棋・點擊高塔開弈</span>
         </div>
 
-        <!-- 自繪國潮水墨雙塔輿圖底圖（自動容錯載入 map_twin_towers.png / .jpg） -->
         <div class="twin-map-canvas-wrap" id="twinMapCanvasWrap">
           <img id="twinMapBgImg" class="twin-map-bg-img" alt="春秋雙塔輿圖">
 
-          <!-- 上方熱區：天道之塔（點塔身或題牌皆可登塔） -->
           <button type="button" class="twin-map-hotspot tiandao" id="hotspotTiandao" onclick="openTowerEntry()" aria-label="進入天道之塔">
             <span class="tm-hit-aura" aria-hidden="true"></span>
             <span class="tm-plaque tiandao">
               <span class="tm-plaque-title">🗼 天道之塔</span>
-              <span class="tm-plaque-sub" id="mapTowerBadge">十重卦陣練手・0/10 已破</span>
+              <span class="tm-plaque-sub" id="mapTowerBadge">八重殘局＋雙重滿局・0/10 已破</span>
             </span>
           </button>
 
-          <!-- 下方熱區：演武之塔（點塔身或題牌皆可開房／加入） -->
-          <button type="button" class="twin-map-hotspot yanwu" id="hotspotYanwu" onclick="openPvpSetupModal('online')" aria-label="進入演武之塔">
+          <button type="button" class="twin-map-hotspot yanwu" id="hotspotYanwu" onclick="openOnlineArenaModal()" aria-label="進入演武之塔">
             <span class="tm-hit-aura" aria-hidden="true"></span>
             <span class="tm-plaque yanwu">
               <span class="tm-plaque-title">⚔️ 演武之塔</span>
-              <span class="tm-plaque-sub">5v5 公平對決・4碼連線</span>
+              <span class="tm-plaque-sub">15v15 論語象棋・4碼跨機對弈</span>
             </span>
           </button>
         </div>
@@ -103,39 +100,35 @@
     </div>
   </div>
 
-  <!-- ==================== 場景 2：孔門名將圖鑑（全 15 名將無鎖・一屏三層神龕） ==================== -->
+  <!-- ==================== 場景 2：孔門名將棋譜圖鑑 ==================== -->
   <div class="scene" id="sceneCamp">
     <div class="camp-wrap">
       <div class="camp-pane active" id="campMode_char">
         <div class="roster-strip-head">
-          <span id="campDeploySummary">孔門十五名將</span>
+          <span id="campDeploySummary">孔門十五棋將（15/15）</span>
           <div class="filter-pills">
             <button class="filter-pill active" id="filterBtn_all" onclick="setCampRosterFilter('all')">全15</button>
             <button class="filter-pill" id="filterBtn_yang" onclick="setCampRosterFilter('yang')">陽</button>
             <button class="filter-pill" id="filterBtn_yin" onclick="setCampRosterFilter('yin')">陰</button>
-            <button class="filter-pill combo-btn" onclick="openAllCombosDialog()">☯ 合體錄</button>
           </div>
         </div>
 
         <div class="roster-carousel" id="campRosterCarousel"></div>
 
-        <div class="focus-char-card" id="focusCharCard">
+        <div class="focus-char-card xq-compendium-card" id="focusCharCard">
           <div id="focusCharHeader"></div>
-          <div class="focus-subpane active" id="focusPane_profile">
-            <div class="skill-orb-bar" id="focusSkillsList"></div>
-          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 場景 3：天道之塔（10 重實景寶塔・1F 由下往上攀登） ==================== -->
+  <!-- ==================== 場景 3：天道之塔（10 重實景寶塔） ==================== -->
   <div class="scene" id="sceneTower">
     <div class="tower-scene-shell">
       <div class="tower-float-bar">
         <div class="tower-float-title-wrap">
-          <div class="tower-float-title">🗼 天道之塔・十重卦陣</div>
-          <div class="tower-float-sub" id="towerProgressText">1F～10F 自由登塔｜已破 0 / 10 層</div>
+          <div class="tower-float-title">🗼 天道之塔・八重殘局與宗師試煉</div>
+          <div class="tower-float-sub" id="towerProgressText">1F～8F 八卦殘局｜9F～10F 完整 15v15（已破 0/10）</div>
         </div>
         <button class="btn sm" onclick="switchScene('map')">↩ 雙塔</button>
       </div>
@@ -148,80 +141,67 @@
           <div class="tower-mist-band bot"></div>
         </div>
 
-        <div class="tower-climb-hint">▲ 向上仰望登頂 10F・點擊任一樓層推門入殿 ▲</div>
+        <div class="tower-climb-hint">▲ 向上仰望登頂 10F・點擊樓層推門破陣 ▲</div>
 
         <div class="tower-edifice-stage" id="towerEdificeStage">
           <img id="towerEdificeImg" class="tower-edifice-img" alt="天道之塔">
           <div class="tower-hotspots-layer" id="towerFloorHotspots"></div>
         </div>
 
-        <div class="tower-base-caption">石階起點・一重乾陣（全 10 層自由練手）</div>
+        <div class="tower-base-caption">石階起點・一重乾天破壁（全 10 層自由練手）</div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 場景 4：手機戰棋戰鬥 ==================== -->
+  <!-- ==================== 場景 4：論語象棋主戰場 ==================== -->
   <div class="scene" id="sceneBattle">
     <div class="battle-wrap">
-      <!-- 1. 頂部極簡天時條 -->
-      <div class="battle-top-bar">
+      <!-- 1. 頂部天時鐵律列 -->
+      <div class="battle-top-bar xq-top-bar">
         <div class="battle-top-row1">
           <div class="hex-main-inline">
-            <button class="hex-badge-btn" id="hexTitle" onclick="toggleHexDescToast()">乾卦・剩2</button>
-            <div class="hex-desc-mini" id="hexDesc">天行健：攻擊+25%、暴擊+30%</div>
+            <button class="hex-badge-btn" id="hexTitle" onclick="openHexRuleInfoDialog()">☰ 乾卦・剩4手</button>
+            <div class="hex-desc-mini" id="hexDesc">所有【陽】棋吃子時，無視對方一切反殺與同歸於盡！</div>
           </div>
           <div class="battle-top-right">
-            <span class="pill" id="turnBadge">T1</span>
-            <span class="pill player" id="stateBadge">我方</span>
+            <span class="pill" id="turnBadge">第1手</span>
             <button class="zoom-toggle-btn" id="btnZoomToggle" onclick="toggleCameraZoom()">🔍全盤</button>
-            <button class="icon-btn" onclick="openBattleToolsModal()" title="日誌 / 特效 / 兵法 / 撤退">☰</button>
-          </div>
-        </div>
-        <div class="syn-strip">
-          <div class="syn-side-left">
-            <button class="syn-tag" id="synCommanderBtn" onclick="showBattleGoalDialog()" style="cursor:pointer;">👑主帥</button>
-            <span class="syn-tag" id="synFormationsTag"></span>
-            <span class="syn-tag" id="comboHintTag">太極就緒</span>
-          </div>
-          <div class="syn-side-mid">
-            <span class="syn-tag" id="synWaterFire">水火既濟</span>
-            <span class="syn-tag" id="synEarthSky">地天泰</span>
-            <span class="syn-tag" id="synXinzhai">心齋</span>
-          </div>
-          <div class="syn-side-right">
-            <span class="syn-tag" id="synFoeFormationsTag"></span>
-            <span class="syn-tag" id="synFoeCommanderTag"></span>
+            <button class="icon-btn" onclick="openBattleToolsModal()" title="日誌 / 特效 / 兵法 / 認輸">☰</button>
           </div>
         </div>
       </div>
 
-      <!-- 1.5 演武記分板 -->
-      <div class="battle-goal-strip" id="battleGoalStrip" onclick="showBattleGoalDialog()">
-        <span class="goal-pill" id="goalPillPrimary">⚔ 準備中</span>
-        <span class="goal-score-pill" id="goalScorePill" style="display:none;">我 0 : 0 敵</span>
-        <span class="goal-pill secondary" id="goalPillSecondary">🏛 T1佈陣</span>
+      <!-- 1.5 回合與陣亡列條 -->
+      <div class="battle-goal-strip show xq-turn-strip" id="battleGoalStrip">
+        <span class="goal-pill" id="goalPillPrimary">⚔ 我方走棋</span>
+        <button type="button" class="xq-grave-btn" id="btnGraveyard" onclick="openGraveyardDialog()">🪦 陣亡：我0 敵0</button>
+        <span class="goal-pill secondary" id="goalPillSecondary">斬首孔子勝</span>
       </div>
 
-      <!-- 1.6 記分板下方即時戰況廣播條（清楚呈現對象、效果與計分/上限狀態） -->
+      <!-- 1.6 即時戰報條 -->
       <div class="battle-ticker-strip" id="battleTickerStrip" onclick="openBattleToolsModal()">
-        <span class="ticker-tag" id="tickerTag">戰報</span>
-        <span class="ticker-text" id="tickerText">戰況廣播就緒：即時顯示狀態施加、反傷數值與得分／回合上限詳情（點此開日誌）</span>
+        <span class="ticker-tag" id="tickerTag">開局</span>
+        <span class="ticker-text" id="tickerText">點選我方棋子查看走法與「⚔吃 / ⚠反殺」預告</span>
         <span class="ticker-pts" id="tickerPts"></span>
       </div>
 
-      <!-- 2. 中央主戰場 -->
+      <!-- 2. 中央 9×10 象棋戰場 -->
       <div class="board-stage">
-        <div class="board-viewport" id="boardViewport" data-hex="qian" oncontextmenu="onBoardRightClick(event)">
-          <div class="camera-layer" id="cameraLayer">
-            <div class="board-shake-wrap" id="boardWrapper">
-              <div class="grid-layer" id="gridLayer"></div>
-              <div class="seal-layer" id="sealLayer"></div>
-              <div class="ghost-layer" id="ghostLayer"></div>
+        <div class="board-viewport xq-viewport" id="boardViewport" data-hex="qian" oncontextmenu="onBoardRightClick(event)">
+          <div class="camera-layer xq-camera-layer" id="cameraLayer">
+            <div class="board-shake-wrap xq-board-wrap" id="boardWrapper">
+              <div class="grid-layer xq-grid-layer" id="gridLayer"></div>
+              <svg class="xq-board-svg" id="xqBoardSvg" viewBox="0 0 1152 1280" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div class="xq-river-banner" id="xqRiverBanner" aria-hidden="true">
+                <span>楚 河</span>
+                <span class="xq-river-glyph">☯</span>
+                <span>漢 界</span>
+              </div>
               <div class="unit-layer" id="unitLayer"></div>
-              <canvas class="unit-canvas" id="unitCanvas" width="1152" height="1152"></canvas>
+              <canvas class="unit-canvas xq-unit-canvas" id="unitCanvas" width="1152" height="1280"></canvas>
               <div class="hud-layer" id="hudLayer"></div>
               <div class="vfx-layer" id="vfxLayer"></div>
-              <canvas class="vfx-canvas" id="vfxCanvas" width="576" height="576"></canvas>
+              <canvas class="vfx-canvas xq-vfx-canvas" id="vfxCanvas" width="576" height="640"></canvas>
               <div class="fx-layer" id="fxLayer"></div>
             </div>
           </div>
@@ -237,235 +217,184 @@
               <div class="summary-top-row">
                 <span class="summary-result-stamp" id="endResultStamp">勝</span>
                 <div class="summary-head-texts">
-                  <h2 id="endTitle">大獲全勝！</h2>
+                  <h2 id="endTitle">斬首告捷！</h2>
                   <p id="endSubtitle"></p>
                 </div>
               </div>
               <div class="summary-section" id="endScoreSummary"></div>
-              <div class="summary-section" id="endHighlightSummary"></div>
-              <div class="summary-section" id="endFormationSummary"></div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;" id="endOverlayActions">
               <button class="btn primary" id="btnEndReturn" onclick="finishBattleAndReturn()">返回雙塔輿圖</button>
               <button class="btn gold" id="btnEndNextTower" style="display:none;" onclick="startNextTowerFloor()">⚔ 挑戰下一層</button>
-              <button class="btn" id="btnEndRetry" onclick="retryActiveBattle()">再戰一場</button>
+              <button class="btn" id="btnEndRetry" onclick="retryActiveBattle()">再戰一局</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 3. 底部懸浮單行狀態膠囊 -->
-      <div class="battle-bottom-capsule" id="battleBottomCapsule">
+      <!-- 3. 底部極簡棋子資訊膠囊 -->
+      <div class="battle-bottom-capsule xq-bottom-capsule" id="battleBottomCapsule">
         <div class="capsule-unit-info" id="capsuleUnitInfo">
-          <span style="font-size:0.75rem; color:#9a9284;">點選我方武將行動｜單指拖曳巡視戰場</span>
+          <span style="font-size:0.75rem; color:#9a9284;">點選我方棋子走棋｜單指拖曳巡視棋盤</span>
         </div>
-        <div class="capsule-actions">
-          <button class="btn-capsule-undo" id="btnCapsuleUndo" onclick="stepBackBattleUi()" style="display:none;">↩ 上一步</button>
-          <button class="btn-end-turn" id="btnEndTurn" onclick="endPlayerTurn()">調息換手</button>
-        </div>
+        <div class="capsule-actions" id="capsuleActions"></div>
       </div>
     </div>
   </div>
 
-  <!-- 底部 App 導覽列（3 頁極簡版） -->
+  <!-- 底部 3 頁極簡導覽列 -->
   <div class="bottom-nav" id="bottomNav">
     <button class="nav-tab active" id="navMap" onclick="switchScene('map')"><span>🗺️</span><span>雙塔輿圖</span></button>
-    <button class="nav-tab" id="navCamp" onclick="switchScene('camp')"><span>📜</span><span>名將圖鑑</span></button>
+    <button class="nav-tab" id="navCamp" onclick="switchScene('camp')"><span>📜</span><span>名將棋譜</span></button>
     <button class="nav-tab" id="navGuide" onclick="openGuideModal()"><span>📖</span><span>兵法手冊</span></button>
   </div>
 </div>
 
-<!-- 共用點將台（演武之塔：純粹4碼跨機連線 / 天道之塔：10層練手點將） -->
-<div class="modal-backdrop center" id="pvpSetupModal" onclick="if(event.target===this) closePvpSetupModal()">
-  <div class="modal-sheet briefing-modal-sheet pvp-stage-modal" onclick="if(!event.target.closest('#pvpPresetBar')) closePvpTowerDropdown()">
+<!-- 彈窗：演武之塔 4 碼跨機連線（免選角，直接 15v15 論語象棋開弈） -->
+<div class="modal-backdrop center" id="onlineArenaModal" onclick="if(event.target===this) closeOnlineArenaModal()">
+  <div class="modal-sheet briefing-modal-sheet">
     <div class="pvp-stage-head">
       <div class="pvp-stage-title-wrap">
-        <h3 id="pvpModalTitle">⚔️ 演武之塔・點將台</h3>
-        <span class="pvp-stage-pill" id="pvpOnlinePickCount">5/5</span>
+        <h3>⚔️ 演武之塔・4 碼跨機對弈</h3>
       </div>
-      <div class="pvp-stage-head-btns">
-        <button type="button" class="pvp-head-circle-btn" onclick="openPvpRulesDialog()" title="演武規則">?</button>
-        <button type="button" class="pvp-head-circle-btn" onclick="closePvpSetupModal()" title="關閉">✕</button>
+      <button type="button" class="pvp-head-circle-btn" onclick="closeOnlineArenaModal()" title="關閉">✕</button>
+    </div>
+
+    <div class="xq-arena-intro">
+      <div><strong>15v15 論語象棋・公平對稱開局</strong></div>
+      <div style="font-size:0.74rem; color:#cfc7b8; margin-top:4px; line-height:1.5;">
+        無需繁瑣選角與養成！雙方各自統率 15 位孔門名將（1 帥・2 仕・2 相・2 車・2 馬・2 炮・4 兵），每 4 手輪轉八純卦，<strong>吃掉對方【帥・孔子】即勝</strong>！
       </div>
     </div>
 
-    <div id="pvpEnemyIntelBox" class="pvp-enemy-intel" style="display:none;"></div>
-
-    <!-- 雙模式列陣切換：自選列陣 / 天道塔陣（水墨下拉選單） ＋ 隨機/清空 -->
-    <div class="pvp-preset-bar" id="pvpPresetBar">
-      <div class="pvp-deck-switch" id="pvpDeckSwitch">
-        <button type="button" class="pvp-deck-btn active" id="btnDeckCustom" onclick="selectPvpCustomDeck()">
-          <span class="deck-ic">✦</span><span>自選列陣</span>
-        </button>
-        <button type="button" class="pvp-deck-btn tower" id="btnDeckTower" onclick="togglePvpTowerDropdown(event)">
-          <span class="deck-ic">🗼</span><span id="btnDeckTowerLabel">天道塔陣</span><span class="deck-caret" id="btnDeckTowerCaret">▾</span>
-        </button>
+    <div id="pvpOnlineIdleView" style="display:flex; flex-direction:column; gap:8px; margin-top:6px;">
+      <button class="btn primary pvp-create-btn" id="btnCreateOnlineRoom" onclick="createOnlineRoom()">🏠 建立 4 碼房間（執先手・南軍）</button>
+      <div class="pvp-join-row">
+        <input class="pvp-room-input" id="pvpJoinCodeInput" type="tel" maxlength="4" placeholder="輸入 4 碼房號" inputmode="numeric">
+        <button class="btn gold pvp-join-btn" id="btnJoinOnlineRoom" onclick="joinOnlineRoom()">🚪 加入對弈</button>
       </div>
-      <div class="pvp-preset-tools">
-        <button type="button" class="pvp-mini-tool-btn" onclick="randomizePvpSide()" title="隨機挑選5人">🎲</button>
-        <button type="button" class="pvp-mini-tool-btn" onclick="clearPvpPicks()" title="清空目前陣容">↺</button>
-      </div>
-      <!-- 天道十重塔陣水墨浮動下拉選單 -->
-      <div class="pvp-tower-dropdown" id="pvpTowerDropdown">
-        <div class="pvp-td-head">
-          <span>🗼 選擇天道十重塔陣（一鍵套用 5 名將與主帥）</span>
-          <button type="button" class="pvp-td-close" onclick="closePvpTowerDropdown()">✕</button>
-        </div>
-        <div class="pvp-td-grid" id="pvpTowerDropdownGrid"></div>
-      </div>
+      <button class="btn" style="width:100%;" onclick="closeOnlineArenaModal(); startTowerFloor(9);">🤖 單機快速對弈（15v15 陰陽演武）</button>
+      <div id="pvpOnlineStatusMsg" class="pvp-status-msg"></div>
     </div>
 
-    <!-- 5 席位水墨石階點將台（切片底圖 pvp_stage_bg ＋ 5 座石陣眼站位） -->
-    <div class="pvp-formation-wrap stage-v2" id="pvpFormationWrap">
-      <img id="pvpStageBgImg" class="pvp-stage-bg-img" alt="點將台石階背景">
-      <div class="pvp-formation-hint" id="pvpFormationHint">⚔ 點兩將換位・點名牌設帥</div>
-      <div class="pvp-formation-bar" id="pvpFormationSlots"></div>
-    </div>
-
-    <!-- 動態主帥光環 ＋ v4.0 常駐卦陣亮燈 ＋ 陰陽與合體奧義條 -->
-    <div class="pvp-synergy-bar" id="pvpCommanderPreview"></div>
-
-    <!-- 15 名將 5×3 點將盤 -->
-    <div class="pvp-pick-grid" id="pvpPickGrid"></div>
-
-    <!-- 天道之塔 10 層開戰按鈕 -->
-    <div id="pvpTower10Panel" class="pvp-action-footer" style="display:none;">
-      <button class="btn primary" id="btnStartTower10" style="width:100%;" onclick="startTower10Challenge()">⚔ 開始試煉（5v5 滿配對決）</button>
-    </div>
-
-    <!-- 演武之塔：純粹 4 碼跨機連線 -->
-    <div id="pvpOnlinePanel" class="pvp-action-footer">
-      <div id="pvpOnlineIdleView" style="display:flex; flex-direction:column; gap:6px;">
-        <button class="btn primary pvp-create-btn" id="btnCreateOnlineRoom" onclick="createOnlinePvpRoom()">🏠 建立 4 碼房間（當房主）</button>
-        <div class="pvp-join-row">
-          <input class="pvp-room-input" id="pvpJoinCodeInput" type="tel" maxlength="4" placeholder="輸入 4 碼房號" inputmode="numeric">
-          <button class="btn gold pvp-join-btn" id="btnJoinOnlineRoom" onclick="joinOnlinePvpRoom()">🚪 加入</button>
-        </div>
-        <div id="pvpOnlineStatusMsg" class="pvp-status-msg"></div>
-      </div>
-      <div id="pvpOnlineWaitingView" style="display:none; flex-direction:column; gap:7px; text-align:center;">
-        <div style="font-size:0.74rem; color:#8ec9c2; font-weight:800;">房間已建立！請將 4 碼房號傳給對手：</div>
-        <div class="pvp-room-code-big" id="pvpHostedCodeDisplay">----</div>
-        <div style="font-size:0.72rem; color:#ecd29b;">⏳ 等待對手輸入房號加入中…</div>
-        <div class="row-between" style="gap:6px;">
-          <button class="btn sm gold" style="flex:1;" onclick="copyOnlineRoomCode()">📋 複製房號</button>
-          <button class="btn sm danger" style="flex:1;" onclick="cancelOnlinePvpRoom()">✕ 取消房間</button>
-        </div>
+    <div id="pvpOnlineWaitingView" style="display:none; flex-direction:column; gap:8px; text-align:center; margin-top:6px;">
+      <div style="font-size:0.76rem; color:#8ec9c2; font-weight:800;">房間已建立！請將 4 碼房號傳給對手：</div>
+      <div class="pvp-room-code-big" id="pvpHostedCodeDisplay">----</div>
+      <div style="font-size:0.74rem; color:#ecd29b;">⏳ 等待對手輸入房號加入中…</div>
+      <div class="row-between" style="gap:6px;">
+        <button class="btn sm gold" style="flex:1;" onclick="copyOnlineRoomCode()">📋 複製房號</button>
+        <button class="btn sm danger" style="flex:1;" onclick="cancelOnlineRoom()">✕ 取消房間</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- 彈窗：軍情與戰場指令 -->
+<!-- 彈窗：軍情與戰場設定 -->
 <div class="modal-backdrop" id="battleToolsModal" onclick="if(event.target===this) closeModal('battleToolsModal')">
   <div class="modal-sheet">
-    <h3>☰ 軍情日誌與戰場設定</h3>
+    <h3>☰ 棋譜日誌與戰場設定</h3>
     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px;">
       <button class="btn sm" id="btnVfxQuality" onclick="toggleVfxQuality()">⚡ 特效：標準</button>
       <button class="btn sm" onclick="closeModal('battleToolsModal'); openGuideModal()">📖 兵法手冊</button>
-      <button class="btn sm danger" onclick="closeModal('battleToolsModal'); retreatToMap()">🏳 撤退離場</button>
+      <button class="btn sm danger" onclick="closeModal('battleToolsModal'); retreatToMap()">🏳 認輸離場</button>
     </div>
-    <div style="font-size:0.78rem; font-weight:800; color:var(--accent); margin-top:4px;">即時戰鬥日誌</div>
+    <div style="font-size:0.78rem; font-weight:800; color:var(--accent); margin-top:4px;">即時棋譜日誌</div>
     <div class="log-box" id="logBox"></div>
     <button class="btn" onclick="closeModal('battleToolsModal')">關閉</button>
   </div>
 </div>
 
-<!-- 彈窗：韋編三絕 / 以財易卦 -->
-<div class="modal-backdrop center" id="hexModal">
+<!-- 彈窗：孔子【韋編三絕】任選八純卦 -->
+<div class="modal-backdrop center" id="hexModal" onclick="if(event.target===this) closeModal('hexModal')">
   <div class="modal-sheet">
-    <h3>☯ 改寫天時・任選八純卦</h3>
-    <div style="font-size:0.75rem; color:#cfc7b8; line-height:1.45;">不耗行動點（每回合限 1 次）：從八純卦中任選其一改寫天時並重置倒數為 2 回合！</div>
+    <h3>☯ 韋編三絕・任選八純卦</h3>
+    <div style="font-size:0.75rem; color:#cfc7b8; line-height:1.45;">放棄本手走子，立即改寫天時為指定八純卦（倒數重置為 4 手）：</div>
     <div class="hex-choice-grid" id="hexChoiceGrid"></div>
     <button class="btn" onclick="closeModal('hexModal')">取消</button>
   </div>
 </div>
 
-<!-- 彈窗：孔門兵法手冊 -->
+<!-- 彈窗：顏回【一簞食】挑選復活陣亡友軍 -->
+<div class="modal-backdrop center" id="reviveModal" onclick="if(event.target===this) closeModal('reviveModal')">
+  <div class="modal-sheet">
+    <h3>✨ 一簞食・選擇復活友軍</h3>
+    <div style="font-size:0.75rem; color:#cfc7b8; line-height:1.45;">放棄本手走子，復活 1 名陣亡的非帥友軍回到己方九宮空位：</div>
+    <div class="xq-revive-grid" id="reviveChoiceGrid"></div>
+    <button class="btn" onclick="closeModal('reviveModal')">取消</button>
+  </div>
+</div>
+
+<!-- 彈窗：兵法手冊 -->
 <div class="modal-backdrop center" id="guideModal" onclick="if(event.target===this) closeModal('guideModal')">
   <div class="modal-sheet briefing-modal-sheet guide-modal-sheet">
     <div class="guide-modal-head">
       <div class="guide-modal-title-wrap">
-        <span class="guide-head-seal">兵</span>
+        <span class="guide-head-seal">棋</span>
         <div>
-          <h3>孔門兵法手冊</h3>
-          <div class="guide-modal-sub">點擊條目卡片檢視詳解</div>
+          <h3>論語象棋・兵法手冊</h3>
+          <div class="guide-modal-sub">30 秒看懂規則・點擊條目查詳解</div>
         </div>
       </div>
       <button type="button" class="pvp-head-circle-btn" onclick="closeModal('guideModal')" title="關閉">✕</button>
     </div>
     <div class="guide-tabs" id="guideTabsBar">
-      <button type="button" class="guide-tab-btn active" id="guideTab_rules" onclick="switchGuideTab('rules')">對戰規則</button>
-      <button type="button" class="guide-tab-btn" id="guideTab_morale" onclick="switchGuideTab('morale')">戰意逆轉</button>
-      <button type="button" class="guide-tab-btn" id="guideTab_hex" onclick="switchGuideTab('hex')">卦象卦印</button>
-      <button type="button" class="guide-tab-btn" id="guideTab_taiji" onclick="switchGuideTab('taiji')">太極陣勢</button>
-      <button type="button" class="guide-tab-btn" id="guideTab_leader" onclick="switchGuideTab('leader')">主帥靈獸</button>
-      <button type="button" class="guide-tab-btn" id="guideTab_terms" onclick="switchGuideTab('terms')">核心詞條</button>
+      <button type="button" class="guide-tab-btn active" id="guideTab_basics" onclick="switchGuideTab('basics')">象棋基礎</button>
+      <button type="button" class="guide-tab-btn" id="guideTab_counter" onclick="switchGuideTab('counter')">驚天反殺</button>
+      <button type="button" class="guide-tab-btn" id="guideTab_hex" onclick="switchGuideTab('hex')">八純卦律</button>
+      <button type="button" class="guide-tab-btn" id="guideTab_heroes" onclick="switchGuideTab('heroes')">十五名將</button>
     </div>
     <div class="guide-card-grid" id="guideCardGrid"></div>
   </div>
 </div>
 
-<!-- 彈窗：受擊反擊應對選單 -->
-<div class="modal-backdrop center" id="counterModal">
-  <div class="modal-sheet">
-    <h3>⚔ 敵軍來襲！請選擇應對招式</h3>
-    <div id="counterModalBody" style="display:flex; flex-direction:column; gap:8px;"></div>
-  </div>
-</div>
-
-<!-- 彈窗：天道之塔內部大殿（天花板匾額＋左右柱聯＋青石板主帥巡邏） -->
+<!-- 彈窗：天道之塔內部大殿 -->
 <div class="modal-backdrop center" id="towerChamberModal" onclick="if(event.target===this) closeTowerChamberModal()">
   <div class="tower-chamber-sheet" id="towerChamberSheet">
-    <!-- 天花板藻井與橫樑匾額 -->
     <div class="chamber-ceiling">
       <div class="chamber-lantern left" aria-hidden="true"><span>燈</span></div>
       <div class="chamber-plaque">
         <div class="chamber-plaque-top">
           <span class="chamber-floor-tag" id="chamberFloorTag">1F</span>
-          <span class="chamber-title" id="chamberTitle">一重・乾陣天行</span>
+          <span class="chamber-title" id="chamberTitle">一重・乾天破壁</span>
           <span class="chamber-clear-seal" id="chamberClearSeal" style="display:none;">破</span>
         </div>
-        <div class="chamber-hex-line" id="chamberHexLine">開局天時・乾卦</div>
+        <div class="chamber-hex-line" id="chamberHexLine">鎖定天時・乾卦</div>
       </div>
       <div class="chamber-lantern right" aria-hidden="true"><span>火</span></div>
       <button type="button" class="chamber-close-btn" onclick="closeTowerChamberModal()" title="離開此層">✕</button>
     </div>
 
-    <!-- 橫樑下懸掛攻略捲軸 -->
     <div class="chamber-tip-scroll">
       <span class="chamber-tip-icon">💡</span>
       <span class="chamber-tip-text" id="chamberTipText">攻略提點載入中…</span>
     </div>
 
-    <!-- 大殿中段：左柱 ＋ 後牆神龕（敵陣五將）＋ 右柱 -->
     <div class="chamber-hall-mid">
       <div class="chamber-pillar left">
         <div class="pillar-cap"></div>
-        <div class="pillar-scroll" id="chamberLeftPillar">主帥・孔子</div>
+        <div class="pillar-scroll" id="chamberLeftPillar">守關主將</div>
         <div class="pillar-base"></div>
       </div>
 
       <div class="chamber-back-wall">
         <div class="chamber-wall-glow" id="chamberWallGlow"></div>
         <div class="chamber-lattice" aria-hidden="true"></div>
-        <div class="chamber-shrine-label">守關五將（點擊頭像查履歷）</div>
+        <div class="chamber-shrine-label" id="chamberShrineLabel">敵陣守關棋將（點擊查絕技）</div>
         <div class="chamber-roster-row" id="chamberRosterRow"></div>
         <div class="chamber-aura-strip" id="chamberAuraStrip"></div>
       </div>
 
       <div class="chamber-pillar right">
         <div class="pillar-cap"></div>
-        <div class="pillar-scroll" id="chamberRightPillar">高爆穿防</div>
+        <div class="pillar-scroll" id="chamberRightPillar">殘局破陣</div>
         <div class="pillar-base"></div>
       </div>
     </div>
 
-    <!-- 青石板地面與主帥巡邏舞台 -->
     <div class="chamber-floor-stage">
       <div class="chamber-stone-slabs" aria-hidden="true"></div>
       <div class="chamber-patrol-area" id="chamberPatrolArea">
-        <div class="chamber-boss-actor" id="chamberBossActor" onclick="triggerChamberBossEmote()" title="點擊主帥互動">
+        <div class="chamber-boss-actor" id="chamberBossActor" onclick="triggerChamberBossEmote()" title="點擊主將互動">
           <div class="chamber-boss-bubble" id="chamberBossBubble"></div>
           <div class="chamber-boss-sprite-wrap">
             <canvas id="chamberBossCanvas" width="128" height="128"></canvas>
@@ -477,15 +406,14 @@
       </div>
     </div>
 
-    <!-- 底部石階操作列 -->
     <div class="chamber-footer">
       <button type="button" class="btn chamber-btn-leave" onclick="closeTowerChamberModal()">↩ 離開此層</button>
-      <button type="button" class="btn primary chamber-btn-fight" id="chamberFightBtn" onclick="enterTowerChamberChallenge()">⚔ 點將挑戰</button>
+      <button type="button" class="btn primary chamber-btn-fight" id="chamberFightBtn" onclick="enterTowerChamberChallenge()">⚔ 入殿開弈</button>
     </div>
   </div>
 </div>
 
-<!-- 彈窗：暗黑水墨通用提示／詳解視窗 -->
+<!-- 彈窗：暗黑水墨通用提示視窗 -->
 <div class="ink-dialog-backdrop" id="inkDialogModal" onclick="if(event.target===this) closeInkDialog()">
   <div class="ink-dialog-card">
     <div class="ink-dialog-head">
@@ -497,11 +425,11 @@
   </div>
 </div>
 
-<script src="data.js?v=4.4.1"></script>
-<script src="ui.js?v=4.4.1"></script>
-<script src="battle_core.js?v=4.4.1"></script>
-<script src="battle_pvp.js?v=4.4.1"></script>
-<script src="battle_render.js?v=4.4.1"></script>
+<script src="data.js?v=5.0.0"></script>
+<script src="ui.js?v=5.0.0"></script>
+<script src="chess_render.js?v=5.0.0"></script>
+<script src="chess_engine.js?v=5.0.0"></script>
+<script src="chess_online_ai.js?v=5.0.0"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>
