@@ -753,6 +753,14 @@ function applyNanziCharmIfAny(u) {
 }
 
 // ---- 三大限次主動絕技（孔子切卦 / 顏回復活 / 子貢換位） ----
+
+function showLockedHexHint() {
+  AudioManager.play('bell');
+  if (typeof showBriefToast === 'function') {
+    showBriefToast('🔒 1F～8F 八卦殘局鎖定天時不可切卦（9F／10F 與演武對戰可正常發動）', 2600);
+  }
+}
+
 function openKongHexModal() {
   const u = getUnitById(selectedUnitId);
   if (!u || u.heroId !== 'p_kong' || u.activeUsesLeft <= 0 || u.skillSealed || lockedHexId) return;
@@ -1214,8 +1222,12 @@ function renderBottomCapsule() {
   // 若選中我方具限次主動技的棋子，右側直接亮出專屬按鍵！
   if (isMyControlTurn() && u.team === activeTeam && !u.skillSealed && u.activeUsesLeft > 0 && tpl.activeSkill) {
     const sk = tpl.activeSkill;
-    if (sk.type === 'hex_flip' && !lockedHexId) {
-      actEl.innerHTML = `<button class="xq-skill-action-btn" onclick="openKongHexModal()">☯ 切卦(${u.activeUsesLeft})</button>`;
+    if (sk.type === 'hex_flip') {
+      if (!lockedHexId) {
+        actEl.innerHTML = `<button class="xq-skill-action-btn" onclick="openKongHexModal()">☯ 切卦(${u.activeUsesLeft})</button>`;
+      } else {
+        actEl.innerHTML = `<button class="xq-skill-action-btn locked" onclick="showLockedHexHint()">🔒 本層鎖卦</button>`;
+      }
     } else if (sk.type === 'revive') {
       actEl.innerHTML = `<button class="xq-skill-action-btn" onclick="openHuiReviveModal()">✨ 復活(${u.activeUsesLeft})</button>`;
     } else if (sk.type === 'swap_ally') {

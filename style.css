@@ -6732,3 +6732,10 @@ html, body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+.xq-skill-action-btn.locked {
+  background: linear-gradient(135deg, #272522, #171614);
+  border-color: #6b6356;
+  color: #a89f8f;
+  opacity: 0.85;
+}
