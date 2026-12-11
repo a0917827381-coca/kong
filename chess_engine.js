@@ -173,17 +173,15 @@ function getLegalMoves(u) {
   };
 
   if (u.pieceType === 'king') {
-    const inPal = isInPalace(u.r, u.c, u.team);
     for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const nr = u.r + dr, nc = u.c + dc;
-      if (inPal && !isInPalace(nr, nc, u.team)) continue;
+      if (!isInPalace(nr, nc, u.team)) continue;
       tryAdd(nr, nc);
     }
   } else if (u.pieceType === 'advisor') {
-    const inPal = isInPalace(u.r, u.c, u.team);
     for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
       const nr = u.r + dr, nc = u.c + dc;
-      if (inPal && !isInPalace(nr, nc, u.team)) continue;
+      if (!isInPalace(nr, nc, u.team)) continue;
       tryAdd(nr, nc);
     }
   } else if (u.pieceType === 'elephant') {
@@ -872,21 +870,37 @@ async function executeActiveRevive(huiId, heroId, isRemoteOrAi = false) {
   }
 }
 
+function canSwapWithGong(gong, ally) {
+  if (!gong || !ally || !gong.alive || !ally.alive) return false;
+  if (gong.team !== ally.team || gong.id === ally.id) return false;
+  // 嚴禁與主帥（孔子）換位，避免主帥出九宮！
+  if (ally.pieceType === 'king' || ally.heroId === 'p_kong') return false;
+  // 仕（顏回／顏徵在）不可被換出九宮
+  if (ally.pieceType === 'advisor' && !isInPalace(gong.r, gong.c, ally.team)) return false;
+  // 相（仲弓／閔子騫）不可被換過楚河
+  if (ally.pieceType === 'elephant' && !isOwnHalf(gong.r, ally.team)) return false;
+  return true;
+}
+
 function enterGongSwapMode() {
   const u = getUnitById(selectedUnitId);
   if (!u || u.heroId !== 'p_gong' || u.activeUsesLeft <= 0 || u.skillSealed) return;
-  const targets = units.filter(a => a.alive && a.team === u.team && a.id !== u.id).map(a => a.id);
-  if (!targets.length) return;
+  const targets = units.filter(a => canSwapWithGong(u, a)).map(a => a.id);
+  if (!targets.length) {
+    spawnFloatText(u.r, u.c, '無可換位的合法友軍', 'info');
+    return;
+  }
   swapModeUnitId = u.id;
   swapTargetIds = targets;
   currentLegalMoves = [];
-  setBattleTicker('換位', '請點擊任一位金色框友軍，與子貢直接互換位置！', '以財易卦', 'score');
+  setBattleTicker('換位', '請點擊金色框的非帥友軍（仕不離宮、相不過河）與子貢互換！', '以財易卦', 'score');
   renderAll();
 }
 
 async function executeActiveSwap(gongId, allyId, isRemoteOrAi = false) {
   const gong = getUnitById(gongId), ally = getUnitById(allyId);
   if (actionLockBusy || !gong || !ally || gong.activeUsesLeft <= 0) return;
+  if (!isRemoteOrAi && !canSwapWithGong(gong, ally)) return;
   if (isOnlineMode() && !onlineRoom.isReplaying && !isRemoteOrAi) {
     sendOnlineEvent({ type: 'swap', unitId: gong.id, allyId: ally.id });
   }

@@ -484,14 +484,14 @@ function evaluateBestAiActiveSkill(tier, bestMoveTotalScore) {
     }
   }
 
-  // 3. 子貢【以財易卦】換位（救帥脫險，或在坎卦漲水時把戰車空投渡河！）
+  // 3. 子貢【以財易卦】換位（僅限合法非帥友軍，如坎卦漲水時把戰車／馬／泰山空投渡河！）
   if (tier !== 'puzzle') {
     const gong = myUnits.find(u => u.heroId === 'p_gong' && u.activeUsesLeft > 0 && !u.skillSealed);
     if (gong) {
       for (const ally of myUnits) {
-        if (ally.id === gong.id) continue;
-        // 僅評估高價值換位對象：孔子（救帥）或車／馬／泰山（奇襲渡河）
-        if (ally.heroId !== 'p_kong' && !PIECE_TYPES[ally.pieceType].isMajor) continue;
+        if (!canSwapWithGong(gong, ally)) continue;
+        // 僅評估高價值換位對象：車／馬／炮／泰山婦人（嚴禁換孔子！）
+        if (!PIECE_TYPES[ally.pieceType].isMajor && ally.heroId !== 'p_taishan') continue;
         const gr = gong.r, gc = gong.c, ar = ally.r, ac = ally.c;
         gong.r = ar; gong.c = ac; ally.r = gr; ally.c = gc;
         const swReply = computeWorstPlayerReplyLoss();

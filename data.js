@@ -146,7 +146,7 @@ const DATA_UNITS = {
     spriteSheetKey: 'assets/sprites/gong.png',
     startPos: [7, 7],
     skillName: '以財易卦',
-    skillDesc: '每局 1 次，可放棄走子與場上任一友軍互換位置（神級救帥或奇襲偷渡）！',
+    skillDesc: '每局 1 次，可放棄走子與場上任一【非帥】友軍互換位置（仕不可離九宮、相不可過河；專用於奇襲偷渡或撤離大子）！',
     activeSkill: { type: 'swap_ally', maxUses: 1, btnLabel: '💰 以財易卦（換位）' },
     ultTitle: '貨殖通神・連騎壓陣', ultGlyph: '義', ultColor: '#ecd29b', vfxStyle: 'gong_gold'
   },
@@ -467,7 +467,7 @@ const DATA_GUIDE_BOOK = {
       bullets: [
         '<strong>☯ 孔子【韋編三絕】</strong>（每局 2 次）：放棄走子，直接切換為任一八純卦並重置倒數 4 手。',
         '<strong>✨ 顏回【一簞食】</strong>（每局 1 次）：放棄走子，從陣亡列復活 1 名非帥友軍至己方九宮空位。',
-        '<strong>💰 子貢【以財易卦】</strong>（每局 1 次）：放棄走子，與場上任一友軍直接互換位置。'
+        '<strong>💰 子貢【以財易卦】</strong>（每局 1 次）：放棄走子，與場上任一非帥友軍互換位置（仕不可離九宮、相不可過河）。'
       ]
     }
   ],
@@ -531,7 +531,7 @@ const DATA_GUIDE_BOOK = {
         '<strong>馬・阿谷（陰）</strong>：每局 1 次被近戰吃時後跳閃避反殺。',
         '<strong>馬・南子（陰）</strong>：落點相鄰敵子下回合無法吃子。',
         '<strong>炮・子夏（陽）</strong>：無視一切反殺、替死、格擋與免疫。',
-        '<strong>炮・子貢（陽）</strong>：每局 1 次與場上任一友軍互換位置。'
+        '<strong>炮・子貢（陽）</strong>：每局 1 次與場上任一非帥友軍互換位置（仕不離宮、相不過河）。'
       ]
     },
     {
