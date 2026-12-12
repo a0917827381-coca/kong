@@ -26,7 +26,12 @@ let lastMoveHighlight = null;
 let checkedKingPos = null;
 let actionLockBusy = false;
 
-function getHex() { return DATA_HEXAGRAMS[hexIndex] || DATA_HEXAGRAMS[0]; }
+let darkSidesAssigned = false;
+let darkPeekedIds = { player: new Set(), enemy: new Set() };
+
+function isDarkChessMode() { return Boolean(activeMatch && activeMatch.variant === 'dark'); }
+function getHexList() { return isDarkChessMode() ? DATA_DARK_HEXAGRAMS : DATA_HEXAGRAMS; }
+function getHex() { const list = getHexList(); return list[hexIndex] || list[0]; }
 function inBounds(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
 function isOwnHalf(r, team) { return team === 'player' ? (r >= 5) : (r <= 4); }
 function isInPalace(r, c, team) {
@@ -56,7 +61,7 @@ function getOrthogonalAllies(u) {
   const res = [];
   for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
     const o = getUnitAt(u.r + dr, u.c + dc);
-    if (o && o.team === u.team && o.id !== u.id) res.push(o);
+    if (o && o.team === u.team && o.id !== u.id && (!isDarkChessMode() || o.revealed)) res.push(o);
   }
   return res;
 }
@@ -83,8 +88,279 @@ function hasTaijiGuard(u) {
   return (yangOnly >= 1 && yinOnly >= 1) || (dual >= 1 && (yangOnly + yinOnly + dual) >= 2);
 }
 
+
+// ---- 暗棋專屬吃子結算（單一真相來源） ----
+function canDarkRankCapture(attacker, defender) {
+  if (attacker.pieceType === 'cannon') return true;
+  const hex = getHex().id;
+  const aOk = !attacker.skillSealed;
+  // 兵吃帥（且帥不能吃兵）
+  if (attacker.pieceType === 'pawn' && defender.pieceType === 'king') return true;
+  if (attacker.pieceType === 'king' && defender.pieceType === 'pawn') return false;
+  // 子游：可越階吃仕
+  if (attacker.heroId === 'p_ziyou' && aOk && defender.pieceType === 'advisor') return true;
+  // 子路：可越階吃相
+  if (attacker.heroId === 'p_lu' && aOk && defender.pieceType === 'elephant') return true;
+
+  let aRank = DARK_PIECE_RANK[attacker.pieceType] || 1;
+  const dRank = DARK_PIECE_RANK[defender.pieceType] || 1;
+  if (hex === 'qian' && attacker.yinYang.includes('陽')) aRank += 1;
+  return aRank >= dRank;
+}
+
+function evaluateDarkCaptureOutcome(attacker, defender) {
+  const hex = getHex().id;
+  const aOk = !attacker.skillSealed;
+  const dOk = !defender.skillSealed;
+  const isZixiaBreak = (attacker.heroId === 'p_zixia' && aOk);
+  const isTaishanBreak = (attacker.heroId === 'p_taishan' && aOk);
+  const isQianYangBreak = (hex === 'qian' && attacker.yinYang.includes('陽'));
+  const isZiyouBreakTaiji = (attacker.heroId === 'p_ziyou' && aOk);
+  const isCannon = (attacker.pieceType === 'cannon');
+
+  // 盲狙暗棋（僅子夏可隔山盲狙未翻開暗棋）
+  if (!defender.revealed) {
+    if (isZixiaBreak) {
+      return { kind: 'kill', badge: '🎯 盲狙', reason: '子夏【穿楊雅射】隔山盲狙暗棋！' };
+    }
+    return { kind: 'immune', badge: '🔒 未翻', reason: '無法直接吃未翻開的暗棋！' };
+  }
+
+  // 1. 免疫檢查：艮卦新翻無敵 / 顏徵在免炮 / 坤卦陰棋免高2階秒殺
+  if (hex === 'gen' && defender.justRevealedTurns > 0 && !isZixiaBreak && !isTaishanBreak) {
+    return { kind: 'immune', badge: '🛡 新翻無敵', reason: '艮卦・剛翻出的棋子免疫被吃 1 回合！' };
+  }
+  if (isCannon && !isZixiaBreak) {
+    const hasMother = getOrthogonalAllies(defender).some(a => a.heroId === 'p_yanzhengzai' && !a.skillSealed);
+    if (hasMother) {
+      return { kind: 'immune', badge: '🛡 免炮', reason: '顏徵在【聖母慈光】令相鄰友軍免疫炮擊！' };
+    }
+  }
+  if (!isCannon && hex === 'kun' && defender.yinYang.includes('陰') && !isZixiaBreak && !isTaishanBreak) {
+    const aR = DARK_PIECE_RANK[attacker.pieceType] || 1;
+    const dR = DARK_PIECE_RANK[defender.pieceType] || 1;
+    if (aR - dR >= 2) {
+      return { kind: 'immune', badge: '🛡 厚德免秒', reason: '坤卦・陰棋免疫被高 2 階以上敵子近戰秒殺！' };
+    }
+  }
+
+  // 2. 近戰反殺（仲弓反殺大階 / 太極護體）
+  if (!isCannon && !isZixiaBreak && !isQianYangBreak) {
+    if (defender.heroId === 'p_zhonggong' && dOk) {
+      const aR = DARK_PIECE_RANK[attacker.pieceType] || 1;
+      if (aR > DARK_PIECE_RANK.elephant) {
+        return { kind: 'counter', badge: '⚠ 反殺', reason: '仲弓【泰山石敢當】反殺高階近戰敵子！', counterKind: 'zhonggong' };
+      }
+    }
+    if (hasTaijiGuard(defender) && !isZiyouBreakTaiji) {
+      return { kind: 'counter', badge: '⚠ 太極反殺', reason: '陰陽太極護體・驚天反殺！', counterKind: 'taiji' };
+    }
+  }
+
+  // 3. 同歸於盡（冉伯牛）
+  if (defender.heroId === 'p_boniu' && dOk && !isZixiaBreak && !isQianYangBreak) {
+    return { kind: 'mutual', badge: '💥 同歸', reason: '冉伯牛【斯疾我承】同歸於盡！' };
+  }
+
+  // 4. 替死凍結（閔子騫）
+  if (!isZixiaBreak && !isTaishanBreak) {
+    const minAlly = getOrthogonalAllies(defender).find(a => a.heroId === 'p_min' && !a.skillSealed);
+    if (minAlly) {
+      return { kind: 'sub_kill', badge: '❄ 替死', reason: '閔子騫【共患難】替死並凍結兇手 1 回合！', subUnit: minAlly };
+    }
+  }
+
+  return { kind: 'kill', badge: '⚔ 吃', reason: '一擊必吃！' };
+}
+
+function getDarkLegalMoves(u) {
+  if (!u || !u.alive || !u.revealed || u.frozenTurns > 0) return [];
+  const moves = [];
+  const hex = getHex().id;
+  const aOk = !u.skillSealed;
+  const ortho = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const diag = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+  // 1. 十字 1 格移動或近戰吃子（巽卦純移動可走 2 格；離卦炮可直接吃相鄰）
+  for (const [dr, dc] of ortho) {
+    const nr = u.r + dr, nc = u.c + dc;
+    if (!inBounds(nr, nc)) continue;
+    const occ = getUnitAt(nr, nc);
+    if (!occ) {
+      moves.push({ r: nr, c: nc, target: null, outcome: null });
+      if (hex === 'xun') {
+        const nr2 = u.r + dr * 2, nc2 = u.c + dc * 2;
+        if (inBounds(nr2, nc2) && !getUnitAt(nr2, nc2)) {
+          moves.push({ r: nr2, c: nc2, target: null, outcome: null });
+        }
+      }
+    } else if (occ.revealed && occ.team !== u.team && u.noCaptureTurns <= 0) {
+      if (u.pieceType === 'cannon') {
+        if (hex === 'li') {
+          moves.push({ r: nr, c: nc, target: occ, outcome: evaluateDarkCaptureOutcome(u, occ) });
+        }
+      } else if (canDarkRankCapture(u, occ)) {
+        moves.push({ r: nr, c: nc, target: occ, outcome: evaluateDarkCaptureOutcome(u, occ) });
+      }
+    }
+  }
+
+  // 2. 斜角 1 格：震卦（車/馬可斜走或斜吃）｜泰山婦人（可斜吃）
+  const canDiagMove = (hex === 'zhen' && (u.pieceType === 'chariot' || u.pieceType === 'horse'));
+  const canDiagCap = canDiagMove || (u.heroId === 'p_taishan' && aOk);
+  if (canDiagMove || canDiagCap) {
+    for (const [dr, dc] of diag) {
+      const nr = u.r + dr, nc = u.c + dc;
+      if (!inBounds(nr, nc)) continue;
+      const occ = getUnitAt(nr, nc);
+      if (!occ) {
+        if (canDiagMove) moves.push({ r: nr, c: nc, target: null, outcome: null });
+      } else if (canDiagCap && occ.revealed && occ.team !== u.team && u.noCaptureTurns <= 0) {
+        if (canDarkRankCapture(u, occ)) {
+          moves.push({ r: nr, c: nc, target: occ, outcome: evaluateDarkCaptureOutcome(u, occ) });
+        }
+      }
+    }
+  }
+
+  // 3. 炮隔山打牛（隔任意 1 顆明/暗棋，遠程狙殺敵明棋；子夏還可盲狙未翻暗棋！）
+  if (u.pieceType === 'cannon' && u.noCaptureTurns <= 0) {
+    const isZixia = (u.heroId === 'p_zixia' && aOk);
+    for (const [dr, dc] of ortho) {
+      let jumped = false;
+      for (let st = 1; st < Math.max(ROWS, COLS); st++) {
+        const nr = u.r + dr * st, nc = u.c + dc * st;
+        if (!inBounds(nr, nc)) break;
+        const occ = getUnitAt(nr, nc);
+        if (!jumped) {
+          if (occ) jumped = true;
+        } else {
+          if (occ) {
+            if (occ.revealed) {
+              if (occ.team !== u.team) {
+                moves.push({ r: nr, c: nc, target: occ, outcome: evaluateDarkCaptureOutcome(u, occ) });
+              }
+            } else if (isZixia) {
+              moves.push({ r: nr, c: nc, target: occ, outcome: evaluateDarkCaptureOutcome(u, occ) });
+            }
+            break;
+          }
+        }
+      }
+    }
+  }
+  return moves;
+}
+
+function canDarkFlipNow(team) {
+  if (!isDarkChessMode()) return false;
+  if (getHex().id !== 'kan') return true;
+  // 坎卦迷霧禁翻：若己方有任一明棋能走/吃，則禁止翻牌；否則自動解禁防死鎖
+  const myRev = units.filter(u => u.alive && u.revealed && u.team === team);
+  for (const u of myRev) {
+    if (getDarkLegalMoves(u).some(m => !m.outcome || m.outcome.kind !== 'immune')) return false;
+  }
+  return true;
+}
+
+function generateDarkChessDeck() {
+  const pool = [];
+  ALL_PLAYER_IDS.forEach(hid => {
+    pool.push({ heroId: hid, team: 'player' });
+    pool.push({ heroId: hid, team: 'enemy' });
+  });
+  // 32 格座標洗牌，取前 30 格放棋，留 2 個空格
+  const coords = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) coords.push([r, c]);
+  for (let i = coords.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [coords[i], coords[j]] = [coords[j], coords[i]];
+  }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.map((p, idx) => ({ heroId: p.heroId, team: p.team, r: coords[idx][0], c: coords[idx][1] }));
+}
+
+function buildDarkChessUnits(seedDeck) {
+  const deck = Array.isArray(seedDeck) && seedDeck.length === 30 ? seedDeck : generateDarkChessDeck();
+  return deck.map(item => {
+    const p = createPiece(item.heroId, item.team, item.r, item.c);
+    p.revealed = false;
+    p.justRevealedTurns = 0;
+    if (p.heroId === 'p_kong') p.activeUsesLeft = 1; // 暗棋孔子切卦 1 次
+    return p;
+  });
+}
+
+async function executeDarkFlip(unit, isRemoteOrAi = false) {
+  if (actionLockBusy || gameState === STATE.GAME_OVER || !unit || !unit.alive || unit.revealed) return;
+  if (!isRemoteOrAi && !canDarkFlipNow(activeTeam)) {
+    AudioManager.play('bell');
+    spawnFloatText(unit.r, unit.c, '🌫 坎卦禁翻！請移動明棋', 'info');
+    return;
+  }
+  if (isOnlineMode() && !onlineRoom.isReplaying && !isRemoteOrAi) {
+    sendOnlineEvent({ type: 'flip', unitId: unit.id, hexIndex, hexCountdown, plyCount });
+  }
+
+  actionLockBusy = true;
+  gameState = STATE.BUSY;
+  selectedUnitId = null; currentLegalMoves = []; swapModeUnitId = null; swapTargetIds = [];
+  lastMoveHighlight = { r0: unit.r, c0: unit.c, r1: unit.r, c1: unit.c };
+
+  try {
+    // 第一手翻牌決定陣營：若翻到對方色，將全場 30 顆棋子陣營對調，確保翻牌者取得該陣營！
+    if (!darkSidesAssigned) {
+      if (unit.team !== activeTeam) {
+        units.forEach(u => {
+          u.team = (u.team === 'player') ? 'enemy' : 'player';
+          u.facingLeft = (u.team === 'enemy');
+        });
+      }
+      darkSidesAssigned = true;
+      addLog(`☯ 首翻定陣營！${activeTeam === 'player' ? '我方' : '敵方'}翻出【${unit.name}】，雙方陣營確立！`, 'taiji');
+    }
+
+    unit.revealed = true;
+    if (getHex().id === 'gen') {
+      unit.justRevealedTurns = 2; // 艮卦：剛翻開免疫 1 回合
+    }
+
+    AudioManager.play('move');
+    VfxEngine.spawnRipple(unit.r, unit.c, '#ecd29b', 2, false);
+    spawnFloatText(unit.r, unit.c, `${PIECE_TYPES[unit.pieceType].stamp}・${unit.name}`, 'taiji');
+
+    // 阿谷處女暗棋專屬神技：翻開瞬間自動透視上下左右相鄰暗棋！
+    if (unit.heroId === 'p_agu' && !unit.skillSealed) {
+      let peekCnt = 0;
+      for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const adj = getUnitAt(unit.r + dr, unit.c + dc);
+        if (adj && !adj.revealed) {
+          darkPeekedIds[activeTeam].add(adj.id);
+          peekCnt++;
+        }
+      }
+      if (peekCnt > 0) {
+        AudioManager.play('guqin');
+        spawnFloatText(unit.r, unit.c, `👁 贈佩透視 ${peekCnt} 枚暗棋！`, 'info');
+        addLog(`👁 阿谷處女翻出瞬間發動【贈佩試心】，透視周圍 ${peekCnt} 枚暗棋！`, 'taiji');
+      }
+    }
+
+    addLog(`${activeTeam === 'player' ? '🔵' : '🔴'} 翻開了【${PIECE_TYPES[unit.pieceType].stamp}・${unit.name}】(${unit.r},${unit.c})。`, activeTeam);
+    renderAll();
+    await sleep(220);
+    await finalizeTurnAfterAction(activeTeam);
+  } finally {
+    actionLockBusy = false;
+  }
+}
+
 // 單一真相來源：盤面預告與實際結算 100% 共用此函式
 function evaluateCaptureOutcome(attacker, defender) {
+  if (isDarkChessMode()) return evaluateDarkCaptureOutcome(attacker, defender);
   const hex = getHex().id;
   const aOk = !attacker.skillSealed;
   const dOk = !defender.skillSealed;
@@ -149,6 +425,7 @@ function evaluateCaptureOutcome(attacker, defender) {
 
 // 象棋走法產生器（整合八純卦鐵律＋名將特性）
 function getLegalMoves(u) {
+  if (isDarkChessMode()) return getDarkLegalMoves(u);
   if (!u || !u.alive || u.frozenTurns > 0) return [];
   const moves = [];
   const hex = getHex().id;
@@ -289,6 +566,8 @@ function createPiece(heroId, team, r, c) {
     activeUsesLeft: tpl.activeSkill ? tpl.activeSkill.maxUses : 0,
     aguCounterUsed: false,
     skillSealed: false,
+    revealed: true,
+    justRevealedTurns: 0,
     frozenTurns: 0,
     noCaptureTurns: 0
   };
@@ -310,6 +589,7 @@ function startTowerFloor(floorNum) {
   if (typeof cleanupOnlineListeners === 'function') cleanupOnlineListeners(false);
   launchXiangqiMatch({
     mode: 'tower',
+    variant: fl.mode === 'dark' ? 'dark' : 'classic',
     floor: fl.floor,
     aiTier: fl.aiTier,
     lockHex: fl.lockHex || null,
@@ -325,6 +605,10 @@ function startTowerFloor(floorNum) {
 
 function launchXiangqiMatch(cfg) {
   activeMatch = cfg;
+  const isDark = (cfg.variant === 'dark');
+  setBoardDimensions(isDark ? 4 : 9, isDark ? 8 : 10, isDark);
+  darkSidesAssigned = false;
+  darkPeekedIds = { player: new Set(), enemy: new Set() };
   document.getElementById('endOverlay').classList.remove('show');
   switchScene('battle');
   const needDivination = Boolean(!cfg.lockHex && !cfg.skipDivination);
@@ -367,6 +651,8 @@ function launchXiangqiMatch(cfg) {
       units.push(deadE);
       graveyard.enemy.push(hid);
     });
+  } else if (isDark) {
+    units = buildDarkChessUnits(cfg.darkDeck || null);
   } else {
     units = buildStandard15v15Units();
   }
@@ -377,9 +663,12 @@ function launchXiangqiMatch(cfg) {
   clearThreatPool();
   VfxEngine.clear();
 
-  camZoomMode = 'closeup';
+  camZoomMode = isDark ? 'overview' : 'closeup';
   const zBtn = document.getElementById('btnZoomToggle');
-  if (zBtn) { zBtn.textContent = '🔍全盤'; zBtn.classList.remove('overview'); }
+  if (zBtn) {
+    zBtn.textContent = isDark ? '🔎特寫' : '🔍全盤';
+    zBtn.classList.toggle('overview', isDark);
+  }
   initBoardPointerControls();
   resizeBoard();
   startAnimLoop();
@@ -700,14 +989,15 @@ async function executeMove(unit, tr, tc, isRemoteOrAi = false) {
 function computePostMoveOptions(u, dr, dc) {
   const res = [];
   const hex = getHex().id;
-  const kanFlood = (hex === 'kan');
+  const kanFlood = (!isDarkChessMode() && hex === 'kan');
   if (u.heroId === 'p_lu') {
     const nr = u.r + dr, nc = u.c + dc;
     if (inBounds(nr, nc) && !getUnitAt(nr, nc) && (!kanFlood || isOwnHalf(nr, u.team) === isOwnHalf(u.r, u.team))) {
       res.push({ r: nr, c: nc });
     }
   } else if (u.heroId === 'p_ranyou') {
-    for (let st = 1; st <= 2; st++) {
+    const maxSt = isDarkChessMode() ? 1 : 2;
+    for (let st = 1; st <= maxSt; st++) {
       const nr = u.r - dr * st, nc = u.c - dc * st;
       if (!inBounds(nr, nc) || getUnitAt(nr, nc)) break;
       if (kanFlood && isOwnHalf(nr, u.team) !== isOwnHalf(u.r, u.team)) break;
@@ -767,7 +1057,7 @@ function openKongHexModal() {
   const g = document.getElementById('hexChoiceGrid');
   g.innerHTML = '';
   const curId = getHex().id;
-  DATA_HEXAGRAMS.forEach((h, idx) => {
+  getHexList().forEach((h, idx) => {
     const isCur = (h.id === curId);
     const btn = document.createElement('button');
     btn.className = 'hex-choice' + (isCur ? ' current-hex' : '');
@@ -808,8 +1098,14 @@ async function executeActiveHexFlip(u, newIdx, isRemoteOrAi = false) {
 }
 
 function getEmptyPalaceSpots(team) {
-  const rows = team === 'player' ? [7, 8, 9] : [0, 1, 2];
   const res = [];
+  if (isDarkChessMode()) {
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (!getUnitAt(r, c)) res.push({ r, c });
+    }
+    return res;
+  }
+  const rows = team === 'player' ? [7, 8, 9] : [0, 1, 2];
   for (const r of rows) for (const c of [3, 4, 5]) {
     if (!getUnitAt(r, c)) res.push({ r, c });
   }
@@ -880,7 +1176,11 @@ async function executeActiveRevive(huiId, heroId, isRemoteOrAi = false) {
 
 function canSwapWithGong(gong, ally) {
   if (!gong || !ally || !gong.alive || !ally.alive) return false;
-  if (gong.team !== ally.team || gong.id === ally.id) return false;
+  if (gong.id === ally.id) return false;
+  if (isDarkChessMode()) {
+    return (!ally.revealed || ally.team === gong.team);
+  }
+  if (gong.team !== ally.team) return false;
   // 嚴禁與主帥（孔子）換位，避免主帥出九宮！
   if (ally.pieceType === 'king' || ally.heroId === 'p_kong') return false;
   // 仕（顏回／顏徵在）不可被換出九宮
@@ -955,9 +1255,12 @@ function checkKingUnderThreat(victimTeam) {
 async function finalizeTurnAfterAction(justMovedTeam) {
   // 清除剛行動完這一方的 1 回合限制狀態（凍／禁吃）
   units.forEach(u => {
-    if (u.alive && u.team === justMovedTeam) {
-      if (u.frozenTurns > 0) u.frozenTurns--;
-      if (u.noCaptureTurns > 0) u.noCaptureTurns--;
+    if (u.alive) {
+      if (u.justRevealedTurns > 0) u.justRevealedTurns--;
+      if (u.team === justMovedTeam) {
+        if (u.frozenTurns > 0) u.frozenTurns--;
+        if (u.noCaptureTurns > 0) u.noCaptureTurns--;
+      }
     }
   });
 
@@ -967,7 +1270,7 @@ async function finalizeTurnAfterAction(justMovedTeam) {
   if (!lockedHexId) {
     hexCountdown--;
     if (hexCountdown <= 0) {
-      hexIndex = (hexIndex + 1) % DATA_HEXAGRAMS.length;
+      hexIndex = (hexIndex + 1) % getHexList().length;
       hexCountdown = HEX_ROTATE_PLIES;
       rotatedHex = getHex();
       AudioManager.play('bell');
@@ -978,7 +1281,7 @@ async function finalizeTurnAfterAction(justMovedTeam) {
   activeTeam = (justMovedTeam === 'player') ? 'enemy' : 'player';
 
   // 檢查是否「將軍！」
-  const chk = checkKingUnderThreat(activeTeam);
+  const chk = isDarkChessMode() ? null : checkKingUnderThreat(activeTeam);
   if (chk) {
     checkedKingPos = { r: chk.king.r, c: chk.king.c };
     focusCameraOn(chk.king.r, chk.king.c);
@@ -1007,10 +1310,19 @@ async function finalizeTurnAfterAction(justMovedTeam) {
 }
 
 function checkWinAfterCapture() {
-  const pKong = units.find(u => u.team === 'player' && u.heroId === 'p_kong' && u.alive);
-  const eKong = units.find(u => u.team === 'enemy' && u.heroId === 'p_kong' && u.alive);
-  if (pKong && eKong) return false;
-  const winner = eKong ? 'enemy' : 'player';
+  let winner = null;
+  if (isDarkChessMode()) {
+    if (!darkSidesAssigned) return false;
+    const pAlive = units.some(u => u.team === 'player' && u.alive);
+    const eAlive = units.some(u => u.team === 'enemy' && u.alive);
+    if (pAlive && eAlive) return false;
+    winner = eAlive ? 'enemy' : 'player';
+  } else {
+    const pKong = units.find(u => u.team === 'player' && u.heroId === 'p_kong' && u.alive);
+    const eKong = units.find(u => u.team === 'enemy' && u.heroId === 'p_kong' && u.alive);
+    if (pKong && eKong) return false;
+    winner = eKong ? 'enemy' : 'player';
+  }
   gameState = STATE.GAME_OVER;
   const myTeam = isOnlineMode() ? onlineRoom.myTeam : 'player';
   const iWon = (winner === myTeam);
@@ -1043,7 +1355,7 @@ function checkWinAfterCapture() {
   if (isAiMode()) {
     btnRet.textContent = '返回天道之塔';
     btnRetry.style.display = '';
-    if (iWon && activeMatch.floor < 10) {
+    if (iWon && activeMatch.floor < 11) {
       btnNxt.style.display = 'inline-flex';
       btnNxt.textContent = `⚔ 挑戰第 ${activeMatch.floor + 1} 重`;
     } else btnNxt.style.display = 'none';
@@ -1090,9 +1402,13 @@ function onTileClick(r, c) {
     }
   }
 
-  // 4. 點選棋子（友軍可走子，敵軍查看絕技）
+  // 4. 點選棋子（暗棋未翻開直接翻牌；明棋友軍可走子，敵軍查看絕技）
   const clicked = getUnitAt(r, c);
   if (clicked) {
+    if (isDarkChessMode() && !clicked.revealed) {
+      executeDarkFlip(clicked);
+      return;
+    }
     selectedUnitId = clicked.id;
     if (clicked.team === activeTeam) {
       currentLegalMoves = getLegalMoves(clicked);
@@ -1216,7 +1532,7 @@ function renderBottomCapsule() {
         <span style="color:#ecd29b; font-size:0.7rem;">[${pt.stamp}・${u.yinYang}]</span>
         ${u.skillSealed ? '<span style="color:#f87171; font-size:0.68rem;">🔒絕技已封</span>' : ''}
       </div>
-      <div style="font-size:0.69rem; color:#cfc7b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${tpl.skillName}：${tpl.skillDesc}</div>
+      <div style="font-size:0.69rem; color:#cfc7b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${isDarkChessMode() && DATA_DARK_HERO_SKILLS[u.heroId] ? (DATA_DARK_HERO_SKILLS[u.heroId].name + '：' + DATA_DARK_HERO_SKILLS[u.heroId].desc) : (tpl.skillName + '：' + tpl.skillDesc)}</div>
     </div>`;
 
   // 若選中我方具限次主動技的棋子，右側直接亮出專屬按鍵！
@@ -1281,7 +1597,7 @@ function openGraveyardDialog() {
 function openBattleToolsModal() { syncVfxQualityBtn(); document.getElementById('battleToolsModal').classList.add('show'); }
 function retryActiveBattle() { if (activeMatch) launchXiangqiMatch(activeMatch); else switchScene('map'); }
 function startNextTowerFloor() {
-  const nextF = Math.min(10, (activeMatch?.floor || 1) + 1);
+  const nextF = Math.min(11, (activeMatch?.floor || 1) + 1);
   document.getElementById('endOverlay').classList.remove('show');
   startTowerFloor(nextF);
 }

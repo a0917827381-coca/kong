@@ -6739,3 +6739,83 @@ html, body {
   color: #a89f8f;
   opacity: 0.85;
 }
+
+
+/* ============================================================================
+   v5.1.0 半盤暗棋模式（4×8 棋盤、演武之塔暗黑模式頁籤、阿谷透視標記）
+   ============================================================================ */
+.xq-camera-layer.dark-mode,
+.xq-board-wrap.dark-mode,
+.xq-unit-canvas.dark-mode,
+.xq-vfx-canvas.dark-mode {
+  width: 512px !important;
+  height: 1024px !important;
+}
+.xq-grid-layer.dark-mode {
+  grid-template-columns: repeat(4, 128px) !important;
+  grid-template-rows: repeat(8, 128px) !important;
+  width: 512px !important;
+  height: 1024px !important;
+}
+.xq-viewport.is-dark-chess .xq-river-banner {
+  display: none !important;
+}
+.xq-arena-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #0d0e10;
+  padding: 4px;
+  border-radius: 7px;
+  border: 1px solid #4a4031;
+}
+.xq-arena-mode-btn {
+  background: transparent;
+  border: 1.5px solid transparent;
+  color: #a89f8f;
+  border-radius: 5px;
+  padding: 7px 4px;
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.xq-arena-mode-btn.active {
+  background: linear-gradient(180deg, #5c4321 0%, #3b2912 100%);
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  box-shadow: 0 0 10px rgba(212, 175, 106, 0.25);
+}
+.xq-arena-mode-btn.dark.active {
+  background: linear-gradient(180deg, #471d5c 0%, #261033 100%);
+  border-color: #c885f2;
+  color: #f3dcff;
+  box-shadow: 0 0 12px rgba(168, 124, 199, 0.38);
+}
+.xq-peek-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: rgba(12, 32, 36, 0.94);
+  border: 1.5px solid #67e8f9;
+  color: #cffafe;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+.xq-peek-badge.foe {
+  background: rgba(52, 16, 20, 0.94);
+  border-color: #fda4af;
+  color: #ffe4e6;
+}
+.xq-status-pill.shield {
+  border-color: #fde68a;
+  color: #fef3c7;
+  background: rgba(52, 38, 12, 0.94);
+}

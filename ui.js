@@ -113,7 +113,7 @@ function loadSaveData() {
       if (p && typeof p === 'object') {
         const def = createDefaultSave();
         if (Array.isArray(p.towerCleared)) {
-          def.towerCleared = p.towerCleared.filter(n => typeof n === 'number' && n >= 1 && n <= 10);
+          def.towerCleared = p.towerCleared.filter(n => typeof n === 'number' && n >= 1 && n <= 11);
         }
         if (p.vfxQuality === 'eco' || p.vfxQuality === 'high') def.vfxQuality = p.vfxQuality;
         return def;
@@ -289,9 +289,9 @@ function armBattleHistoryGuard() {
 function updateGlobalNav() {
   const clrCnt = Array.isArray(saveData.towerCleared) ? saveData.towerCleared.length : 0;
   const navProg = document.getElementById('navTowerProg');
-  if (navProg) navProg.textContent = `試煉: ${clrCnt}/10`;
+  if (navProg) navProg.textContent = `試煉: ${clrCnt}/11`;
   const mapBadge = document.getElementById('mapTowerBadge');
-  if (mapBadge) mapBadge.textContent = `八重殘局＋雙重滿局・${clrCnt}/10 已破`;
+  if (mapBadge) mapBadge.textContent = `八重殘局＋滿局＋暗棋・${clrCnt}/11 已破`;
 }
 
 // ---- 兵法手冊 ----
@@ -496,21 +496,21 @@ function openTowerEntry() {
 function renderTowerScene() {
   const clearedSet = new Set(Array.isArray(saveData.towerCleared) ? saveData.towerCleared : []);
   const progEl = document.getElementById('towerProgressText');
-  if (progEl) progEl.textContent = `1F～8F 八卦殘局｜9F～10F 完整 15v15（已破 ${clearedSet.size}/10）`;
+  if (progEl) progEl.textContent = `1F～8F 殘局｜9F～10F 滿局｜11F 暗棋（已破 ${clearedSet.size}/11）`;
 
   const layer = document.getElementById('towerFloorHotspots');
   if (!layer) return;
   layer.innerHTML = '';
 
-  const top10Pct = 17.5, bot1Pct = 85.2;
-  const stepPct = (bot1Pct - top10Pct) / 9;
+  const top11Pct = 14.5, bot1Pct = 86.5;
+  const stepPct = (bot1Pct - top11Pct) / 10;
 
-  for (let f = 10; f >= 1; f--) {
+  for (let f = 11; f >= 1; f--) {
     const fl = DATA_TOWER_10.find(x => x.floor === f);
     if (!fl) continue;
     const isCleared = clearedSet.has(fl.floor);
     const shortName = fl.title.replace(/^.+?・/, '');
-    const topPos = top10Pct + (10 - fl.floor) * stepPct;
+    const topPos = top11Pct + (11 - fl.floor) * stepPct;
 
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -525,7 +525,7 @@ function renderTowerScene() {
       </span>
       <span class="tf-right-tag${isCleared ? ' cleared' : ''}">
         <span class="tf-lantern-dot"></span>
-        <span>${isCleared ? '破' : (fl.mode === 'puzzle' ? '殘局' : '滿局')}</span>
+        <span>${isCleared ? '破' : (fl.mode === 'dark' ? '暗棋' : (fl.mode === 'puzzle' ? '殘局' : '滿局'))}</span>
       </span>`;
     layer.appendChild(btn);
   }
@@ -557,7 +557,7 @@ function openTowerChamberModal(floorNum) {
   document.getElementById('chamberClearSeal').style.display = isCleared ? 'inline-flex' : 'none';
   document.getElementById('chamberHexLine').textContent = hexObj
     ? `鎖定天時・${hexObj.name}（${hexObj.ruleTitle}）`
-    : '完整 15v15・開局隨機天時・每 4 手輪轉八純卦';
+    : (fl.mode === 'dark' ? '4×8 半盤暗棋・30名將＋2空格・暗棋八純卦' : '完整 15v15・開局隨機天時・每 4 手輪轉八純卦');
   document.getElementById('chamberTipText').textContent = fl.tip;
   document.getElementById('chamberLeftPillar').textContent = `守關${bossPt.stamp}・${bossTpl.name}`;
   document.getElementById('chamberRightPillar').textContent = fl.sub.replace(/・/g, '｜');
@@ -567,7 +567,7 @@ function openTowerChamberModal(floorNum) {
     ? `☯ <strong>本層卦律【${hexObj.shortName}】</strong>：${hexObj.desc}`
     : `⚔ <strong>規則</strong>：吃掉對方【帥・孔子】即勝！善用反殺預告與切卦！`;
   document.getElementById('chamberBossNameplate').textContent = `👑 守關主將・${bossTpl.name}（${bossPt.stamp}）`;
-  document.getElementById('chamberFightBtn').textContent = isCleared ? '⚔ 再次挑戰此層' : (fl.mode === 'puzzle' ? '⚔ 進入殘局破陣' : '⚔ 展開 15v15 對弈');
+  document.getElementById('chamberFightBtn').textContent = isCleared ? '⚔ 再次挑戰此層' : (fl.mode === 'dark' ? '🌑 進入半盤暗棋' : (fl.mode === 'puzzle' ? '⚔ 進入殘局破陣' : '⚔ 展開 15v15 對弈'));
 
   const previewList = fl.mode === 'puzzle'
     ? (fl.enemySetup || []).map(x => x.id).slice(0, 5)

@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>《論語象棋・墨韻》v5.0.12 — 八卦變局・無雙處刑象棋</title>
+<title>《論語象棋・墨韻》v5.1.0 — 八卦變局・無雙處刑象棋</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5.0.12">
+<link rel="stylesheet" href="style.css?v=5.1.0">
 </head>
 <body>
 
@@ -63,7 +63,7 @@
   <div class="top-header">
     <div class="brand-title">論語象棋・墨韻</div>
     <div class="res-pills">
-      <span class="pill gold" id="navTowerProg">試煉: 0/10</span>
+      <span class="pill gold" id="navTowerProg">試煉: 0/11</span>
       <button class="icon-btn" id="btnSound" onclick="toggleSound()" title="開關音效">🔊</button>
     </div>
   </div>
@@ -84,7 +84,7 @@
             <span class="tm-hit-aura" aria-hidden="true"></span>
             <span class="tm-plaque tiandao">
               <span class="tm-plaque-title">🗼 天道之塔</span>
-              <span class="tm-plaque-sub" id="mapTowerBadge">八重殘局＋雙重滿局・0/10 已破</span>
+              <span class="tm-plaque-sub" id="mapTowerBadge">八重殘局＋滿局＋暗棋・0/11 已破</span>
             </span>
           </button>
 
@@ -128,7 +128,7 @@
       <div class="tower-float-bar">
         <div class="tower-float-title-wrap">
           <div class="tower-float-title">🗼 天道之塔・八重殘局與宗師試煉</div>
-          <div class="tower-float-sub" id="towerProgressText">1F～8F 八卦殘局｜9F～10F 完整 15v15（已破 0/10）</div>
+          <div class="tower-float-sub" id="towerProgressText">1F～8F 殘局｜9F～10F 滿局｜11F 暗棋（已破 0/11）</div>
         </div>
         <button class="btn sm" onclick="switchScene('map')">↩ 雙塔</button>
       </div>
@@ -141,14 +141,14 @@
           <div class="tower-mist-band bot"></div>
         </div>
 
-        <div class="tower-climb-hint">▲ 向上仰望登頂 10F・點擊樓層推門破陣 ▲</div>
+        <div class="tower-climb-hint">▲ 向上仰望登頂 11F・點擊樓層推門破陣 ▲</div>
 
         <div class="tower-edifice-stage" id="towerEdificeStage">
           <img id="towerEdificeImg" class="tower-edifice-img" alt="天道之塔">
           <div class="tower-hotspots-layer" id="towerFloorHotspots"></div>
         </div>
 
-        <div class="tower-base-caption">石階起點・一重乾天破壁（全 10 層自由練手）</div>
+        <div class="tower-base-caption">石階起點・一重乾天破壁（全 11 層自由練手）</div>
       </div>
     </div>
   </div>
@@ -283,12 +283,16 @@
     </div>
 
     <div id="pvpOnlineIdleView" class="xq-arena-actions">
+      <div class="xq-arena-mode-tabs">
+        <button type="button" class="xq-arena-mode-btn active" id="arenaModeBtn_classic" onclick="setArenaMode('classic')">⚔️ 15v15 論語象棋</button>
+        <button type="button" class="xq-arena-mode-btn dark" id="arenaModeBtn_dark" onclick="setArenaMode('dark')">🌑 暗黑對戰（半盤暗棋）</button>
+      </div>
       <button class="btn primary pvp-create-btn" id="btnCreateOnlineRoom" onclick="createOnlineRoom()">🏠 建立 4 碼房間（卜卦定先後）</button>
       <div class="pvp-join-row">
         <input class="pvp-room-input" id="pvpJoinCodeInput" type="tel" maxlength="4" placeholder="輸入 4 碼房號" inputmode="numeric">
         <button class="btn gold pvp-join-btn" id="btnJoinOnlineRoom" onclick="joinOnlineRoom()">🚪 加入對弈</button>
       </div>
-      <button class="btn xq-arena-ai-btn" onclick="closeOnlineArenaModal(); startTowerFloor(9);">🤖 單機快速對弈（15v15 陰陽演武）</button>
+      <button class="btn xq-arena-ai-btn" id="btnArenaQuickAi" onclick="startArenaQuickAi()">🤖 單機快速對弈（15v15 陰陽演武）</button>
       <div id="pvpOnlineStatusMsg" class="pvp-status-msg"></div>
     </div>
 
@@ -358,6 +362,7 @@
       <button type="button" class="guide-tab-btn" id="guideTab_counter" onclick="switchGuideTab('counter')">驚天反殺</button>
       <button type="button" class="guide-tab-btn" id="guideTab_hex" onclick="switchGuideTab('hex')">八純卦律</button>
       <button type="button" class="guide-tab-btn" id="guideTab_heroes" onclick="switchGuideTab('heroes')">十五名將</button>
+      <button type="button" class="guide-tab-btn" id="guideTab_dark" onclick="switchGuideTab('dark')">🌑 半盤暗棋</button>
     </div>
     <div class="guide-card-grid" id="guideCardGrid"></div>
   </div>
@@ -443,11 +448,11 @@
   </div>
 </div>
 
-<script src="data.js?v=5.0.12"></script>
-<script src="ui.js?v=5.0.12"></script>
-<script src="chess_render.js?v=5.0.12"></script>
-<script src="chess_engine.js?v=5.0.12"></script>
-<script src="chess_online_ai.js?v=5.0.12"></script>
+<script src="data.js?v=5.1.0"></script>
+<script src="ui.js?v=5.1.0"></script>
+<script src="chess_render.js?v=5.1.0"></script>
+<script src="chess_engine.js?v=5.1.0"></script>
+<script src="chess_online_ai.js?v=5.1.0"></script>
 <script>initGameOrBlockInAppBrowser();</script>
 </body>
 </html>

@@ -511,7 +511,94 @@ function evaluateBestAiActiveSkill(tier, bestMoveTotalScore) {
   return candidates[0];
 }
 
+
+// ---- 暗棋專屬 AI 大腦（聰明翻牌、避開反殺地雷、善用子夏盲狙與阿谷透視） ----
+async function runDarkAiSingleMove() {
+  if (!isAiMode() || gameState !== STATE.TURN || activeTeam !== 'enemy' || aiBusy) return;
+  aiBusy = true;
+  try {
+    const myRev = units.filter(u => u.alive && u.revealed && u.team === 'enemy');
+    const unrev = units.filter(u => u.alive && !u.revealed);
+    const actions = [];
+
+    // 1. 評估所有明棋的合法走法與吃子
+    for (const u of myRev) {
+      const mvs = getDarkLegalMoves(u);
+      const myRank = DARK_PIECE_RANK[u.pieceType] || 1;
+      for (const mv of mvs) {
+        if (mv.target && mv.outcome) {
+          const k = mv.outcome.kind;
+          if (k === 'immune') continue;
+          let sc = 0;
+          if (k === 'counter') {
+            sc = -500 - myRank * 100; // 避開仲弓／太極反殺
+          } else if (k === 'mutual') {
+            const tRank = DARK_PIECE_RANK[mv.target.pieceType] || 1;
+            sc = (tRank - myRank) * 110;
+          } else if (k === 'sub_kill') {
+            sc = 180;
+          } else if (k === 'kill') {
+            if (!mv.target.revealed) {
+              sc = 320; // 子夏盲狙暗棋
+            } else {
+              const tRank = DARK_PIECE_RANK[mv.target.pieceType] || 1;
+              sc = 260 + tRank * 85;
+              if (mv.target.heroId === 'p_wo' && !mv.target.skillSealed && myRank >= 4) sc -= 120;
+            }
+          }
+          actions.push({ type: 'move', unit: u, mv, score: sc + Math.random() * 15 });
+        } else {
+          // 純移動：逃離被大子貼臉威脅，或貼近可吃的目標
+          let sc = 25 + Math.random() * 20;
+          const origR = u.r, origC = u.c;
+          const threatenedBefore = units.some(f => f.alive && f.revealed && f.team === 'player' && getDarkLegalMoves(f).some(m => m.r === origR && m.c === origC && m.outcome && m.outcome.kind === 'kill'));
+          u.r = mv.r; u.c = mv.c;
+          const threatenedAfter = units.some(f => f.alive && f.revealed && f.team === 'player' && getDarkLegalMoves(f).some(m => m.r === mv.r && m.c === mv.c && m.outcome && m.outcome.kind === 'kill'));
+          u.r = origR; u.c = origC;
+          if (threatenedBefore && !threatenedAfter) sc += 160 + myRank * 35;
+          if (!threatenedBefore && threatenedAfter) sc -= 140 + myRank * 30;
+          actions.push({ type: 'move', unit: u, mv, score: sc });
+        }
+      }
+    }
+
+    // 2. 評估翻牌（若坎卦允許翻牌）
+    if (unrev.length > 0 && canDarkFlipNow('enemy')) {
+      for (const u of unrev) {
+        let sc = 155 + Math.random() * 35;
+        // 若敵方已透視此格（阿谷透視），優先翻己方大子、避開敵方大子
+        if (darkPeekedIds.enemy.has(u.id)) {
+          const rVal = DARK_PIECE_RANK[u.pieceType] || 1;
+          sc += (u.team === 'enemy') ? (120 + rVal * 25) : (-110 - rVal * 20);
+        }
+        actions.push({ type: 'flip', unit: u, score: sc });
+      }
+    }
+
+    if (!actions.length) {
+      addLog('🤖 敵軍無路可走，自動換手！', 'info');
+      await finalizeTurnAfterAction('enemy');
+      return;
+    }
+
+    actions.sort((a, b) => b.score - a.score);
+    const pick = actions[0];
+    await sleep(340);
+    if (gameState !== STATE.TURN || activeTeam !== 'enemy') return;
+    if (pick.type === 'flip') {
+      await executeDarkFlip(pick.unit, true);
+    } else {
+      await executeMove(pick.unit, pick.mv.r, pick.mv.c, true);
+    }
+  } catch (err) {
+    console.error('Dark AI err:', err);
+  } finally {
+    aiBusy = false;
+  }
+}
+
 async function runAiSingleMove() {
+  if (isDarkChessMode()) return runDarkAiSingleMove();
   if (!isAiMode() || gameState !== STATE.TURN || activeTeam !== 'enemy' || aiBusy) return;
   aiBusy = true;
   try {
@@ -653,6 +740,26 @@ function loadOnlineSession() {
   } catch (e) { return null; }
 }
 
+let arenaSelectedMode = 'classic'; // 'classic' | 'dark'
+function setArenaMode(mode) {
+  arenaSelectedMode = (mode === 'dark') ? 'dark' : 'classic';
+  AudioManager.play('click');
+  const bClassic = document.getElementById('arenaModeBtn_classic');
+  const bDark = document.getElementById('arenaModeBtn_dark');
+  const bAi = document.getElementById('btnArenaQuickAi');
+  if (bClassic) bClassic.classList.toggle('active', arenaSelectedMode === 'classic');
+  if (bDark) bDark.classList.toggle('active', arenaSelectedMode === 'dark');
+  if (bAi) {
+    bAi.textContent = arenaSelectedMode === 'dark'
+      ? '🤖 單機快速對弈（11F 半盤暗棋）'
+      : '🤖 單機快速對弈（15v15 陰陽演武）';
+  }
+}
+function startArenaQuickAi() {
+  closeOnlineArenaModal();
+  startTowerFloor(arenaSelectedMode === 'dark' ? 11 : 9);
+}
+
 function openOnlineArenaModal() {
   AudioManager.play('guqin');
   const msg = document.getElementById('pvpOnlineStatusMsg');
@@ -714,9 +821,12 @@ async function createOnlineRoom() {
       if (!v || Date.now() - (v.createdAt || 0) > 2 * 3600 * 1000) { code = cand; break; }
     }
     if (!code) throw new Error('暫無可用房號');
+    const isDark = (arenaSelectedMode === 'dark');
     const startHexIdx = Math.floor(Math.random() * DATA_HEXAGRAMS.length);
     const rRef = db.ref(`rooms/${code}`);
-    await rRef.set({ status: 'waiting', gameType: 'xiangqi_v5', createdAt: Date.now(), startHexIdx });
+    const payload = { status: 'waiting', gameType: isDark ? 'dark_v5' : 'xiangqi_v5', createdAt: Date.now(), startHexIdx };
+    if (isDark) payload.darkDeck = generateDarkChessDeck();
+    await rRef.set(payload);
     onlineRoom.enabled = true; onlineRoom.roomCode = code; onlineRoom.myTeam = 'player';
     onlineRoom.roomRef = rRef; onlineRoom.waitingRef = rRef;
     document.getElementById('pvpHostedCodeDisplay').textContent = code;
@@ -731,7 +841,7 @@ async function createOnlineRoom() {
         onlineRoom.waitingRef = null; onlineRoom.waitingHandler = null;
         stopArenaShowcase();
         closeModal('onlineArenaModal');
-        startOnlineMatch(v.startHexIdx || 0);
+        startOnlineMatch(v.startHexIdx || 0, false, false, v.gameType === 'dark_v5' ? 'dark' : 'classic', v.darkDeck || null);
       }
     });
   } catch (err) {
@@ -777,7 +887,7 @@ async function joinOnlineRoom() {
     AudioManager.play('taiji');
     stopArenaShowcase();
     closeModal('onlineArenaModal');
-    startOnlineMatch(v.startHexIdx || 0);
+    startOnlineMatch(v.startHexIdx || 0, false, false, v.gameType === 'dark_v5' ? 'dark' : 'classic', v.darkDeck || null);
   } catch (err) {
     cleanupOnlineListeners(false);
     if (msg) msg.textContent = `加入失敗：${err.message || err}`;
@@ -799,7 +909,7 @@ function setOnlineNetBanner(mode, text = '') {
   el.classList.add('show');
 }
 
-function startOnlineMatch(startHexIdx, skipDiv = false, skipAttachEvents = false) {
+function startOnlineMatch(startHexIdx, skipDiv = false, skipAttachEvents = false, variant = 'classic', darkDeck = null) {
   onlineRoom.seq = 0; onlineRoom.seenKeys.clear(); onlineRoom.queue = []; onlineRoom.queueBusy = false; onlineRoom.pendingSnapshot = null;
   onlineRoom.selfOnline = true;
   setOnlineNetBanner('hide');
@@ -812,7 +922,9 @@ function startOnlineMatch(startHexIdx, skipDiv = false, skipAttachEvents = false
   bindOnlineRecoveryHooks();
   launchXiangqiMatch({
     mode: 'online',
-    title: `跨機對弈（房號 ${onlineRoom.roomCode}）`,
+    variant,
+    darkDeck,
+    title: `${variant === 'dark' ? '暗棋跨機對弈' : '跨機對弈'}（房號 ${onlineRoom.roomCode}）`,
     presetHexIdx: startHexIdx,
     skipDivination: skipDiv,
     tip: onlineRoom.myTeam === 'player' ? '房主請先親手擲卦定先後手與天時！' : '靜候房主擲卦定先後手與天時！'
@@ -852,7 +964,7 @@ async function reconnectToOnlineRoom(code, myTeam, roomVal) {
   const skipDiv = hasSnap || hasDiv;
 
   // 1. 先載入場景但暫不掛載 child_added，避免歷史事件重複播放！
-  startOnlineMatch(roomVal?.startHexIdx || 0, skipDiv, true);
+  startOnlineMatch(roomVal?.startHexIdx || 0, skipDiv, true, roomVal?.gameType === 'dark_v5' ? 'dark' : 'classic', roomVal?.darkDeck || null);
 
   // 2. 先讀取既有 events 全部塞進 seenKeys（防重播歷史舊棋步）
   try {
@@ -905,11 +1017,12 @@ function pushOnlineSnapshot() {
   const cleanUnits = units.map(u => ({
     id: u.id, heroId: u.heroId, team: u.team, r: u.r, c: u.c, alive: u.alive,
     activeUsesLeft: u.activeUsesLeft, aguCounterUsed: u.aguCounterUsed,
+    revealed: u.revealed, justRevealedTurns: u.justRevealedTurns || 0,
     skillSealed: u.skillSealed, frozenTurns: u.frozenTurns, noCaptureTurns: u.noCaptureTurns
   }));
   onlineRoom.roomRef.child('snapshot').set({
     sender: onlineRoom.myTeam,
-    seq: onlineRoom.seq, plyCount, activeTeam, hexIndex, hexCountdown, graveyard, units: cleanUnits
+    seq: onlineRoom.seq, plyCount, activeTeam, hexIndex, hexCountdown, darkSidesAssigned, graveyard, units: cleanUnits
   }).catch(() => {});
 }
 
@@ -956,6 +1069,7 @@ function applyOnlineSnapshot(sn) {
   activeTeam = sn.activeTeam || 'player';
   hexIndex = (typeof sn.hexIndex === 'number') ? sn.hexIndex : 0;
   hexCountdown = (typeof sn.hexCountdown === 'number') ? sn.hexCountdown : HEX_ROTATE_PLIES;
+  if (typeof sn.darkSidesAssigned === 'boolean') darkSidesAssigned = sn.darkSidesAssigned;
   graveyard = {
     player: Array.isArray(sn.graveyard?.player) ? [...sn.graveyard.player] : [],
     enemy: Array.isArray(sn.graveyard?.enemy) ? [...sn.graveyard.enemy] : []
@@ -1080,6 +1194,9 @@ async function processOnlineQueue() {
           document.getElementById('endSubtitle').textContent = '對方已主動撤退離場。';
           document.getElementById('endOverlay').classList.add('show');
           break;
+        } else if (ev.type === 'flip') {
+          const u = getUnitById(ev.unitId);
+          if (u) await executeDarkFlip(u, true);
         } else if (ev.type === 'move') {
           const u = getUnitById(ev.unitId);
           if (u) await executeMove(u, ev.tr, ev.tc, true);

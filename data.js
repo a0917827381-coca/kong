@@ -1,11 +1,15 @@
 // 《論語象棋・墨韻》v5.0 — 核心資料表（15 名將棋種、八純卦鐵律、天道十重試煉、兵法手冊）
 
 const SAVE_KEY = 'lunyu_xiangqi_v50_save';
-const COLS = 9;
-const ROWS = 10;
+let COLS = 9;
+let ROWS = 10;
 const TILE_PX = 128;
-const WORLD_W = COLS * TILE_PX;   // 1152
-const WORLD_H = ROWS * TILE_PX;   // 1280
+let WORLD_W = COLS * TILE_PX;     // 1152 (象棋) / 512 (暗棋)
+let WORLD_H = ROWS * TILE_PX;     // 1280 (象棋) / 1024 (暗棋)
+
+const DARK_PIECE_RANK = {
+  king: 7, advisor: 6, elephant: 5, chariot: 4, horse: 3, cannon: 2, pawn: 1
+};
 const HEX_ROTATE_PLIES = 4;       // 每 4 手（雙方各走 2 步）自動輪轉下一卦
 
 const ANIM_DEFS = {
@@ -244,7 +248,78 @@ const DATA_HEXAGRAMS = [
   }
 ];
 
-// 天道之塔 10 層：1F～8F 高階八卦排局（零開場秒殺・實戰攻防連段）＋ 9F～10F 完整 15v15 對弈
+// 暗棋專屬八純卦：每 4 手自動輪轉，緊扣翻牌、階級、隔山打牛與單格走位
+const DATA_DARK_HEXAGRAMS = [
+  {
+    id: 'qian', symbol: '☰', name: '乾卦・陽棋越階', shortName: '乾卦',
+    ruleTitle: '陽棋階級+1・破反殺',
+    desc: '所有【陽】棋吃子時階級視為 +1（車吃相、馬吃車），且無視一切反殺與同歸！',
+    color: '#ecd29b'
+  },
+  {
+    id: 'kun', symbol: '☷', name: '坤卦・厚德免秒', shortName: '坤卦',
+    ruleTitle: '陰棋免高2階秒殺',
+    desc: '所有【陰】棋免疫被「高 2 階以上」的敵子近戰吃掉（子夏、泰山婦人與炮除外）！',
+    color: '#c9a66b'
+  },
+  {
+    id: 'zhen', symbol: '☳', name: '震卦・驚雷斜切', shortName: '震卦',
+    ruleTitle: '車馬可斜走吃子',
+    desc: '全場【車、馬】可走「斜角 1 格」移動或吃子，瞬間打破十字僵局！',
+    color: '#f0a45d'
+  },
+  {
+    id: 'xun', symbol: '☴', name: '巽卦・清風疾走', shortName: '巽卦',
+    ruleTitle: '明棋純移動走2格',
+    desc: '全場明棋【純移動】時可直線走 1～2 格（不可越子，吃子仍限 1 格）！',
+    color: '#79c997'
+  },
+  {
+    id: 'li', symbol: '☲', name: '離卦・神炮貼臉', shortName: '離卦',
+    ruleTitle: '炮免架直吃相鄰',
+    desc: '全場【炮】免炮架，可直接吃掉上下左右相鄰的任意階級敵子！',
+    color: '#f07167'
+  },
+  {
+    id: 'kan', symbol: '☵', name: '坎卦・迷霧禁翻', shortName: '坎卦',
+    ruleTitle: '禁止翻開新暗棋',
+    desc: '雙方暫時【無法翻開新的暗棋】，只能移動或吃明棋（無明棋可動則自動解禁）！',
+    color: '#6ea8c9'
+  },
+  {
+    id: 'gen', symbol: '☶', name: '艮卦・新翻無敵', shortName: '艮卦',
+    ruleTitle: '剛翻出免疫1回合',
+    desc: '本回合剛被翻開的棋子獲得【免疫被吃】保護 1 回合（子夏與泰山婦人可破）！',
+    color: '#b8b0a2'
+  },
+  {
+    id: 'dui', symbol: '☱', name: '兌卦・單鄰太極', shortName: '兌卦',
+    ruleTitle: '1名異性友軍即反殺',
+    desc: '相鄰只要有 【1 名異性陰陽明棋友軍】即觸發太極護體反殺！',
+    color: '#8ec9c2'
+  }
+];
+
+// 暗棋專屬 15 名將效果說明
+const DATA_DARK_HERO_SKILLS = {
+  p_kong:        { name: '韋編三絕', desc: '每局 1 次，放棄行動直接切換任一暗棋八純卦；天生陽/陰雙全易湊太極護體！' },
+  p_hui:         { name: '一簞食',   desc: '每局 1 次，放棄行動復活 1 名陣亡的非帥友軍至場上空格！' },
+  p_yanzhengzai: { name: '聖母慈光', desc: '相鄰明棋友軍免疫「炮」的隔山狙殺（子夏除外）。' },
+  p_zhonggong:   { name: '泰山石敢當', desc: '被比自己大階（帥／仕）近戰硬吃時，直接觸發【驚天反殺】轟飛對手！' },
+  p_min:         { name: '共患難',   desc: '相鄰明棋友軍被吃時自動替死，並凍結兇手 1 回合（子夏與泰山婦人無視）。' },
+  p_lu:          { name: '暴虎馮河', desc: '可越階吃掉【相】！吃子後若該方向下一格為空，可選擇再推進 1 格。' },
+  p_ranyou:      { name: '打帶跑',   desc: '吃子後可選擇退回原格，實現暗棋無傷偷吃！' },
+  p_agu:         { name: '贈佩試心', desc: '被翻開瞬間，自動【透視】上下左右相鄰暗棋的真實身分（僅己方可見）！' },
+  p_nanzi:       { name: '魅影傾澤', desc: '移動或吃子後，落點相鄰敵子下回合【無法吃子】（只能移動）。' },
+  p_zixia:       { name: '穿楊雅射', desc: '隔山打牛無視一切反殺、替死與免疫，且可【直接盲狙轟飛未翻開的暗棋】！' },
+  p_gong:        { name: '以財易卦', desc: '每局 1 次，放棄行動與場上任一【明棋友軍】或【未翻暗棋】互換位置！' },
+  p_wo:          { name: '反唇相譏', desc: '被吃時直接【永久封印】兇手的招牌絕技！' },
+  p_boniu:       { name: '斯疾我承', desc: '被吃時觸發【同歸於盡】，直接帶走兇手一起出局（暗棋最強大子地雷）！' },
+  p_ziyou:       { name: '武城弦歌', desc: '不只能吃【帥】，連【仕】也能越階斬殺，且吃子無視太極反殺！' },
+  p_taishan:     { name: '苛政猛於虎', desc: '可走【斜角 1 格】吃子，且吃子無視一切替死、艮卦無敵與坤卦免秒！' }
+};
+
+// 天道之塔 11 層：1F～8F 高階八卦排局（零開場秒殺・實戰攻防連段）＋ 9F～10F 完整 15v15 對弈
 const DATA_TOWER_10 = [
   {
     floor: 1, mode: 'puzzle', lockHex: 'qian', startHex: 'qian', aiTier: 'puzzle',
@@ -440,6 +515,12 @@ const DATA_TOWER_10 = [
     icon: '👑', title: '十重・天道宗師', sub: '完整 15v15・宗師 AI 終極對弈',
     bossHero: 'p_kong', color: '#ecd29b',
     tip: '宗師級 AI 會精算反殺、主動切卦、復活與換位！吃掉對方的【帥・孔子】即登頂天道之塔！'
+  },
+  {
+    floor: 11, mode: 'dark', lockHex: null, startHex: null, aiTier: 'master',
+    icon: '🌑', title: '十一重・暗棋迷陣', sub: '4×8 半盤暗棋・30名將＋2空格・八卦魔改',
+    bossHero: 'p_agu', color: '#a87cc7',
+    tip: '4×8 半盤暗棋！30 位名將全蓋＋2 個空格。先翻出者定陣營，大吃小、兵吃帥、炮隔山打牛！每 4 手輪轉暗棋八純卦，善用阿谷透視、子夏盲狙暗棋與冉伯牛地雷！'
   }
 ];
 
@@ -541,6 +622,37 @@ const DATA_GUIDE_BOOK = {
         '<strong>兵・冉伯牛（陰）</strong>：被吃時同歸於盡帶走兇手。',
         '<strong>兵・子游（陰）</strong>：過河後可斜走 1 格，無視太極反殺。',
         '<strong>兵・泰山婦人（陰）</strong>：過河後向前可走 2 格，無視替死與免疫。'
+      ]
+    }
+  ],
+  dark: [
+    {
+      seal: '暗', tone: 'purple', title: '半盤暗棋基本規則', sub: '4×8 棋盤・30 名將＋2 空格・全滅敵軍勝',
+      bullets: [
+        '使用 <strong>4×8（32 格）</strong>半盤，30 位孔門名將全數蓋牌洗勻，開局隨機留 <strong>2 個空格</strong>，第 2 手就能靈活走位。',
+        '先手翻開第一顆棋決定雙方陣營；每回合可<strong>翻開暗棋</strong>、<strong>明棋走 1 格</strong>、<strong>吃相鄰敵明棋</strong>或<strong>發動主動技</strong>。',
+        '<strong>階級大吃小</strong>：帥(7) > 仕(6) > 相(5) > 車(4) > 馬(3) > 炮(2) > 兵(1)，但<strong>兵可吃帥（帥不能吃兵）</strong>；<strong>炮</strong>隔 1 顆任意棋可遠程吃任意階級！'
+      ]
+    },
+    {
+      seal: '卦', tone: 'gold', title: '暗棋專屬八純卦', sub: '每 4 手自動輪轉・孔子可切卦',
+      customHtml: `<div class="guide-hex-grid">
+        <div class="guide-hex-item"><strong>☰ 乾卦</strong>：陽棋吃子階級+1，無視反殺與同歸</div>
+        <div class="guide-hex-item"><strong>☷ 坤卦</strong>：陰棋免疫被高2階以上敵子近戰秒殺</div>
+        <div class="guide-hex-item"><strong>☳ 震卦</strong>：車、馬可斜角 1 格移動或吃子</div>
+        <div class="guide-hex-item"><strong>☴ 巽卦</strong>：明棋純移動可直線走 1～2 格</div>
+        <div class="guide-hex-item"><strong>☲ 離卦</strong>：炮免炮架，可直接吃相鄰任意敵子</div>
+        <div class="guide-hex-item"><strong>☵ 坎卦</strong>：暫時禁止翻開新暗棋（無明棋可動自動解禁）</div>
+        <div class="guide-hex-item"><strong>☶ 艮卦</strong>：剛翻出的棋子免疫被吃 1 回合</div>
+        <div class="guide-hex-item"><strong>☱ 兌卦</strong>：相鄰 1 名異性陰陽明棋友軍即成太極反殺</div>
+      </div>`
+    },
+    {
+      seal: '奇', tone: 'crimson', title: '暗棋專屬名將神技', sub: '透視・盲狙・越階・地雷',
+      bullets: [
+        '<strong>阿谷處女（馬）</strong>：被翻開瞬間，自動<strong>透視</strong>上下左右暗棋身分（僅己方可見）！',
+        '<strong>子夏（炮）</strong>：隔山打牛無視一切防禦，且可<strong>直接盲狙轟飛未翻開的暗棋</strong>！',
+        '<strong>子路（車）</strong>可越階吃相＋貫穿；<strong>子游（兵）</strong>可吃帥與仕；<strong>泰山婦人（兵）</strong>可斜角吃子破免疫；<strong>冉伯牛（兵）</strong>被吃同歸於盡！'
       ]
     }
   ]

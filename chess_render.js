@@ -1,3 +1,25 @@
+function setBoardDimensions(cols, rows, isDark) {
+  COLS = cols;
+  ROWS = rows;
+  WORLD_W = COLS * TILE_PX;
+  WORLD_H = ROWS * TILE_PX;
+  const vp = document.getElementById('boardViewport');
+  if (vp) vp.classList.toggle('is-dark-chess', Boolean(isDark));
+  ['cameraLayer', 'boardWrapper', 'gridLayer', 'unitCanvas', 'vfxCanvas'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('dark-mode', Boolean(isDark));
+  });
+  const uCvs = document.getElementById('unitCanvas');
+  if (uCvs) { uCvs.width = WORLD_W; uCvs.height = WORLD_H; unitCanvasCtx = null; }
+  const vCvs = document.getElementById('vfxCanvas');
+  if (vCvs) { vCvs.width = Math.round(WORLD_W / 2); vCvs.height = Math.round(WORLD_H / 2); }
+  const svg = document.getElementById('xqBoardSvg');
+  if (svg) svg.setAttribute('viewBox', `0 0 ${WORLD_W} ${WORLD_H}`);
+  tileDomPool = null;
+  const gl = document.getElementById('gridLayer');
+  if (gl) gl.innerHTML = '';
+}
+
 // 《論語象棋・墨韻》v5.0 — 9×10 攝影機、60fps 幀機、擊飛出場、15 名將處刑大絕特效與棋盤渲染
 
 let camZoomMode = 'closeup'; // 'closeup' | 'overview'
@@ -810,6 +832,10 @@ function ensureGridPool() {
 function renderBoardSvg() {
   const svg = document.getElementById('xqBoardSvg');
   if (!svg) return;
+  if (typeof isDarkChessMode === 'function' && isDarkChessMode()) {
+    svg.innerHTML = '';
+    return;
+  }
   // 九宮格斜線（北九宮 r=0..2, c=3..5；南九宮 r=7..9, c=3..5）
   const x1 = 3 * TILE_PX, x2 = 6 * TILE_PX;
   const ny1 = 0, ny2 = 3 * TILE_PX;
@@ -841,7 +867,7 @@ function renderGrid() {
       const lp = fromViewPos(vr, vc), r = lp.r, c = lp.c, k = `${r},${c}`;
       const t = tileDomPool[vr][vc];
       let cls = 'tile ' + ((r + c) % 2 === 0 ? 'plain' : 'plain alt');
-      if (isInPalace(r, c, 'player') || isInPalace(r, c, 'enemy')) cls += ' xq-palace';
+      if (!isDarkChessMode() && (isInPalace(r, c, 'player') || isInPalace(r, c, 'enemy'))) cls += ' xq-palace';
       if (lastMoveHighlight) {
         if (lastMoveHighlight.r0 === r && lastMoveHighlight.c0 === c) cls += ' xq-last-from';
         if (lastMoveHighlight.r1 === r && lastMoveHighlight.c1 === c) cls += ' xq-last-to';
@@ -896,6 +922,35 @@ function renderUnitCanvas(nowTs = performance.now()) {
     const drawX = (u.visX !== undefined ? u.visX : vp.c * TILE_PX) + shakeDx;
     const drawY = (u.visY !== undefined ? u.visY : vp.r * TILE_PX);
     const friendly = isMyFriendlyUnit(u);
+
+    // 暗棋未翻開：繪製暗墨木質蓋棋＋金色太極陰陽印（若有阿谷透視則透出淡青眼框）
+    if (typeof isDarkChessMode === 'function' && isDarkChessMode() && !u.revealed) {
+      const myT = isOnlineMode() ? onlineRoom.myTeam : 'player';
+      const peeked = Boolean(typeof darkPeekedIds !== 'undefined' && darkPeekedIds[myT] && darkPeekedIds[myT].has(u.id));
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(drawX + 64, drawY + 64, 46, 0, Math.PI * 2);
+      const discG = ctx.createRadialGradient(drawX + 54, drawY + 50, 8, drawX + 64, drawY + 64, 48);
+      discG.addColorStop(0, peeked ? '#1f363a' : '#2d261d');
+      discG.addColorStop(1, '#110f0d');
+      ctx.fillStyle = discG;
+      ctx.fill();
+      ctx.lineWidth = peeked ? 4 : 3;
+      ctx.strokeStyle = peeked ? (friendly ? '#67e8f9' : '#fda4af') : '#8c6d3b';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(drawX + 64, drawY + 64, 35, 0, Math.PI * 2);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(236, 210, 155, 0.35)';
+      ctx.stroke();
+      ctx.fillStyle = peeked ? '#cffafe' : '#d4af6a';
+      ctx.font = '900 38px "Noto Serif TC", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(peeked ? PIECE_TYPES[u.pieceType].stamp : '☯', drawX + 64, drawY + 66);
+      ctx.restore();
+      continue;
+    }
 
     // 1. 腳底古風象棋圓座（一眼區分敵我＋實體感）
     ctx.save();
@@ -985,6 +1040,7 @@ function renderUnits() {
         <div class="xq-taiji-ring" style="display:none;"></div>
         <span class="xq-preview-tag" style="display:none;"></span>
         <span class="xq-stamp-badge"><span class="xq-st-txt"></span><i class="xq-yy-dot"></i></span>
+        <span class="xq-peek-badge" style="display:none;"></span>
         <span class="xq-status-pill" style="display:none;"></span>`;
       hud._els = {
         taijiRing: hud.querySelector('.xq-taiji-ring'),
@@ -992,6 +1048,7 @@ function renderUnits() {
         stampBox: hud.querySelector('.xq-stamp-badge'),
         stampTxt: hud.querySelector('.xq-st-txt'),
         yyDot: hud.querySelector('.xq-yy-dot'),
+        peek: hud.querySelector('.xq-peek-badge'),
         status: hud.querySelector('.xq-status-pill')
       };
       hLayer.appendChild(hud);
@@ -1004,22 +1061,43 @@ function renderUnits() {
     const eH = hud._els;
     const friendly = isMyFriendlyUnit(u);
     const pt = PIECE_TYPES[u.pieceType];
-    eH.stampBox.className = 'xq-stamp-badge ' + (friendly ? 'ally' : 'foe');
-    eH.stampTxt.textContent = pt.stamp;
-    eH.yyDot.className = 'xq-yy-dot ' + (u.yinYang === '陽/陰' ? 'dual' : (u.yinYang.includes('陽') ? 'yang' : 'yin'));
+    const isDarkUnrev = Boolean(typeof isDarkChessMode === 'function' && isDarkChessMode() && !u.revealed);
 
-    // 太極護體光環（有湊成 1 陽 + 1 陰或兌卦單鄰時顯示）
-    eH.taijiRing.style.display = hasTaijiGuard(u) ? '' : 'none';
-
-    // 精簡狀態標記（最多顯示 1 個最重要狀態）
-    if (u.frozenTurns > 0) {
-      eH.status.style.display = ''; eH.status.className = 'xq-status-pill'; eH.status.textContent = '❄凍';
-    } else if (u.noCaptureTurns > 0) {
-      eH.status.style.display = ''; eH.status.className = 'xq-status-pill charm'; eH.status.textContent = '🚫禁吃';
-    } else if (u.skillSealed) {
-      eH.status.style.display = ''; eH.status.className = 'xq-status-pill sealed'; eH.status.textContent = '🔒封技';
-    } else {
+    if (isDarkUnrev) {
+      eH.stampBox.style.display = 'none';
+      eH.taijiRing.style.display = 'none';
       eH.status.style.display = 'none';
+      const myT = isOnlineMode() ? onlineRoom.myTeam : 'player';
+      const peeked = Boolean(typeof darkPeekedIds !== 'undefined' && darkPeekedIds[myT] && darkPeekedIds[myT].has(u.id));
+      if (peeked) {
+        eH.peek.style.display = '';
+        eH.peek.className = 'xq-peek-badge' + (friendly ? '' : ' foe');
+        eH.peek.textContent = `👁 ${u.name}`;
+      } else {
+        eH.peek.style.display = 'none';
+      }
+    } else {
+      eH.stampBox.style.display = '';
+      eH.peek.style.display = 'none';
+      eH.stampBox.className = 'xq-stamp-badge ' + (friendly ? 'ally' : 'foe');
+      eH.stampTxt.textContent = pt.stamp;
+      eH.yyDot.className = 'xq-yy-dot ' + (u.yinYang === '陽/陰' ? 'dual' : (u.yinYang.includes('陽') ? 'yang' : 'yin'));
+
+      // 太極護體光環（有湊成 1 陽 + 1 陰或兌卦單鄰時顯示）
+      eH.taijiRing.style.display = hasTaijiGuard(u) ? '' : 'none';
+
+      // 精簡狀態標記（最多顯示 1 個最重要狀態）
+      if (u.frozenTurns > 0) {
+        eH.status.style.display = ''; eH.status.className = 'xq-status-pill'; eH.status.textContent = '❄凍';
+      } else if (u.noCaptureTurns > 0) {
+        eH.status.style.display = ''; eH.status.className = 'xq-status-pill charm'; eH.status.textContent = '🚫禁吃';
+      } else if (u.justRevealedTurns > 0 && isDarkChessMode() && getHex().id === 'gen') {
+        eH.status.style.display = ''; eH.status.className = 'xq-status-pill shield'; eH.status.textContent = '🛡無敵';
+      } else if (u.skillSealed) {
+        eH.status.style.display = ''; eH.status.className = 'xq-status-pill sealed'; eH.status.textContent = '🔒封技';
+      } else {
+        eH.status.style.display = 'none';
+      }
     }
 
     // 盤面誠實預告標籤
